@@ -1,0 +1,549 @@
+using System;
+using System.Collections.Generic;
+using Cinemachine;
+using DotGalacticos.Guns;
+using DotGalacticos.Guns.Demo;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace DotGalacticos
+{
+    // Birinci şahıs görünümü. Oyuncunun asıl vücudu sadece gölge olarak çizilir; kamerada görünen
+    // kollar, aynı modelden oyun başında oluşturulan ayrı bir kopyadır ve silahı bu kopya tutar.
+    // Eller silaha takılırken bir kez yerleştirilir, bütün hareketler (nişan, geri tepme, sallanma)
+    // kopyanın tamamına uygulanır.
+    [DefaultExecutionOrder(-100)]
+    public class FirstPersonView : MonoBehaviour
+    {
+        // Bütün konumlar kamera uzayında ve metre cinsindendir (x sağ, y yukarı, z ileri).
+        [Serializable]
+        public class GunPose
+        {
+            public GunType Type;
+
+            [Tooltip("Kolların bağlı olduğu gövdenin yana dönüşü (derece)")]
+            public float BodyYaw;
+            public Vector3 BodyOffset;
+
+            [Tooltip("Silahın normal duruştaki yeri")]
+            public Vector3 HipPosition;
+
+            [Tooltip("Silahın nişan alırkenki yeri")]
+            public Vector3 AimPosition;
+            public float AimFieldOfView;
+
+            [Tooltip("Sol avucun silah üzerindeki yeri (silahın kendi uzayında)")]
+            public Vector3 LeftPalm;
+            public Vector3 LeftFingerDirection;
+            public Vector3 LeftPalmDirection;
+
+            [Tooltip("Namlunun kameradan uzaklığı; duvara yaklaşınca silah bu kadar pay bırakır")]
+            public float Length;
+
+            [Tooltip("Her atışta silahın geri tepmesi (metre)")]
+            public float Kick;
+        }
+
+        [SerializeField]
+        private Transform CameraRoot;
+
+        [SerializeField]
+        private CinemachineVirtualCamera VirtualCamera;
+
+        [SerializeField]
+        private Transform Skeleton;
+
+        [SerializeField]
+        private SkinnedMeshRenderer[] Renderers;
+
+        [Header("Kamera")]
+        [SerializeField]
+        private float FieldOfView = 60f;
+
+        [SerializeField]
+        private float AimSpeed = 10f;
+
+        [Header("Silah duruşları")]
+        [SerializeField]
+        private GunPose[] Poses =
+        {
+            new GunPose
+            {
+                Type = GunType.Rifle,
+                BodyYaw = 40f,
+                BodyOffset = new Vector3(0.06f, -0.05f, 0.02f),
+                HipPosition = new Vector3(0.13f, -0.19f, 0.33f),
+                AimPosition = new Vector3(0f, -0.128f, 0.27f),
+                AimFieldOfView = 42f,
+                LeftPalm = new Vector3(0f, -0.045f, -0.095f),
+                LeftFingerDirection = new Vector3(-0.8f, 0.3f, -0.55f),
+                LeftPalmDirection = new Vector3(0f, 1f, 0.1f),
+                Length = 0.9f,
+                Kick = 0.02f,
+            },
+            new GunPose
+            {
+                Type = GunType.Pistol,
+                BodyYaw = 5f,
+                BodyOffset = new Vector3(0.05f, -0.05f, 0.12f),
+                HipPosition = new Vector3(0.11f, -0.19f, 0.38f),
+                AimPosition = new Vector3(0f, -0.15f, 0.36f),
+                AimFieldOfView = 48f,
+                LeftPalm = new Vector3(2f, -1.5f, -1.5f),
+                LeftFingerDirection = new Vector3(-0.3f, -0.2f, -1f),
+                LeftPalmDirection = new Vector3(-1f, 0f, 0f),
+                Length = 0.65f,
+                Kick = 0.025f,
+            },
+            new GunPose
+            {
+                Type = GunType.Shotgun,
+                BodyYaw = 40f,
+                BodyOffset = new Vector3(0.06f, -0.05f, 0.03f),
+                HipPosition = new Vector3(0.13f, -0.17f, 0.35f),
+                AimPosition = new Vector3(0f, -0.066f, 0.31f),
+                AimFieldOfView = 48f,
+                LeftPalm = new Vector3(0f, -0.014f, -0.05f),
+                LeftFingerDirection = new Vector3(-0.8f, 0.3f, -0.55f),
+                LeftPalmDirection = new Vector3(0f, 1f, 0.1f),
+                Length = 0.9f,
+                Kick = 0.06f,
+            },
+        };
+
+        private const string Prefix = "CC_Base_";
+
+        // Modelin göz noktası, vücudun kendi uzayında.
+        private static readonly Vector3 EyePoint = new Vector3(-0.0405f, 1.532f, 0.085f);
+        private static readonly Vector3 RightElbowHint = new Vector3(0.6f, -1f, -0.3f);
+        private static readonly Vector3 LeftElbowHint = new Vector3(-0.6f, -1f, -0.2f);
+        private const float PalmToWrist = 0.085f;
+
+        private const float EquipDuration = 0.45f;
+
+        private Transform viewModel;
+        private Transform armRoot;
+        private Vector3 armRootPosition;
+        private Quaternion armRootRotation;
+        private readonly Dictionary<string, Transform> bones = new Dictionary<string, Transform>();
+        private readonly Dictionary<Transform, Quaternion> restRotations =
+            new Dictionary<Transform, Quaternion>();
+
+        private PlayerGunSelector gunSelector;
+        private ShootController shootController;
+        private ThirdPersonController player;
+        private CharacterController characterController;
+        private PlayerHealth health;
+
+        private GunPose pose;
+        private GunScriptableObject gun;
+        private int lastShotCount;
+
+        private float aimBlend;
+        private float lowerBlend;
+        private float sprintBlend;
+        private float wallBlend;
+        private float equipTime;
+        private float kick;
+        private float bobPhase;
+        private Vector2 sway;
+        private Vector3 lastLookAngles;
+
+        private bool isDead;
+        private float deathTime;
+        private float eyeHeight;
+
+        // Nişan alırken fareyi yavaşlatmak için: 1 normal görüş, küçüldükçe daha yakın görüş.
+        public float ZoomFactor =>
+            VirtualCamera != null
+                ? Mathf.Tan(VirtualCamera.m_Lens.FieldOfView * 0.5f * Mathf.Deg2Rad)
+                    / Mathf.Tan(FieldOfView * 0.5f * Mathf.Deg2Rad)
+                : 1f;
+
+        private void Awake()
+        {
+            gunSelector = GetComponent<PlayerGunSelector>();
+            shootController = GetComponent<ShootController>();
+            player = GetComponent<ThirdPersonController>();
+            characterController = GetComponent<CharacterController>();
+            health = GetComponent<PlayerHealth>();
+            eyeHeight = CameraRoot.localPosition.y;
+
+            // İskelet henüz animasyonla oynamadan kopyalanmalı, bu yüzden Awake ve erken çalışma sırası.
+            BuildViewModel();
+
+            // PlayerGunSelector ilk silahı kendi Awake'inde oluşturur, o yüzden önce bağlanıyoruz.
+            gunSelector.GunEquipped += OnGunEquipped;
+            gunSelector.SetGunParent(bones["GunSpawnPoint"]);
+            health.OnDeath += OnDeath;
+        }
+
+        private void OnDestroy()
+        {
+            if (gunSelector != null)
+                gunSelector.GunEquipped -= OnGunEquipped;
+            if (health != null)
+                health.OnDeath -= OnDeath;
+            if (viewModel != null)
+                Destroy(viewModel.gameObject);
+        }
+
+        private void BuildViewModel()
+        {
+            // Oyuncunun altına konmuyor: Animator aynı isimli kemikleri orada bulursa karıştırabilir.
+            viewModel = new GameObject("FirstPersonViewModel").transform;
+            viewModel.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+
+            armRoot = CopyBone(Skeleton, viewModel);
+            armRootPosition = armRoot.localPosition;
+            armRootRotation = armRoot.localRotation;
+
+            // Kafa kameranın içinde kalmasın.
+            bones[Prefix + "Head"].localScale = Vector3.one * 0.0001f;
+
+            foreach (SkinnedMeshRenderer source in Renderers)
+            {
+                var copy = new GameObject(source.name).AddComponent<SkinnedMeshRenderer>();
+                copy.transform.SetParent(viewModel, false);
+                copy.gameObject.layer = source.gameObject.layer;
+
+                Transform[] sourceBones = source.bones;
+                var copyBones = new Transform[sourceBones.Length];
+                for (int i = 0; i < sourceBones.Length; i++)
+                    copyBones[i] = bones[
+                        sourceBones[i] != null ? sourceBones[i].name : "RL_BoneRoot"
+                    ];
+
+                copy.sharedMesh = source.sharedMesh;
+                copy.sharedMaterials = source.sharedMaterials;
+                copy.bones = copyBones;
+                copy.renderingLayerMask = source.renderingLayerMask;
+                copy.shadowCastingMode = ShadowCastingMode.Off;
+                copy.updateWhenOffscreen = true;
+
+                source.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            }
+        }
+
+        private Transform CopyBone(Transform source, Transform parent)
+        {
+            Transform copy = new GameObject(source.name).transform;
+            copy.SetParent(parent, false);
+            copy.localPosition = source.localPosition;
+            copy.localRotation = source.localRotation;
+            copy.localScale = source.localScale;
+
+            bones[source.name] = copy;
+            restRotations[copy] = copy.localRotation;
+
+            foreach (Transform child in source)
+                CopyBone(child, copy);
+
+            return copy;
+        }
+
+        private void OnGunEquipped(GunScriptableObject equippedGun)
+        {
+            gun = equippedGun;
+            lastShotCount = gun.ShotCount;
+            equipTime = 0f;
+            kick = 0f;
+
+            pose = Array.Find(Poses, p => p.Type == gun.Type) ?? Poses[0];
+
+            foreach (Renderer gunRenderer in gun.Model.GetComponentsInChildren<Renderer>(true))
+                gunRenderer.shadowCastingMode = ShadowCastingMode.Off;
+
+            PlaceHands();
+        }
+
+        #region Ellerin silaha yerleştirilmesi
+
+        private void PlaceHands()
+        {
+            // Hesap kamera uzayında yapılıyor: kopya sıfır noktasındayken dünya uzayı = kamera uzayı.
+            viewModel.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+
+            foreach (KeyValuePair<Transform, Quaternion> rest in restRotations)
+                rest.Key.localRotation = rest.Value;
+            armRoot.localPosition = armRootPosition;
+
+            CurlFingers("R", 70f, 75f, 45f, 55f, 10f, 20f);
+            CurlFingers("L", 55f, 60f, 55f, 60f, 0f, 0f);
+
+            // Gövdeyi, gözü kameraya gelecek şekilde yerleştir.
+            Quaternion bodyRotation = Quaternion.Euler(0f, pose.BodyYaw, 0f);
+            armRoot.localRotation = bodyRotation * armRootRotation;
+            armRoot.localPosition = pose.BodyOffset + bodyRotation * (armRootPosition - EyePoint);
+
+            // Sağ el: silahın avuç içindeki yeri sabit, silah istenen yere gelecek şekilde el dönüyor.
+            Transform model = gun.Model.transform;
+            Transform rightHand = bones[Prefix + "R_Hand"];
+            Quaternion toHand = Quaternion.Inverse(rightHand.rotation);
+            Quaternion gunInHand = toHand * model.rotation;
+            Vector3 gunOffset = toHand * (model.position - rightHand.position);
+
+            // Silah modellerinin namlusu kendi -Z yönüne bakıyor.
+            Quaternion gunRotation = Quaternion.Euler(0f, 180f, 0f);
+            Quaternion rightRotation = gunRotation * Quaternion.Inverse(gunInHand);
+            BendArm(
+                "R",
+                pose.HipPosition - rightRotation * gunOffset,
+                rightRotation,
+                RightElbowHint,
+                bodyRotation
+            );
+
+            // Sol el silahın üzerindeki tutma noktasına gidiyor.
+            Vector3 fingers = model.rotation * pose.LeftFingerDirection.normalized;
+            Vector3 palm = model.rotation * pose.LeftPalmDirection.normalized;
+            Quaternion leftRotation =
+                Quaternion.LookRotation(fingers, palm)
+                * Quaternion.Inverse(
+                    Quaternion.LookRotation(bodyRotation * Vector3.left, Vector3.down)
+                )
+                * bones[Prefix + "L_Hand"].rotation;
+            BendArm(
+                "L",
+                model.TransformPoint(pose.LeftPalm) - fingers * PalmToWrist,
+                leftRotation,
+                LeftElbowHint,
+                bodyRotation
+            );
+        }
+
+        private void CurlFingers(
+            string side,
+            float first,
+            float second,
+            float indexFirst,
+            float indexSecond,
+            float thumbFirst,
+            float thumbSecond
+        )
+        {
+            float sign = side == "R" ? -1f : 1f;
+            foreach (string finger in new[] { "Index", "Mid", "Ring", "Pinky" })
+            {
+                bool isIndex = finger == "Index";
+                Turn($"{side}_{finger}1", Vector3.forward, sign * (isIndex ? indexFirst : first));
+                Turn($"{side}_{finger}2", Vector3.forward, sign * (isIndex ? indexSecond : second));
+            }
+            Turn($"{side}_Thumb1", Vector3.forward, thumbFirst);
+            Turn($"{side}_Thumb2", Vector3.forward, thumbSecond);
+        }
+
+        private void Turn(string bone, Vector3 axis, float angle)
+        {
+            Transform target = bones[Prefix + bone];
+            target.rotation = Quaternion.AngleAxis(angle, axis) * target.rotation;
+        }
+
+        // İki kemikli kol çözümü: omuz sabit, bilek istenen yere, dirsek ipucu yönüne.
+        private void BendArm(
+            string side,
+            Vector3 wrist,
+            Quaternion handRotation,
+            Vector3 elbowHint,
+            Quaternion bodyRotation
+        )
+        {
+            Transform upperArm = bones[Prefix + side + "_Upperarm"];
+            Transform forearm = bones[Prefix + side + "_Forearm"];
+            Transform hand = bones[Prefix + side + "_Hand"];
+
+            Quaternion upperArmRest = upperArm.rotation;
+            Quaternion forearmRest = forearm.rotation;
+            Quaternion handRest = hand.rotation;
+
+            Vector3 shoulder = upperArm.position;
+            float upperLength = Vector3.Distance(shoulder, forearm.position);
+            float lowerLength = Vector3.Distance(forearm.position, hand.position);
+
+            Vector3 toWrist = wrist - shoulder;
+            Vector3 direction = toWrist.normalized;
+            float distance = Mathf.Min(toWrist.magnitude, (upperLength + lowerLength) * 0.999f);
+
+            float cos = Mathf.Clamp(
+                (upperLength * upperLength + distance * distance - lowerLength * lowerLength)
+                    / (2f * upperLength * distance),
+                -1f,
+                1f
+            );
+            Vector3 bend = Vector3.ProjectOnPlane(elbowHint, direction).normalized;
+            Vector3 elbow =
+                shoulder
+                + direction * (upperLength * cos)
+                + bend * (upperLength * Mathf.Sqrt(1f - cos * cos));
+            Vector3 forearmDirection = (shoulder + direction * distance - elbow).normalized;
+
+            // Kolun modeldeki duruşu: T-poz, dirsek arkaya bakıyor.
+            Vector3 outward = side == "R" ? Vector3.right : Vector3.left;
+            Quaternion restFrame = Quaternion.Inverse(
+                Quaternion.LookRotation(bodyRotation * outward, bodyRotation * Vector3.back)
+            );
+
+            upperArm.rotation =
+                Quaternion.LookRotation(elbow - shoulder, bend) * restFrame * upperArmRest;
+            forearm.rotation =
+                Quaternion.LookRotation(forearmDirection, bend) * restFrame * forearmRest;
+            hand.rotation = handRotation;
+
+            // Bileğin dönüşünü ön kola yay, yoksa bilek sıkılmış gibi görünür.
+            Vector3 palmNow = handRotation * Quaternion.Inverse(handRest) * Vector3.down;
+            Vector3 palmRest = forearm.rotation * Quaternion.Inverse(forearmRest) * Vector3.down;
+            float twist = Vector3.SignedAngle(
+                Vector3.ProjectOnPlane(palmRest, forearmDirection),
+                Vector3.ProjectOnPlane(palmNow, forearmDirection),
+                forearmDirection
+            );
+            Turn(side + "_ForearmTwist01", forearmDirection, twist * 0.35f);
+            Turn(side + "_ForearmTwist02", forearmDirection, twist * 0.4f);
+        }
+
+        #endregion
+
+        private void LateUpdate()
+        {
+            if (isDead)
+            {
+                DeathCamera();
+                return;
+            }
+
+            float deltaTime = Time.deltaTime;
+            if (deltaTime > 0f && pose != null)
+                UpdateMotion(deltaTime);
+
+            VirtualCamera.transform.rotation = CameraRoot.rotation;
+            VirtualCamera.m_Lens.FieldOfView = Mathf.Lerp(
+                FieldOfView,
+                pose != null ? pose.AimFieldOfView : FieldOfView,
+                Mathf.SmoothStep(0f, 1f, aimBlend)
+            );
+
+            if (pose != null)
+                PlaceViewModel();
+        }
+
+        private void UpdateMotion(float deltaTime)
+        {
+            bool isBusy = shootController.isReloading;
+            bool isRunning = player.isRunning;
+            bool isAiming = shootController.isAiming && !isBusy && !isRunning;
+
+            aimBlend = Mathf.MoveTowards(aimBlend, isAiming ? 1f : 0f, AimSpeed * 0.5f * deltaTime);
+            lowerBlend = Approach(lowerBlend, isBusy ? 1f : 0f, 8f, deltaTime);
+            sprintBlend = Approach(sprintBlend, isRunning ? 1f : 0f, 8f, deltaTime);
+            equipTime += deltaTime;
+
+            // Geri tepme
+            if (gun.ShotCount != lastShotCount)
+            {
+                lastShotCount = gun.ShotCount;
+                kick = 1f;
+            }
+            kick = Approach(kick, 0f, 12f, deltaTime);
+
+            // Bakış yönü dönerken silah biraz geriden gelir.
+            Vector3 lookAngles = CameraRoot.eulerAngles;
+            var turn = new Vector2(
+                Mathf.DeltaAngle(lastLookAngles.y, lookAngles.y),
+                Mathf.DeltaAngle(lastLookAngles.x, lookAngles.x)
+            );
+            lastLookAngles = lookAngles;
+            Vector2 swayTarget = Vector2.ClampMagnitude(turn / deltaTime * 0.01f, 3f);
+            sway = Vector2.Lerp(sway, swayTarget, 1f - Mathf.Exp(-10f * deltaTime));
+
+            // Adım sallanması
+            Vector3 velocity = characterController.velocity;
+            velocity.y = 0f;
+            bobPhase += velocity.magnitude * deltaTime * 2.2f;
+
+            // Silah duvarın içine girmesin.
+            float obstacle = 0f;
+            if (
+                Physics.Raycast(
+                    CameraRoot.position,
+                    CameraRoot.forward,
+                    out RaycastHit hit,
+                    pose.Length,
+                    player.GroundLayers,
+                    QueryTriggerInteraction.Ignore
+                )
+            )
+                obstacle = pose.Length - hit.distance;
+            wallBlend = Approach(wallBlend, obstacle, 15f, deltaTime);
+        }
+
+        private void PlaceViewModel()
+        {
+            float aim = Mathf.SmoothStep(0f, 1f, aimBlend);
+            float steady = Mathf.Lerp(1f, 0.15f, aim);
+            float speed = Mathf.Clamp01(
+                new Vector2(characterController.velocity.x, characterController.velocity.z).magnitude
+                    / player.SprintSpeed
+            );
+
+            Vector3 offset = Vector3.Lerp(Vector3.zero, pose.AimPosition - pose.HipPosition, aim);
+            offset += new Vector3(Mathf.Cos(bobPhase), -Mathf.Abs(Mathf.Sin(bobPhase)), 0f)
+                * (0.025f * speed * steady);
+            offset += new Vector3(-sway.x, sway.y, 0f) * (0.006f * steady);
+            offset += Vector3.back * (pose.Kick * kick);
+
+            // Şarjör değiştirme, silah çekme ve koşu: silah aşağı iner.
+            float lower = Mathf.Max(
+                lowerBlend,
+                1f - Mathf.SmoothStep(0f, 1f, equipTime / EquipDuration)
+            );
+            offset += new Vector3(0f, -0.22f, -0.03f) * lower;
+            offset += new Vector3(0.02f, -0.05f, -0.03f) * sprintBlend;
+
+            offset += new Vector3(0f, -0.25f * wallBlend, -0.7f * wallBlend);
+
+            Quaternion tilt = Quaternion.Euler(
+                35f * lower
+                    + 12f * sprintBlend
+                    + 25f * wallBlend
+                    - kick * pose.Kick * 60f * steady
+                    - sway.y * steady,
+                -20f * sprintBlend - sway.x * steady,
+                0f
+            );
+
+            // Eğim silahın kabzası etrafında olsun, kameranın etrafında değil.
+            Vector3 pivot = pose.HipPosition;
+            viewModel.SetPositionAndRotation(
+                CameraRoot.TransformPoint(pivot + offset - tilt * pivot),
+                CameraRoot.rotation * tilt
+            );
+        }
+
+        private void OnDeath(Vector3 position)
+        {
+            isDead = true;
+            shootController.enabled = false;
+            viewModel.gameObject.SetActive(false);
+        }
+
+        // Ölünce kamera yere doğru düşer ve yana yatar.
+        private void DeathCamera()
+        {
+            deathTime += Time.deltaTime;
+            float fall = Mathf.SmoothStep(0f, 1f, deathTime / 0.7f);
+
+            Vector3 eye = CameraRoot.localPosition;
+            eye.y = Mathf.Lerp(eyeHeight, 0.3f, fall);
+            CameraRoot.localPosition = eye;
+
+            VirtualCamera.transform.rotation =
+                CameraRoot.rotation * Quaternion.Euler(0f, 0f, 50f * fall);
+            VirtualCamera.m_Lens.FieldOfView = FieldOfView;
+        }
+
+        private static float Approach(float current, float target, float speed, float deltaTime)
+        {
+            return Mathf.Lerp(current, target, 1f - Mathf.Exp(-speed * deltaTime));
+        }
+    }
+}

@@ -27,10 +27,6 @@ namespace DotGalacticos
         [Tooltip("Sprint speed of the character in m/s")]
         public float SprintSpeed = 5.335f;
 
-        [Tooltip("How fast the character turns to face movement direction")]
-        [Range(0.0f, 0.3f)]
-        public float RotationSmoothTime = 0.12f;
-
         [Tooltip("Acceleration and deceleration")]
         public float SpeedChangeRate = 10.0f;
 
@@ -100,10 +96,13 @@ namespace DotGalacticos
         public GameObject CinemachineCameraTarget;
 
         [Tooltip("How far in degrees can you move the camera up")]
-        public float TopClamp = 70.0f;
+        public float TopClamp = 85.0f;
 
         [Tooltip("How far in degrees can you move the camera down")]
-        public float BottomClamp = -30.0f;
+        public float BottomClamp = -85.0f;
+
+        [Tooltip("Fare / sağ çubuk hassasiyeti. 1 varsayılan, büyüdükçe kamera hızlanır")]
+        public float LookSensitivity = 1.0f;
 
         [Tooltip(
             "Additional degress to override the camera. Useful for fine tuning camera position when locked"
@@ -131,7 +130,14 @@ namespace DotGalacticos
         // bool isDodging;
         bool isJumpAway;
         float dodgeTimer;
-        public bool isRunning => _input != null && _input.sprint && _input.move != Vector2.zero;
+        // Sadece ileri doğru koşulur; nişan alırken ve ateş ederken yürüyüşe düşülür.
+        public bool isRunning =>
+            _input != null
+            && _shootController != null
+            && _input.sprint
+            && _input.move.y > 0.1f
+            && !_shootController.isAiming
+            && !_shootController.IsFiring;
 
         // cinemachine
         private float _cinemachineTargetYaw;
@@ -139,11 +145,6 @@ namespace DotGalacticos
 
         // player
         private float _speed;
-        private float _animationBlend;
-
-        // private float _animationBlendZ;
-        // private float _targetRotation = 0.0f;
-        private float _rotationVelocity;
         private float _verticalVelocity;
         private float _terminalVelocity = 53.0f;
 
@@ -168,7 +169,7 @@ namespace DotGalacticos
         private Animator _animator;
         private CharacterController _controller;
         public StarterAssetsInputs _input;
-        private GameObject _mainCamera;
+        private FirstPersonView _firstPersonView;
         private ShootController _shootController;
 
         private const float _threshold = 0.01f;
@@ -199,16 +200,12 @@ namespace DotGalacticos
 
         private void Awake()
         {
-            // get a reference to our main camera
-            if (_mainCamera == null)
-            {
-                _mainCamera = GameObject.FindGameObjectWithTag("MainCamera");
-            }
+            _firstPersonView = GetComponent<FirstPersonView>();
         }
 
         private void Start()
         {
-            _cinemachineTargetYaw = CinemachineCameraTarget.transform.rotation.eulerAngles.y;
+            _cinemachineTargetYaw = transform.eulerAngles.y;
             _shootController = GetComponent<ShootController>();
             _hasAnimator = TryGetComponent(out _animator);
             _controller = GetComponent<CharacterController>();
@@ -283,6 +280,7 @@ namespace DotGalacticos
 
             _hasAnimator = TryGetComponent(out _animator);
 
+            Look();
             JumpAndGravity();
             GroundedCheck();
             if (isJumpAway == false)
@@ -301,15 +299,6 @@ namespace DotGalacticos
             transform.position = position;
             _controller.enabled = !_isDying;
             _verticalVelocity = 0f;
-        }
-
-        private void LateUpdate()
-        {
-            // Don't process camera rotation if dying
-            if (_isDying)
-                return;
-
-            CameraRotation();
         }
 
         private void AssignAnimationIDs()
@@ -344,16 +333,27 @@ namespace DotGalacticos
             }
         }
 
-        private void CameraRotation()
+        // Bakış yönü: vücut sağa sola kamerayla birlikte döner, yukarı aşağı bakışı sadece kamera yapar.
+        private void Look()
         {
-            // if there is an input and camera position is not fixed
-            if (_input.look.sqrMagnitude >= _threshold && !LockCameraPosition)
+            // Menü açıkken (zaman durmuşken) fare kamerayı çevirmesin
+            if (
+                Time.timeScale > 0f
+                && _input.look.sqrMagnitude >= _threshold * _threshold
+                && !LockCameraPosition
+            )
             {
                 //Don't multiply mouse input by Time.deltaTime;
                 float deltaTimeMultiplier = IsCurrentDeviceMouse ? 1.0f : Time.deltaTime;
 
-                _cinemachineTargetYaw += _input.look.x * deltaTimeMultiplier;
-                _cinemachineTargetPitch += _input.look.y * deltaTimeMultiplier;
+                // Nişan alırken görüş daraldığı için hassasiyet de aynı oranda düşer
+                float sensitivity =
+                    LookSensitivity
+                    * deltaTimeMultiplier
+                    * (_firstPersonView != null ? _firstPersonView.ZoomFactor : 1f);
+
+                _cinemachineTargetYaw += _input.look.x * sensitivity;
+                _cinemachineTargetPitch += _input.look.y * sensitivity;
             }
 
             // clamp our rotations so our values are limited 360 degrees
@@ -364,23 +364,21 @@ namespace DotGalacticos
             );
             _cinemachineTargetPitch = ClampAngle(_cinemachineTargetPitch, BottomClamp, TopClamp);
 
+            transform.rotation = Quaternion.Euler(0.0f, _cinemachineTargetYaw, 0.0f);
+
             // Cinemachine will follow this target
-            CinemachineCameraTarget.transform.rotation = Quaternion.Euler(
+            CinemachineCameraTarget.transform.localRotation = Quaternion.Euler(
                 _cinemachineTargetPitch + CameraAngleOverride,
-                _cinemachineTargetYaw,
+                0.0f,
                 0.0f
             );
         }
 
-        private float _animationBlendSmoothVelocity; // Animasyon blend yumuşatma için değişken
         private float _speedSmoothVelocity; // Hız yumuşatma için değişken
-        private float _rotationSmoothVelocity; // Dönüş yumuşatma için değişken
 
         private void Move()
         {
-            // Hedef hız hesaplama - Nişan alırken koşma hızı uygulanmaz
-            float targetSpeed =
-                (_input.sprint && !_shootController.isAiming) ? SprintSpeed : MoveSpeed;
+            float targetSpeed = isRunning ? SprintSpeed : MoveSpeed;
             if (_input.move == Vector2.zero)
                 targetSpeed = 0.0f;
 
@@ -395,124 +393,22 @@ namespace DotGalacticos
                 SpeedChangeRate * Time.deltaTime
             );
 
-            // Animasyon blend yumuşatma
-            _animationBlend = Mathf.SmoothDamp(
-                _animationBlend,
-                targetSpeed,
-                ref _animationBlendSmoothVelocity,
-                SmoothInputSpeed * Time.deltaTime
+            // Hareket yönü: W ileri, S geri, A ve D yana. Vücut zaten bakış yönüne dönük.
+            Vector3 inputDirection = new Vector3(_input.move.x, 0.0f, _input.move.y).normalized;
+            Vector3 moveDirection = transform.rotation * inputDirection;
+
+            _controller.Move(
+                moveDirection * (_speed * Time.deltaTime)
+                    + new Vector3(0.0f, _verticalVelocity, 0.0f) * Time.deltaTime
             );
 
-            // Hareket yönünü hesapla (kamera bağımlı)
-            Vector3 inputDirection = new Vector3(_input.move.x, 0.0f, _input.move.y).normalized;
-
-            if (inputDirection.magnitude > 0)
+            // Animator güncelleme
+            if (_hasAnimator)
             {
-                // Kamera yönüne göre dönüş Quaternioni (sadece y ekseninde)
-                Vector3 cameraForward = _mainCamera.transform.forward;
-                cameraForward.y = 0;
-                cameraForward.Normalize();
-
-                Vector3 cameraRight = _mainCamera.transform.right;
-                cameraRight.y = 0;
-                cameraRight.Normalize();
-
-                // inputDirection'u kameranın yönüne göre dönüştür
-                Vector3 moveDirection =
-                    cameraForward * inputDirection.z + cameraRight * inputDirection.x;
-                moveDirection.Normalize();
-
-                // Hareket vektörünü hesapla
-                Vector3 moveVector =
-                    moveDirection * (_speed * Time.deltaTime)
-                    + new Vector3(0.0f, _verticalVelocity, 0.0f) * Time.deltaTime;
-
-                _controller.Move(moveVector);
-
-                // Karakter dönüşünü yönet
-                float targetRotation;
-
-                if (_shootController.isAiming && _shootController.aimTargetInstance != null)
-                {
-                    Vector3 directionToAim =
-                        _shootController.aimTargetInstance.transform.position - transform.position;
-                    directionToAim.y = 0; // yatay düzlemde
-
-                    if (directionToAim.sqrMagnitude > 0.001f)
-                        targetRotation = Quaternion.LookRotation(directionToAim).eulerAngles.y;
-                    else
-                        targetRotation = transform.eulerAngles.y;
-                }
-                else
-                {
-                    // Nişan almıyorsa hareket yönüne dön
-                    if (moveDirection.sqrMagnitude > 0.001f)
-                        targetRotation =
-                            Mathf.Atan2(moveDirection.x, moveDirection.z) * Mathf.Rad2Deg;
-                    else
-                        targetRotation = transform.eulerAngles.y;
-                }
-
-                // Dönüş yumuşatma
-                float rotation = Mathf.SmoothDampAngle(
-                    transform.eulerAngles.y,
-                    targetRotation,
-                    ref _rotationSmoothVelocity,
-                    RotationSmoothTime
-                );
-
-                // Dönüşü uygulama
-                transform.rotation = Quaternion.Euler(0.0f, rotation, 0.0f);
-
-                // Animator güncelleme
-                if (_hasAnimator)
-                {
-                    Vector3 localVelocity = transform.InverseTransformDirection(moveDirection);
-                    float speedX = localVelocity.x * _speed;
-                    float speedZ = localVelocity.z * _speed;
-
-                    _animator.SetFloat("Speed X", speedX);
-                    _animator.SetFloat("Speed Z", speedZ);
-                    _animator.SetFloat(_animIDMotionSpeed, inputMagnitude);
-                }
-            }
-            else
-            {
-                // Hareket yoksa sadece yerinde dönüş yapabilir (nişan alırken)
-                if (_shootController.isAiming && _shootController.aimTargetInstance != null)
-                {
-                    Vector3 directionToAim =
-                        _shootController.aimTargetInstance.transform.position - transform.position;
-                    directionToAim.y = 0;
-
-                    float targetRotation;
-
-                    if (directionToAim.sqrMagnitude > 0.001f)
-                        targetRotation = Quaternion.LookRotation(directionToAim).eulerAngles.y;
-                    else
-                        targetRotation = transform.eulerAngles.y;
-
-                    float rotation = Mathf.SmoothDampAngle(
-                        transform.eulerAngles.y,
-                        targetRotation,
-                        ref _rotationSmoothVelocity,
-                        RotationSmoothTime * 0.5f // Yerinde dönüş için daha hızlı
-                    );
-
-                    transform.rotation = Quaternion.Euler(0.0f, rotation, 0.0f);
-                }
-
-                // Yerçekimi etkisi
-                Vector3 moveVector = new Vector3(0.0f, _verticalVelocity, 0.0f) * Time.deltaTime;
-                _controller.Move(moveVector);
-
-                // Animator sıfırlama
-                if (_hasAnimator)
-                {
-                    _animator.SetFloat("Speed X", 0);
-                    _animator.SetFloat("Speed Z", 0);
-                    _animator.SetFloat(_animIDMotionSpeed, 0);
-                }
+                bool isMoving = inputDirection != Vector3.zero;
+                _animator.SetFloat(_animIDSpeedX, inputDirection.x * _speed);
+                _animator.SetFloat(_animIDSpeedZ, inputDirection.z * _speed);
+                _animator.SetFloat(_animIDMotionSpeed, isMoving ? inputMagnitude : 0f);
             }
         }
 
@@ -801,6 +697,7 @@ namespace DotGalacticos
 
                 SceneManager.LoadScene("StartMenu");
                 Cursor.visible = true;
+                Cursor.lockState = CursorLockMode.None;
             }
         }
 
@@ -851,6 +748,7 @@ namespace DotGalacticos
 
                 // Fare imlecini görünür yap
                 Cursor.visible = true;
+                Cursor.lockState = CursorLockMode.None;
             }
         }
     }

@@ -172,7 +172,7 @@ GameObject:
   - component: {fileID: 7051119296485101031}
   - component: {fileID: 8048768802734195559}
   - component: {fileID: 4865402441793033884}
-  m_Layer: 5
+  m_Layer: 15
   m_Name: CanvasMask
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -436,7 +436,7 @@ Animator:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 870639429139610222}
   m_Enabled: 1
-  m_Avatar: {fileID: 0}
+  m_Avatar: {fileID: 9000000, guid: cebc42bf9ca2d674493c0c41ade21815, type: 3}
   m_Controller: {fileID: 0}
   m_CullingMode: 0
   m_UpdateMode: 0
@@ -3601,7 +3601,7 @@ GameObject:
   - component: {fileID: 8137647062875689684}
   - component: {fileID: 8770690262391459680}
   - component: {fileID: 1292135876453745696}
-  m_Layer: 5
+  m_Layer: 15
   m_Name: Icon
   m_TagString: Untagged
   m_Icon: {fileID: 0}

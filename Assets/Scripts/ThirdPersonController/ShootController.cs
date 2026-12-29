@@ -39,6 +39,9 @@ namespace DotGalacticos.Guns.Demo
         public bool isAiming;
         private bool isShooting = false;
 
+        // Ateş tuşu basılı mı (koşmayı keser)
+        public bool IsFiring => isShooting;
+
         //Reload
         [SerializeField]
         private bool autoReload = true;
@@ -75,8 +78,6 @@ namespace DotGalacticos.Guns.Demo
         private Rig rig2;
         public float targetWeight = 0f;
         private float weightChangeSpeed = 5f; // Ağırlığın değişim hızı
-        public float orbitRadius = 10f;
-        public float fixedAimHeight = 1f; // Sabit nişan yüksekliği, ihtiyaç halinde değiştirilebilir
 
         void Start()
         {
@@ -104,12 +105,17 @@ namespace DotGalacticos.Guns.Demo
 
             aimImage.enabled = true; // Crosshair başlangıçta görünür
             Cursor.visible = false;
+            Cursor.lockState = CursorLockMode.Locked;
         }
 
         void Update()
         {
             // Yükleme ekranı açıkken ateş ve nişan çalışmasın
             if (LoadingScreen.IsVisible)
+                return;
+
+            // Menü açıkken de çalışmasın
+            if (Time.timeScale == 0f)
                 return;
 
             AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
@@ -125,16 +131,13 @@ namespace DotGalacticos.Guns.Demo
             }
             else
             {
-                if (isAiming && thirdPersonController.isRunning == false)
-                {
+                if (isAiming)
                     IKWeight(rig1, targetWeight);
-                    if (GunSelector != null && !isReloading)
-                    {
-                        GunSelector.ActiveGun.Tick(isShooting, aimTargetInstance.transform); // Sürekli ateşleme işlemi
-                    }
-                }
 
-                // Her zaman Aim metodunu çağır - karakter koşarken yönünü Aim metodu içinde kontrol edeceğiz
+                // Nişan almadan da ateş edilebilir, mermi her zaman ekranın ortasına gider
+                if (GunSelector != null && !isReloading)
+                    GunSelector.ActiveGun.Tick(isShooting, mainCamera.transform);
+
                 Aim();
             }
         }
@@ -180,104 +183,39 @@ namespace DotGalacticos.Guns.Demo
             return 0f;
         }
 
-        public float _lastAimAngle;
-
+        // Nişan her zaman ekranın ortasıdır: nişangah orada durur, vücut da o noktaya döner.
         private void Aim()
         {
-            // Koşarken nişan almayı engelle
-            if (isAiming && thirdPersonController._input.sprint)
-            {
-                thirdPersonController._input.sprint = false;
-            }
-
-            // Fare pozisyonunu al
-            Vector2 mousePosition = Mouse.current.position.ReadValue();
-
-            // UI hedef imajını güncelle
             if (aimImage != null)
-            {
-                RectTransform rectTransform = aimImage.GetComponent<RectTransform>();
-                rectTransform.position = mousePosition;
-            }
+                aimImage.rectTransform.position = new Vector3(
+                    Screen.width * 0.5f,
+                    Screen.height * 0.5f
+                );
 
-            // Kamera pozisyonundan ray oluştur
-            Ray ray = mainCamera.ScreenPointToRay(mousePosition);
+            if (aimTargetInstance == null)
+                return;
 
-            // Maksimum menzil değeri - çok uzaktaki nesnelere nişan almayı sınırla
-            float maxAimDistance = 100f;
+            const float maxAimDistance = 100f;
 
-            // Düşman ve nesne katmanları için raycast
-            RaycastHit interactableHit;
-            bool hitInteractable = Physics.Raycast(
-                ray,
-                out interactableHit,
-                maxAimDistance,
-                layerMask
-            );
+            // Çok yakındaki yüzeylerde vücut garip bükülmesin
+            const float minAimDistance = 2f;
 
-            // Zemin için raycast
-            RaycastHit groundHit;
-            bool hitGround = Physics.Raycast(ray, out groundHit, maxAimDistance, groundMask);
+            Transform view = mainCamera.transform;
+            float distance = maxAimDistance;
+            if (
+                Physics.Raycast(
+                    view.position,
+                    view.forward,
+                    out RaycastHit hit,
+                    maxAimDistance,
+                    layerMask | groundMask,
+                    QueryTriggerInteraction.Ignore
+                )
+            )
+                distance = Mathf.Max(hit.distance, minAimDistance);
 
-            if (aimTargetInstance != null)
-            {
-                aimTargetInstance.SetActive(true);
-
-                Vector3 targetPosition;
-
-                if (hitInteractable)
-                {
-                    // Düşman veya nesneye isabet - doğrudan o noktaya nişan al
-                    targetPosition = interactableHit.point;
-                }
-                else if (hitGround)
-                {
-                    // Zemine isabet durumunda basitçe işaretçiyi tam ray doğrultusunda konumlandır
-                    // Ray'in uzunluğunu hesapla (kamera ile isabet noktası arasındaki mesafe)
-                    float rayLength = Vector3.Distance(ray.origin, groundHit.point);
-
-                    // O mesafede ray üzerinde bir nokta bul - bu kamerayla aynı açıda olacaktır
-                    targetPosition = ray.GetPoint(rayLength);
-                }
-                else
-                {
-                    // Herhangi bir şeye isabet yok - rayın doğrultusunda ilerle
-                    targetPosition = ray.origin + ray.direction * maxAimDistance;
-
-                    // Eğer hedef çok yukarıdaysa (gökyüzüne doğru ateş) uygun bir yükseklik sınırlaması ekle
-                    float maxYPosition = mainCamera.transform.position.y + 10f; // Makul bir yükseklik sınırı
-                    if (targetPosition.y > maxYPosition)
-                    {
-                        // Gökyüzüne ateş etmeyi sınırla, hedefi yatay düzlemde tut
-                        targetPosition.y = maxYPosition;
-                    }
-
-                    // Zemin kontrolü yap - bu hedef noktasından aşağıya doğru ray gönder
-                    RaycastHit floorHit;
-                    if (
-                        Physics.Raycast(
-                            new Vector3(targetPosition.x, targetPosition.y + 10f, targetPosition.z),
-                            Vector3.down,
-                            out floorHit,
-                            100f,
-                            groundMask
-                        )
-                    )
-                    {
-                        // Ray'in uzunluğunu hesapla
-                        float rayLength = Vector3.Distance(
-                            ray.origin,
-                            new Vector3(floorHit.point.x, floorHit.point.y, floorHit.point.z)
-                        );
-
-                        // Aynı ray doğrultusunda hedef pozisyonu belirle
-                        targetPosition = ray.GetPoint(rayLength);
-                    }
-                }
-
-                // Hedef konumunu güncelle
-                aimTargetInstance.transform.position = targetPosition;
-            }
+            aimTargetInstance.SetActive(true);
+            aimTargetInstance.transform.position = view.position + view.forward * distance;
         }
 
         private bool ShouldAutoReload()
@@ -335,12 +273,6 @@ namespace DotGalacticos.Guns.Demo
 
         private void OnAimPerformed(InputAction.CallbackContext context)
         {
-            // Koşarken nişan almayı engelle
-            /*if (thirdPersonController._input.sprint)
-            {
-                return;
-            }*/
-
             isAiming = true;
             if (thirdPersonController != null)
             {
@@ -354,7 +286,6 @@ namespace DotGalacticos.Guns.Demo
 
         private void OnAimCanceled(InputAction.CallbackContext context)
         {
-            // Koşarken nişan almayı engelle
             isAiming = false;
             if (thirdPersonController != null)
             {

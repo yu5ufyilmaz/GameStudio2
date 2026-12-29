@@ -142,7 +142,11 @@ namespace DotGalacticos.Guns
 
         private bool hasPlayedOutOfAmmoClip = false;
 
-        public void Shoot(Vector3? aimTargetPosition = null)
+        // Atılan toplam el sayısı; geri tepme görüntüsü bunu izler
+        public int ShotCount { get; private set; }
+
+        // view: kameranın Transform'u. Mermi onun baktığı yöne gider.
+        public void Shoot(Transform view)
         {
             if (Time.time - LastShootTime - ShootConfig.FireRate > Time.deltaTime)
             {
@@ -162,6 +166,7 @@ namespace DotGalacticos.Guns
                 if (AmmoConfig.CurrentClipAmmo > 0 && canShoot == true)
                 {
                     LastShootTime = Time.time;
+                    ShotCount++;
                     VignetteController.SpecialEffects.ShakeCamera(0.5f, 0.5f);
                     ShootSystem.Play();
                     AudioConfig.PlayShotingClip(modelAudioSource, AmmoConfig.CurrentClipAmmo == 1);
@@ -171,36 +176,20 @@ namespace DotGalacticos.Guns
                     // Bullet Spread Type kontrolü
                     for (int i = 0; i < ShootConfig.BulletPerShoot; i++)
                     {
-                        Vector3 shootDirection;
+                        // Saçılma bakış yönüne göre: x sağ-sol, y yukarı-aşağı
+                        Vector3 shootDirection = (
+                            view.forward + view.rotation * ShootConfig.GetSpread()
+                        ).normalized;
 
-                        if (aimTargetPosition.HasValue)
-                        {
-                            // AimTarget konumuna göre yön hesapla
-                            Vector3 baseDirection = (
-                                aimTargetPosition.Value - GetRaycastOrigin()
-                            ).normalized;
-
-                            // Spread miktarını hesapla
-                            Vector3 spreadAmount = ShootConfig.GetSpread();
-
-                            // Spread'i baseDirection vektörüne ekle
-                            // Burada spreadAmount kullanarak yönü değiştireceğiz
-                            shootDirection = baseDirection + spreadAmount; // Spread'i doğrudan ekle
-                        }
-                        else
-                        {
-                            // Eğer aimTargetPosition yoksa, ileri doğru ateş et
-                            shootDirection = Model.transform.forward; // Yönü doğrudan ileri al
-                        }
-
-                        // Mermiyi ateşle
+                        // İsabet kameradan hesaplanır, iz namludan çıkar
                         if (
                             Physics.Raycast(
-                                ShootSystem.transform.position,
+                                view.position,
                                 shootDirection,
                                 out RaycastHit hit,
                                 float.MaxValue,
-                                ShootConfig.HitMask
+                                ShootConfig.HitMask,
+                                QueryTriggerInteraction.Ignore
                             )
                         )
                         {
@@ -213,8 +202,7 @@ namespace DotGalacticos.Guns
                             ActiveMonoBehaviour.StartCoroutine(
                                 PlayTrail(
                                     ShootSystem.transform.position,
-                                    ShootSystem.transform.position
-                                        + (shootDirection * TrailConfig.MissDistance),
+                                    view.position + (shootDirection * TrailConfig.MissDistance),
                                     new RaycastHit()
                                 )
                             );
@@ -233,7 +221,7 @@ namespace DotGalacticos.Guns
             }
         }
 
-        public void Tick(bool WantsToShoot, Transform targetTransform)
+        public void Tick(bool WantsToShoot, Transform view)
         {
             Model.transform.localRotation = Quaternion.Lerp(
                 Model.transform.localRotation,
@@ -243,7 +231,7 @@ namespace DotGalacticos.Guns
             if (WantsToShoot)
             {
                 LastFrameWantedToShoot = true;
-                Shoot(targetTransform.position);
+                Shoot(view);
             }
             if (LastFrameWantedToShoot)
             {

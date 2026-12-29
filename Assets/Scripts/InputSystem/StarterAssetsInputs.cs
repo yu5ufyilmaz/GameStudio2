@@ -68,7 +68,9 @@ namespace DotGalacticos.Guns.Demo
 
 		private void OnApplicationFocus(bool hasFocus)
 		{
-			SetCursorState(cursorLocked);
+			// Menü ya da video açıkken imleç serbest kalmalı
+			if (hasFocus && enabled && (LoadingScreen.IsVisible || Time.timeScale > 0f))
+				SetCursorState(cursorLocked);
 		}
 
 		private void SetCursorState(bool newState)
