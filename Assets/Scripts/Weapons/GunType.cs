@@ -4,4 +4,5 @@ public enum GunType
     Rifle,
     Shotgun,
     Kar98,
+    M1911,
 }

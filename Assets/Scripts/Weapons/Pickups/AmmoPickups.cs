@@ -14,10 +14,17 @@ namespace DotGalacticos.Guns.Demo
             transform.Rotate(SpinDirection);
         }
 
-        // Kar98 için ayrı mermi kutusu yok, tüfek mermisi onu da doldurur.
         private bool IsAmmoFor(GunType gun)
         {
-            return gun == Type || (gun == GunType.Kar98 && Type == GunType.Rifle);
+            return IsAmmoFor(Type, gun);
+        }
+
+        // Kar98 ve M1911 için ayrı mermi kutusu yok; tüfek ve tabanca mermisi onları da doldurur.
+        public static bool IsAmmoFor(GunType ammo, GunType gun)
+        {
+            return gun == ammo
+                || (gun == GunType.Kar98 && ammo == GunType.Rifle)
+                || (gun == GunType.M1911 && ammo == GunType.Pistol);
         }
 
         void OnTriggerEnter(Collider other)

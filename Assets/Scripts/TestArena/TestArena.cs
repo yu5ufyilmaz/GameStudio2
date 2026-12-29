@@ -264,7 +264,7 @@ public class TestArena : MonoBehaviour
                 + $"G: düşmanlar {(isPeaceful ? "ateş etmiyor" : "ateş ediyor")}\n"
                 + $"N: ölümsüzlük {(isImmortal ? "açık" : "kapalı")}\n"
                 + "B: sıradaki boss\n"
-                + "1 / 2 / 3: silah seç    F: yerdeki silahı al\n"
+                + "1 / 2 / 3 / 5: silah seç (5: M1911)    F: yerdeki silahı al\n"
                 + "F1: bu listeyi gizle\n\n"
                 + text;
         text += string.Join("\n", hits);
