@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2df31bb81dd25768b6a341b901f787bc, type: 3}
+  m_Name: CombatEffects
+  m_EditorClassIdentifier: 
+  BloodDrop: {fileID: 2100000, guid: 57d03b5e9f4b5c7dbc37f75eaf24a6e9, type: 2}
+  BloodMist: {fileID: 2100000, guid: 0dbd137196a95c3cbf5958b0d8cfff25, type: 2}
+  BloodSplats:
+  - {fileID: 2100000, guid: e3ea17432d6653b68d8ee302e981e055, type: 2}
+  - {fileID: 2100000, guid: d989e36d13d25cfa876b79ec83bab71a, type: 2}
+  - {fileID: 2100000, guid: ec9528649e15552ebe9c28d7ca9b04fb, type: 2}
+  BloodPool: {fileID: 2100000, guid: 03b5765a04855623a11da950e0c134a5, type: 2}
+  BloodAmount: 1
+  MaxBloodStains: 120
+  Tracer: {fileID: 2100000, guid: 5c1e8a90d7b34f2fa64e0b9d31c7f258, type: 2}
+  MuzzleFlash: {fileID: 2100000, guid: 41b4d5c1b1555ffebeea31eb94c488fd, type: 2}
+  Spark: {fileID: 2100000, guid: 5c1e8a90d7b34f2fa64e0b9d31c7f258, type: 2}
+  Dust: {fileID: 2100000, guid: cadeb3deacc75219aa45a09b791f7c12, type: 2}
+  Debris: {fileID: 2100000, guid: 7665a7b5f19a5aee96ca0b10d05f6e99, type: 2}
+  BulletHole: {fileID: 2100000, guid: c7a841a56ad45679bf07648969103c7b, type: 2}
+  MaxBulletHoles: 80

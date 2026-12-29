@@ -33,6 +33,30 @@ public class EnemyReactions : MonoBehaviour
     [SerializeField]
     private float DyingTime = 2.6f;
 
+    [Header("Vurulan yere göre")]
+    [Tooltip("Kafa vuruşu her silahla öldürür. Bosslarda kapalı.")]
+    [SerializeField]
+    private bool HeadshotKills = true;
+
+    [Tooltip("Bir bacağın çökmesi için gereken hasar (canın oranı). Çöken düşman düşer, kalkarsa topallar.")]
+    [SerializeField]
+    private float LegBreak = 0.24f;
+
+    [Tooltip("Silah kolunun işe yaramaz olması için gereken hasar (canın oranı)")]
+    [SerializeField]
+    private float ArmBreak = 0.2f;
+
+    [Tooltip("Bir bacağı çöken düşmanın hız çarpanı")]
+    [SerializeField]
+    private float LimpSpeed = 0.4f;
+
+    [Tooltip("İki bacağı da çöken ya da göğsü dağılan düşman kalkamaz; bu süre sonunda kan kaybından ölür (saniye).")]
+    [SerializeField]
+    private float CrippledLifetime = 14f;
+
+    // Her isabette: düşman, bölge, verilen hasar, kalan can. Test sahnesinin göstergesi dinler.
+    public static event System.Action<EnemyReactions, BodyRegion, int, int> HitLanded;
+
     private const int EnemyLayer = 9;
     private const int BoneLayer = 10;
     private const int PlayerLayer = 6;
@@ -54,6 +78,16 @@ public class EnemyReactions : MonoBehaviour
     private float burstDamage;
     private float lastHitTime = float.NegativeInfinity;
     private float deathTime;
+
+    private float leftLegDamage;
+    private float rightLegDamage;
+    private float gunArmDamage;
+    private bool isGunArmBroken;
+    private float crippledTime;
+    private float bleedUntil;
+    private float nextDrip;
+    private bool hasPool;
+    private Transform hips;
 
     private bool isReacting;
     private AnimatorCullingMode normalCulling;
@@ -109,6 +143,7 @@ public class EnemyReactions : MonoBehaviour
 
         animator.cullingMode = normalCulling;
         lastNavPosition = transform.position;
+        hips = animator.GetBoneTransform(HumanBodyBones.Hips);
         IsReady = true;
     }
 
@@ -127,9 +162,27 @@ public class EnemyReactions : MonoBehaviour
         burstDamage += 100f * damage / Mathf.Max(1, health.MaxHealth);
 
         bool wasAlive = health.CurrentHealth > 0;
+        bool isHead = hitRegion == BodyRegion.Head;
         float multiplier = Injuries.GetRule(hitRegion).DamageMultiplier;
-        if (damage > 0)
-            health.TakeDamage(Mathf.Max(1, Mathf.RoundToInt(damage * multiplier)), hit.point);
+        int dealt = Mathf.Max(1, Mathf.RoundToInt(damage * multiplier));
+        if (isHead && HeadshotKills && CanBeKnockedDown)
+            dealt = Mathf.Max(dealt, health.CurrentHealth);
+
+        // Saçma tanesi küçük, tüfek mermisi büyük yara açar
+        CombatEffects.BloodHit(
+            hit.point,
+            direction,
+            Mathf.Clamp(damage / 10f, 0.35f, 1.7f) * (isHead ? 1.8f : 1f)
+        );
+        bleedUntil = Time.time + 12f;
+
+        BodyRegion region = hitRegion;
+        bool legGivesWay = wasAlive && CanBeKnockedDown && InjureLimb(region, damage);
+        if (damage > 0 && wasAlive)
+        {
+            health.TakeDamage(dealt, hit.point);
+            HitLanded?.Invoke(this, region, dealt, health.CurrentHealth);
+        }
 
         // Can çekişirken yeniden vurulursa hemen yığılır
         if (!wasAlive && receiver.IsDying)
@@ -146,11 +199,67 @@ public class EnemyReactions : MonoBehaviour
             strength = 0f;
             impulse = Mathf.Min(impulse, 2f);
         }
+        else if (legGivesWay)
+            strength = Mathf.Max(strength, CollapseStrength);
         receiver.ReceiveHit(
             new DamageHit(strength, impulse, hit.point, direction, null, hit.collider),
             hitbox
         );
         hitRegion = BodyRegion.Torso;
+    }
+
+    // Bacağın altında kaldığı darbe; tepki sistemi bunda düşmanı her zaman yere indirir
+    private const float CollapseStrength = 120f;
+
+    private bool IsLeftLegBroken => leftLegDamage >= LegBreak * health.MaxHealth;
+    private bool IsRightLegBroken => rightLegDamage >= LegBreak * health.MaxHealth;
+
+    // Vurulan bacak düşmanı taşıyamıyorsa true döner
+    private bool InjureLimb(BodyRegion region, float damage)
+    {
+        if (region.IsLeg())
+        {
+            bool left = region.IsLeftLeg();
+            if (left)
+                leftLegDamage += damage;
+            else
+                rightLegDamage += damage;
+            if (!(left ? IsLeftLegBroken : IsRightLegBroken))
+                return false;
+            controller.Limp(LimpSpeed);
+            return true;
+        }
+
+        if (region == BodyRegion.RightUpperArm || region == BodyRegion.RightForearm)
+        {
+            controller.HoldFire(0.8f);
+            gunArmDamage += damage;
+            if (!isGunArmBroken && gunArmDamage >= ArmBreak * health.MaxHealth)
+            {
+                isGunArmBroken = true;
+                controller.InjureGunArm(3f, 2.5f);
+            }
+        }
+        return false;
+    }
+
+    // Yaralı yürürken kan damlatır, ölünce altında göl birikir
+    private void Bleed()
+    {
+        if (receiver.IsDead)
+        {
+            if (!hasPool && Time.time - deathTime > 1.2f && rig.IsPhysical)
+            {
+                hasPool = true;
+                CombatEffects.BloodPool(hips.position, Random.Range(0.9f, 1.4f));
+            }
+        }
+        else if (Time.time < bleedUntil && Time.time >= nextDrip)
+        {
+            nextDrip = Time.time + Random.Range(0.35f, 0.9f);
+            Vector2 aside = Random.insideUnitCircle * 0.15f;
+            CombatEffects.BloodDrip(hips.position + new Vector3(aside.x, 0f, aside.y));
+        }
     }
 
     // EnemyHealth can bitince çağırır
@@ -176,6 +285,8 @@ public class EnemyReactions : MonoBehaviour
         if (!IsReady)
             return;
 
+        Bleed();
+
         bool reacting =
             reactions.IsStumbling
             || rig.IsPhysical
@@ -192,8 +303,18 @@ public class EnemyReactions : MonoBehaviour
         if (isReacting)
         {
             StandStill();
-            if (rig.IsPhysical && locomotion.DownTime > DownTime)
-                locomotion.RequestGetUp();
+            if (rig.IsPhysical && !receiver.IsDead && !receiver.IsDying)
+            {
+                if (IsLeftLegBroken && IsRightLegBroken || reactions.IsIncapacitated)
+                {
+                    crippledTime += Time.deltaTime;
+                    bleedUntil = Time.time + 1f;
+                    if (crippledTime > CrippledLifetime)
+                        health.TakeDamage(health.CurrentHealth, hips.position);
+                }
+                else if (locomotion.DownTime > DownTime)
+                    locomotion.RequestGetUp();
+            }
         }
         else if (agent != null && agent.enabled)
         {

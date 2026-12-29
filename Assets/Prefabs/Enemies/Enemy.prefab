@@ -843,13 +843,16 @@ MonoBehaviour:
   playerTransform: {fileID: 0}
   bulletPrefab: {fileID: 3238607791281430393, guid: 8be4e3fe77ae2eb4ea535e94719937c2,
     type: 3}
-  Damage: 1
+  Damage: 10
   detectionRange: 15
   attackRange: 8
   fireRate: 1
   patrolSpeed: 2
   chaseSpeed: 6
-  bulletSpeed: 15
+  bulletSpeed: 120
+  aimError: 3
+  movingTargetError: 0.5
+  firstShotDelay: 0.35
   speedChangeRate: 10
   dropChanceOverall: 100
   ammoDrops:
@@ -1008,11 +1011,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e3108d788d29b2e468eb39805ae4a77a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _MaxHealth: 30
-  _Health: 0
+  _MaxHealth: 50
+  _Health: 50
   fadeOutDelay: 10
-  bloodParticlePrefab: {fileID: 3548588485384254792, guid: 2f9e7dc163581394da1e00b561eed65d,
-    type: 3}
   Icon: {fileID: 3480508150747294808}
 --- !u!114 &7204000000000000100
 MonoBehaviour:
@@ -1032,6 +1033,11 @@ MonoBehaviour:
   CanBeKnockedDown: 1
   DownTime: 3
   DyingTime: 2.6
+  HeadshotKills: 1
+  LegBreak: 0.24
+  ArmBreak: 0.2
+  LimpSpeed: 0.4
+  CrippledLifetime: 14
 --- !u!114 &928042280922578703
 MonoBehaviour:
   m_ObjectHideFlags: 0

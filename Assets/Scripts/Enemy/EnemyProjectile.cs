@@ -2,93 +2,89 @@ using UnityEngine;
 
 namespace DotGalacticos.Enemy
 {
+    // Düşman mermisi. Yolunu her karede ışınla tarar, bu yüzden hızlı da olsa duvardan geçmez.
+    // Görüntüsü oyuncunun mermisiyle aynı ince izdir.
     public class EnemyProjectile : MonoBehaviour
     {
-        public float Speed = 20f;
-        public float Damage = 10f;
-        public float LifeTime = 5f;
-        public GameObject ImpactEffect;
+        public float LifeTime = 3f;
 
-        void OnTriggerEnter(Collider other)
+        [SerializeField]
+        private float TracerWidth = 0.012f;
+
+        [SerializeField]
+        private float TracerLength = 3f;
+
+        // Mermiyi durdurmayan katmanlar: Ignore Raycast, Water, UI, Enemy, Bones, Pickups, Streaming
+        // Volumes, Music Area, MiniMap, Icons
+        private const int HitMask = ~(
+            (1 << 2)
+            | (1 << 4)
+            | (1 << 5)
+            | (1 << 9)
+            | (1 << 10)
+            | (1 << 11)
+            | (1 << 12)
+            | (1 << 13)
+            | (1 << 14)
+            | (1 << 15)
+        );
+
+        private Vector3 start;
+        private Vector3 direction;
+        private float speed;
+        private float damage;
+        private float travelled;
+        private LineRenderer tracer;
+
+        public void Launch(Vector3 origin, Vector3 aimDirection, float bulletSpeed, float bulletDamage)
         {
-            // Çarpışma efekti oluştur
-            if (ImpactEffect != null)
-            {
-                Instantiate(ImpactEffect, transform.position, Quaternion.identity);
-            }
+            start = origin;
+            direction = aimDirection.normalized;
+            speed = bulletSpeed;
+            damage = bulletDamage;
+            transform.SetPositionAndRotation(origin, Quaternion.LookRotation(direction));
 
-            // Player ile çarpışma kontrolü
-            if (other.gameObject.CompareTag("Player"))
-            {
-                // Player'a hasar ver
-                ThirdPersonController playerController =
-                    other.gameObject.GetComponent<ThirdPersonController>();
-                PlayerHealth playerHealth = other.gameObject.GetComponent<PlayerHealth>();
-
-                if (playerHealth != null)
-                {
-                    playerHealth.TakeDamage((int)Damage, transform.position);
-                }
-                else
-                {
-                    Debug.Log($"PlayerHealth component not found on {other.gameObject.name}");
-                }
-            }
-            else
-            {
-                // Mermiyi yok et
-                Debug.Log($"Projectile hit {other.gameObject.name}");
-            }
-
-            // Mermiyi yok et
-            Destroy(gameObject);
-        }
-
-        private void Start()
-        {
-            // Belirli bir süre sonra mermiyi yok et
+            tracer = CombatEffects.CreateTracer("Enemy Tracer");
+            tracer.widthMultiplier = TracerWidth;
             Destroy(gameObject, LifeTime);
         }
 
         private void Update()
         {
-            // İleri doğru hareket et
-            transform.Translate(Vector3.forward * Speed * Time.deltaTime);
+            if (tracer == null)
+                return;
+
+            float step = speed * Time.deltaTime;
+            if (
+                Physics.Raycast(
+                    start + direction * travelled,
+                    direction,
+                    out RaycastHit hit,
+                    step,
+                    HitMask,
+                    QueryTriggerInteraction.Ignore
+                )
+            )
+            {
+                PlayerHealth player = hit.collider.GetComponentInParent<PlayerHealth>();
+                if (player != null)
+                    player.TakeDamage(Mathf.RoundToInt(damage), hit.point);
+                else
+                    CombatEffects.SurfaceHit(hit, direction);
+                Destroy(gameObject);
+                return;
+            }
+
+            travelled += step;
+            tracer.enabled = true;
+            tracer.SetPosition(0, start + direction * Mathf.Max(0f, travelled - TracerLength));
+            tracer.SetPosition(1, start + direction * travelled);
         }
 
-        private void OnCollisionEnter(Collision collision)
+        private void OnDestroy()
         {
-            // Çarpışma efekti oluştur
-            if (ImpactEffect != null)
-            {
-                Instantiate(ImpactEffect, transform.position, Quaternion.identity);
-            }
-
-            // Player ile çarpışma kontrolü
-            if (collision.gameObject.CompareTag("Player"))
-            {
-                // Player'a hasar ver
-                ThirdPersonController playerController =
-                    collision.gameObject.GetComponent<ThirdPersonController>();
-                PlayerHealth playerHealth = collision.gameObject.GetComponent<PlayerHealth>();
-
-                if (playerHealth != null)
-                {
-                    playerHealth.TakeDamage((int)Damage, transform.position);
-                }
-                else
-                {
-                    Debug.Log($"PlayerHealth component not found on {collision.gameObject.name}");
-                }
-            }
-            else
-            {
-                // Mermiyi yok et
-                Debug.Log("Projectile not hit player");
-            }
-
-            // Mermiyi yok et
-            Destroy(gameObject);
+            if (tracer != null)
+                Destroy(tracer.gameObject);
         }
     }
 }
