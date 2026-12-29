@@ -56,9 +56,8 @@
         "temp/": true,
         "Temp/": true
     },
-    "dotnet.defaultSolution": "GameStudio2.sln",
+    "dotnet.defaultSolution": "GameStudio2.slnx",
     "launch": {
-        
         "configurations": [],
         "compounds": []
     }
