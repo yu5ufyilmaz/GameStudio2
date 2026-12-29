@@ -31,6 +31,47 @@ namespace DotGalacticos.Melee
         }
     }
 
+    // Tekmede bacağın bir andaki duruşu. Yerler gözden ölçülür (metre; x sağa, y yukarı, z ileri),
+    // bakışın aşağı yukarı eğiminden etkilenmez.
+    [Serializable]
+    public struct KickPose
+    {
+        [Tooltip("Ayak bileği")]
+        public Vector3 Ankle;
+
+        [Tooltip("Ayak ucunun baktığı yön")]
+        public Vector3 Toes;
+
+        [Tooltip("Tabanın baktığı yön")]
+        public Vector3 Sole;
+
+        [Tooltip("Dizin büküldüğü yön")]
+        public Vector3 Knee;
+
+        [Tooltip("Kalçanın kayması")]
+        public Vector3 Hips;
+
+        [Tooltip("Gövdenin geriye yatması (derece)")]
+        public float Lean;
+
+        [Tooltip("Bakışın ayağa doğru inmesi, yoksa bacak ekranın altında kalır (derece)")]
+        public float LookDown;
+
+        public static KickPose Lerp(KickPose a, KickPose b, float t)
+        {
+            return new KickPose
+            {
+                Ankle = Vector3.Lerp(a.Ankle, b.Ankle, t),
+                Toes = Vector3.Slerp(a.Toes.normalized, b.Toes.normalized, t),
+                Sole = Vector3.Slerp(a.Sole.normalized, b.Sole.normalized, t),
+                Knee = Vector3.Slerp(a.Knee.normalized, b.Knee.normalized, t),
+                Hips = Vector3.Lerp(a.Hips, b.Hips, t),
+                Lean = Mathf.Lerp(a.Lean, b.Lean, t),
+                LookDown = Mathf.Lerp(a.LookDown, b.LookDown, t),
+            };
+        }
+    }
+
     // Tek bir vuruşun bütün verisi. Yeni vuruş eklemek için bu dosyadan bir tane daha oluşturmak yeterli.
     [CreateAssetMenu(fileName = "Hamle", menuName = "Dövüş/Hamle")]
     public class MeleeMove : ScriptableObject
@@ -67,6 +108,13 @@ namespace DotGalacticos.Melee
         [Tooltip("Temasta kameranın itildiği açı (derece; x aşağı, y sağa, z yana yatma)")]
         public Vector3 CameraKick = new Vector3(-0.5f, -1f, 0.6f);
 
+        [Tooltip("Tuşa basıldığı an kameranın kıpırdadığı açı (derece)")]
+        public Vector3 CameraStart = new Vector3(0.25f, -0.45f, 0.5f);
+
+        [Tooltip("Yolun bu kadarı geçmeden bir şeye değmesi vuruş sayılmaz; kroşe omza, aparkat göğse takılmasın (0-1)")]
+        [Range(0f, 1f)]
+        public float HitFrom;
+
         [Header("Kolun yolu (kamera uzayı, sağ ele göre)")]
         [Tooltip("Hazırlığın temas süresindeki payı (0-1)")]
         [Range(0f, 0.9f)]
@@ -85,5 +133,11 @@ namespace DotGalacticos.Melee
 
         [Tooltip("Yumruğun gözden uzanabildiği mesafe; hedef daha uzaktaysa oyuncu aradaki farkı atılır (metre)")]
         public float Reach = 0.64f;
+
+        [Header("Tekme (sağ ayak)")]
+        [Tooltip("Açıksa kol yerine bacak vurur")]
+        public bool IsKick;
+        public KickPose KneeUp;
+        public KickPose KickOut;
     }
 }

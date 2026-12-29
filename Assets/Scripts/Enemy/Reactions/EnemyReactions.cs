@@ -291,6 +291,14 @@ public class EnemyReactions : MonoBehaviour
 
     #region Yumruk ve tekme
 
+    // Tekmenin adımla geriletme gücü (N·s); tepki sistemi 18'in üstünde düşürüyor
+    private const float ShoveImpulse = 16f;
+
+    // İtilen düşman duvara çarparsa
+    private const float SlamDistance = 0.32f;
+    private const int SlamDamage = 6;
+    private const float SlamBalance = 30f;
+
     // Düşmanı ayakta sendeleten darbenin gücü; tepki sistemi bunda düşürmez, dengesini bozar
     private const float StaggerStrength = 30f;
 
@@ -303,6 +311,8 @@ public class EnemyReactions : MonoBehaviour
     private float freezeUntil;
     private float staggerUntil;
     private Vector3 knockback;
+    private Vector3 shoveWay;
+    private float shoveUntil;
 
     public bool IsStanding => IsReady && health.CurrentHealth > 0 && !rig.IsPhysical;
 
@@ -393,17 +403,74 @@ public class EnemyReactions : MonoBehaviour
 
         if (isFinal)
             receiver.ReceiveHit(new DamageHit(0f, blow.Impulse, blow.Point, blow.Direction, null, blow.Collider));
-        else if (isBalanceBroken && CanBeKnockedDown)
+        else if (blow.IsShove && isBalanceBroken && CanBeKnockedDown)
+            FallFrom(blow);
+        else if ((blow.IsShove || isBalanceBroken) && CanBeKnockedDown)
             receiver.ReceiveHit(
                 new DamageHit(
                     StaggerStrength / Mathf.Max(0.1f, Injuries.GetRule(region).DamageMultiplier),
-                    3f,
+                    blow.IsShove ? ShoveImpulse : 3f,
                     blow.Point,
                     blow.Direction,
                     null,
                     blow.Collider
                 )
             );
+
+        if (blow.IsShove && !isFinal)
+        {
+            shoveWay = way.normalized;
+            shoveUntil = Time.time + 0.7f;
+        }
+    }
+
+    // Ayakları yerden kesilir; fizik gövdesi darbenin yönüne düşer
+    private void FallFrom(Blow cause)
+    {
+        reactions.KnockDown();
+        receiver.ReceiveHit(new DamageHit(0f, cause.Impulse, cause.Point, cause.Direction, null, cause.Collider));
+        shoveUntil = 0f;
+    }
+
+    // Tekmeyle itilen düşmanın sırtı duvara çarparsa ek hasar ve denge kaybı
+    private void SlamIntoWall()
+    {
+        if (Time.time >= shoveUntil || isBlowPending || rig.IsPhysical || health.CurrentHealth <= 0)
+            return;
+        if (
+            !Physics.Raycast(
+                ChestPoint,
+                shoveWay,
+                out RaycastHit wall,
+                SlamDistance,
+                Mobility.WorldMask & ~(1 << EnemyLayer | 1 << BoneLayer | 1 << PlayerLayer),
+                QueryTriggerInteraction.Ignore
+            )
+        )
+            return;
+
+        shoveUntil = 0f;
+        knockback = Vector3.zero;
+        MeleeSettings settings = MeleeSettings.Current;
+        // Sırt duvarda durur, kafa geriye çarpar
+        blowPose.Strike(HeadPoint, shoveWay, 1f, 1.2f * settings.Reaction);
+        blowPose.Release();
+        staggerUntil = Time.time + 0.6f;
+        if (settings.Thud.Length > 0)
+            AudioSource.PlayClipAtPoint(
+                settings.Thud[Random.Range(0, settings.Thud.Length)],
+                wall.point,
+                settings.Volume * PlayerPrefs.GetFloat("SFXVolume", 1f)
+            );
+
+        bool isFinal = SlamDamage >= health.CurrentHealth;
+        if (isFinal)
+            hitRegion = BodyRegion.Head;
+        health.TakeDamage(SlamDamage, wall.point);
+        hitRegion = BodyRegion.Torso;
+        HitLanded?.Invoke(this, BodyRegion.Torso, SlamDamage, health.CurrentHealth);
+        if (!isFinal && fighter.LoseBalance(SlamBalance) && CanBeKnockedDown)
+            reactions.KnockDown();
     }
 
     // Geriye kayma bu hızla söner (1/sn)
@@ -529,6 +596,7 @@ public class EnemyReactions : MonoBehaviour
         {
             StandStill();
             SlideBack();
+            SlamIntoWall();
             if (animator.enabled)
                 animator.speed = isBlowPending ? 0f : 1f;
             if (rig.IsPhysical && !receiver.IsDead && !receiver.IsDying)

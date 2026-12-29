@@ -273,6 +273,15 @@ namespace Gelibolu.Actors
             if (Rig.IsPhysical && State == ReactionState.Ragdoll) ChangeState(ReactionState.Grounded);
         }
 
+        // Ayakları yerden kesen itme: sendelemeyi beklemeden yere düşer
+        public void KnockDown()
+        {
+            if (Rig == null || Rig.IsPhysical || IsIncapacitated || Damage != null && Damage.IsDead) return;
+            legStumbleRemaining = 0f;
+            ClearTrunkStumble();
+            BeginFall();
+        }
+
         void Update() => Tick(Time.deltaTime);
 
         public void Tick(float deltaTime)

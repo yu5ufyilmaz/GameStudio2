@@ -58,6 +58,9 @@ namespace DotGalacticos.Melee
         public float Impulse;
         public float Knockback;
         public float Freeze;
+
+        // Tekme: düşmanı geriye iter, dengesi biterse yere serer
+        public bool IsShove;
         public Vector3 Point;
         public Vector3 Direction;
         public Collider Collider;

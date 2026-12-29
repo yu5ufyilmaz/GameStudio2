@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b26c0f8984afedba37e8d81073a9c5d, type: 3}
+  m_Name: Uppercut
+  m_EditorClassIdentifier: 
+  ContactTime: 0.26
+  RecoveryTime: 0.4
+  ChainAt: 0.45
+  Damage: 15
+  Balance: 32
+  Weight: 1.5
+  Impulse: 20
+  Knockback: 0.1
+  Direction: {x: -0.12, y: 1, z: 0.42}
+  Freeze: 0.11
+  CameraKick: {x: -2.6, y: -0.6, z: 0.5}
+  WindupShare: 0.42
+  Windup:
+    Wrist: {x: 0.15, y: -0.33, z: 0.27}
+    Fingers: {x: -0.1, y: 0.25, z: 1}
+    Palm: {x: -0.25, y: 0.95, z: -0.2}
+    Elbow: {x: 0.45, y: -0.9, z: -0.5}
+  Contact:
+    Wrist: {x: 0.04, y: -0.15, z: 0.43}
+    Fingers: {x: -0.1, y: 1, z: 0.22}
+    Palm: {x: -0.12, y: 0.22, z: -1}
+    Elbow: {x: 0.45, y: -1, z: 0.1}
+  Arc: {x: 0.02, y: -0.05, z: 0.06}
+  BodyYaw: 30
+  BodyPush: {x: 0.03, y: 0.02, z: 0.16}
+  Reach: 0.47
+  CameraStart: {x: 1.5, y: 0.3, z: -0.3}
+  HitFrom: 0.72
