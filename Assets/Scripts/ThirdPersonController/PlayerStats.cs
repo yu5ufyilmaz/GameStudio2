@@ -101,6 +101,9 @@ public class PlayerStats : MonoBehaviour
             UpdateGunAmmoCapacity(playerGunSelector.SecondHandGun, reduce);
             SaveAmmoState(2, playerGunSelector.SecondHandGun);
         }
+
+        if (playerGunSelector.ThirdHandGun != null)
+            UpdateGunAmmoCapacity(playerGunSelector.ThirdHandGun, reduce);
     }
 
     // Belirtilen silahın mermi kapasitelerini günceller
@@ -218,6 +221,9 @@ public class PlayerStats : MonoBehaviour
         {
             UpdateGunSpread(playerGunSelector.SecondHandGun);
         }
+
+        if (playerGunSelector.ThirdHandGun != null)
+            UpdateGunSpread(playerGunSelector.ThirdHandGun);
     }
 
     // Belirli bir silahın spread değerlerini günceller

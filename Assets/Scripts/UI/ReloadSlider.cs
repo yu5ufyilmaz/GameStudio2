@@ -32,7 +32,7 @@ public class ReloadSlider : MonoBehaviour
 
     private void UpdateSlider()
     {
-        float reloadDuration = shootController.GetReloadAnimationLength();
+        float reloadDuration = shootController.ReloadDuration;
         float elapsedTime = shootController.reloadElapsedTime;
         if (reloadDuration > 0)
         {

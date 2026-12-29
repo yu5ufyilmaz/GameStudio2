@@ -125,11 +125,22 @@ namespace DotGalacticos.Guns.Demo
             if (ShouldAutoReload() || ShouldManuelReload())
             {
                 //IKWeight(rig2, targetWeight);
+                BoltAction bolt = GunSelector.ActiveGun.Bolt;
                 GunSelector.ActiveGun.StartReloading();
                 isReloading = true;
 
-                animator.SetTrigger("Reload");
-                StartCoroutine(HandleReloadAnimation(GetReloadAnimationLength()));
+                if (bolt != null)
+                {
+                    // Sürgülü tüfek kendi klipleriyle dolar, mermiyi de kendisi sayar.
+                    reloadDuration = bolt.BeginReload(GunSelector.ActiveGun.AmmoConfig);
+                    StartCoroutine(HandleBoltReload(GunSelector.ActiveGun, bolt));
+                }
+                else
+                {
+                    animator.SetTrigger("Reload");
+                    reloadDuration = GetReloadAnimationLength();
+                    StartCoroutine(HandleReloadAnimation(reloadDuration));
+                }
             }
             else
             {
@@ -153,8 +164,31 @@ namespace DotGalacticos.Guns.Demo
             }
         }
 
+        private IEnumerator HandleBoltReload(GunScriptableObject gun, BoltAction bolt)
+        {
+            reloadElapsedTime = 0f;
+            while (bolt != null && bolt.IsReloading)
+            {
+                reloadElapsedTime += Time.deltaTime;
+                yield return null;
+            }
+
+            // Silah bu sırada değiştirildiyse yeni silahın durumuna dokunma.
+            if (bolt == null || GunSelector.ActiveGun != gun)
+                yield break;
+
+            gun.canShoot = true;
+            isReloading = false;
+            reloadElapsedTime = 0f;
+        }
+
+        // Vücudun doldurma klibindeki animasyon olayı
         private void EndReload()
         {
+            // Önceki silahın klibi Kar98 eldeyken biterse onu doldurmasın.
+            if (GunSelector.ActiveGun.Bolt != null)
+                return;
+
             GunSelector.ActiveGun.EndReload();
             isReloading = false;
         }
@@ -162,6 +196,7 @@ namespace DotGalacticos.Guns.Demo
         // Diğer değişkenler...
         public float reloadElapsedTime; // Reload süresi boyunca geçen zaman
         private float reloadDuration; // Reload süresi
+        public float ReloadDuration => reloadDuration;
 
         private IEnumerator HandleReloadAnimation(float duration)
         {
@@ -234,9 +269,15 @@ namespace DotGalacticos.Guns.Demo
             aimTargetInstance.transform.position = view.position + view.forward * distance;
         }
 
+        private bool IsBoltBusy()
+        {
+            return GunSelector.ActiveGun.Bolt != null && GunSelector.ActiveGun.Bolt.IsBusy;
+        }
+
         private bool ShouldAutoReload()
         {
             return !isReloading
+                && !IsBoltBusy()
                 && autoReload
                 && GunSelector.ActiveGun.AmmoConfig.CurrentClipAmmo == 0
                 && GunSelector.ActiveGun.AmmoConfig.CanReload();
@@ -245,6 +286,7 @@ namespace DotGalacticos.Guns.Demo
         private bool ShouldManuelReload()
         {
             return !isReloading
+                && !IsBoltBusy()
                 && shouldManuelReload
                 && GunSelector.ActiveGun.AmmoConfig.CanReload();
         }

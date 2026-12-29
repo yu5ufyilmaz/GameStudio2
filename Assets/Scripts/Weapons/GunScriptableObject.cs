@@ -18,6 +18,9 @@ namespace DotGalacticos.Guns
         public GameObject ModelPrefab;
         public GameObject PickupPrefab;
         public GameObject impactPrefab;
+
+        [Tooltip("Mermi göstergesinde bu silaha ait nesne yoksa kullanılacak resim")]
+        public Sprite Icon;
         public Vector3 SpawnPosition;
         public Vector3 SpawnRotation;
 
@@ -43,6 +46,9 @@ namespace DotGalacticos.Guns
         private bool LastFrameWantedToShoot;
 
         public bool canShoot = true;
+
+        // Sadece sürgülü tüfekte dolu
+        public BoltAction Bolt { get; private set; }
 
         private ParticleSystem ShootSystem;
         private ObjectPool<LineRenderer> TrailPool;
@@ -83,6 +89,10 @@ namespace DotGalacticos.Guns
 
             ShootSystem = Model.GetComponentInChildren<ParticleSystem>();
             modelAudioSource = Model.GetComponentInChildren<AudioSource>();
+
+            Bolt = Model.GetComponentInChildren<BoltAction>();
+            if (Bolt != null)
+                Bolt.Initialize(ActiveMonoBehaviour.GetComponent<CharacterController>());
 
             SoundManager.instance.RegisterAudioSource(modelAudioSource);
         }
@@ -152,6 +162,10 @@ namespace DotGalacticos.Guns
         // aim: gözden hedefe giden çizgi. İsabet buna göre hesaplanır.
         public void Shoot(Ray aim)
         {
+            // Kurma kolu çekilmeden yeni atış yok
+            if (Bolt != null && Bolt.IsBusy)
+                return;
+
             if (Time.time - LastShootTime - ShootConfig.FireRate > Time.deltaTime)
             {
                 float lastDuration = Mathf.Clamp(
@@ -175,6 +189,8 @@ namespace DotGalacticos.Guns
                     ShootSystem.Play();
                     AudioConfig.PlayShotingClip(modelAudioSource, AmmoConfig.CurrentClipAmmo == 1);
                     AmmoConfig.CurrentClipAmmo--;
+                    if (Bolt != null)
+                        Bolt.OnFired();
                     hasPlayedOutOfAmmoClip = false;
 
                     // Bullet Spread Type kontrolü
@@ -338,6 +354,7 @@ namespace DotGalacticos.Guns
             config.AudioConfig = AudioConfig.Clone() as AudioScriptableObject;
 
             config.impactPrefab = impactPrefab;
+            config.Icon = Icon;
             config.ModelPrefab = ModelPrefab;
             config.PickupPrefab = PickupPrefab;
             config.SpawnPosition = SpawnPosition;

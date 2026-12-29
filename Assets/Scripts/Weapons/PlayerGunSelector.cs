@@ -22,6 +22,10 @@ namespace DotGalacticos.Guns.Demo
         [SerializeField]
         private GunType SecondGun;
 
+        // Üçüncü silah her zaman oyuncunun yanında; 3 tuşuyla ele alınır, yerdekilerle değişmez.
+        [SerializeField]
+        private GunType ThirdGun = GunType.Kar98;
+
         [SerializeField]
         private Transform GunParent;
 
@@ -49,6 +53,8 @@ namespace DotGalacticos.Guns.Demo
 
         [SerializeField]
         public GunScriptableObject SecondHandBaseGun;
+
+        public GunScriptableObject ThirdHandGun;
         private ShootController shootController;
         private Rig rig2;
         private TwoBoneIKConstraint ik;
@@ -99,6 +105,10 @@ namespace DotGalacticos.Guns.Demo
             SetOriginalAmmoValues();
             SetupGun(ActiveBaseGun);
             SetupHandGuns(firstGun, secondGun);
+
+            GunScriptableObject thirdGun = Guns.Find(gun => gun.Type == ThirdGun);
+            if (thirdGun != null)
+                ThirdHandGun = thirdGun.Clone() as GunScriptableObject;
         }
 
         private void SetupHandGuns(
@@ -121,16 +131,39 @@ namespace DotGalacticos.Guns.Demo
             ActiveBaseGun = gun;
             ActiveGun = gun.Clone() as GunScriptableObject; // Aktif silahı klonla
             ActiveGun.Spawn(GunParent, this); // Silahı sahneye yerleştir
-            foreach (var gunUI in gunUIs)
-            {
-                gunUI.SetActive(gunUI.name == gun.name);
-            }
+            ShowGunUI(gun);
             shootController.isReloading = false;
             // Yeni silahın mermi durumunu ayarla
             ActiveGun.AmmoConfig.CurrentClipAmmo = gun.GetClipAmmo(gun.name);
             ActiveGun.AmmoConfig.CurrentAmmo = gun.GetTotalAmmo(gun.name);
             UpdateAnimator(gun); // Animatörü güncelle
             GunEquipped?.Invoke(ActiveGun);
+        }
+
+        private GameObject iconUI;
+
+        private void ShowGunUI(GunScriptableObject gun)
+        {
+            bool isFound = false;
+            foreach (var gunUI in gunUIs)
+            {
+                gunUI.SetActive(gunUI.name == gun.name);
+                isFound |= gunUI.activeSelf;
+            }
+
+            // Göstergede kendi nesnesi olmayan silah, ilk nesnenin kopyasında kendi resmini gösterir.
+            bool needsIcon = !isFound && gun.Icon != null && gunUIs.Length > 0;
+            if (needsIcon && iconUI == null)
+            {
+                iconUI = Instantiate(gunUIs[0], gunUIs[0].transform.parent);
+                iconUI.name = "Gun Icon";
+            }
+            if (iconUI != null)
+            {
+                iconUI.SetActive(needsIcon);
+                if (needsIcon)
+                    iconUI.GetComponent<UnityEngine.UI.Image>().sprite = gun.Icon;
+            }
         }
 
         private void UpdateAnimator(GunScriptableObject gun)
@@ -208,6 +241,11 @@ namespace DotGalacticos.Guns.Demo
                 if (activeGunIndex != 2)
                     StartCoroutine(SwitchGunCoroutine(2)); // 2 tuşuna basıldığında ikinci silahı seç
             }
+            else if (Input.GetKeyDown(KeyCode.Alpha3))
+            {
+                if (activeGunIndex != 3 && ThirdHandGun != null)
+                    StartCoroutine(SwitchGunCoroutine(3)); // 3 tuşu: Kar98
+            }
             else if (Input.GetKeyDown(KeyCode.F))
             {
                 // Yerdeki silahı almak için F tuşuna basıldığında
@@ -277,6 +315,19 @@ namespace DotGalacticos.Guns.Demo
                     ActiveGun.AmmoConfig.CurrentAmmo = ammoStates[2].CurrentAmmo;
                 }
             }
+            else if (gunNumber == 3 && ThirdHandGun != null)
+            {
+                activeGunIndex = 3;
+
+                DespawnActiveGun();
+                SetupGun(ThirdHandGun);
+
+                if (ammoStates.ContainsKey(3))
+                {
+                    ActiveGun.AmmoConfig.CurrentClipAmmo = ammoStates[3].CurrentClipAmmo;
+                    ActiveGun.AmmoConfig.CurrentAmmo = ammoStates[3].CurrentAmmo;
+                }
+            }
         }
 
         private void TryPickupGroundGun()
@@ -325,6 +376,10 @@ namespace DotGalacticos.Guns.Demo
             // Eğer en yakın silah bulunduysa, onu al
             if (closestGun != null)
             {
+                // Kar98 bırakılmaz; yerdeki silah birinci silahın yerine geçer.
+                if (activeGunIndex == 3)
+                    SwitchGun(1);
+
                 if (closestGun.Place == GunPlace.FirstHand)
                 {
                     DropGun(FirstHandGun);

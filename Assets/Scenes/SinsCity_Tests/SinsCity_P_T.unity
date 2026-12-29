@@ -7960,6 +7960,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 0e8f2aa8ade87594382fba24c05432be, type: 2}
   - {fileID: 11400000, guid: cd7e6d67478295046b459d59da9e4cc3, type: 2}
   - {fileID: 11400000, guid: b0d331779baedd84a80ab537192c9854, type: 2}
+  - {fileID: 11400000, guid: af06463ad2f6ac349a9409829a5a4551, type: 2}
   gunUIs:
   - {fileID: 1159450773}
   - {fileID: 1976315442}

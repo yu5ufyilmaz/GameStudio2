@@ -109,6 +109,20 @@ namespace DotGalacticos
                 Length = 0.9f,
                 Kick = 0.06f,
             },
+            new GunPose
+            {
+                Type = GunType.Kar98,
+                BodyYaw = 20f,
+                BodyOffset = new Vector3(0.07f, -0.05f, 0.24f),
+                HipPosition = new Vector3(0.13f, -0.19f, 0.24f),
+                EyeRelief = 0.48f,
+                AimFieldOfView = 38f,
+                LeftPalm = new Vector3(0.057f, -0.1f, -0.538f),
+                LeftFingerDirection = new Vector3(-0.91f, -0.01f, -0.41f),
+                LeftPalmDirection = new Vector3(0f, 1f, 0f),
+                Length = 1.05f,
+                Kick = 0.07f,
+            },
         };
 
         private const string Prefix = "CC_Base_";
@@ -148,12 +162,27 @@ namespace DotGalacticos
         private int lastShotCount;
         private Transform frontSight;
 
+        // Sürgülü tüfekte sağ el kabzadan ayrılıp kurma koluna ve fişeklere gider. Tüfek elin
+        // çocuğu olduğu için bu sırada kendi yerinde sabit tutulur.
+        private BoltAction bolt;
+        private Transform[] rightArm;
+        private Transform[] rightFingers;
+        private Quaternion[] rightArmGrip;
+        private Quaternion[] rightFingersGrip;
+        private Quaternion[] rightFingersOpen;
+        private Vector3 gripWrist;
+        private Quaternion gripWristRotation;
+        private Pose gunPose;
+        private Pose gunInHandPose;
+        private bool isHandWorking;
+
         // Kopyanın nişan alırkenki yeri; normal duruşta sıfır noktasındadır.
         private Vector3 aimPosition;
         private Quaternion aimRotation = Quaternion.identity;
 
         private float aimBlend;
         private float lowerBlend;
+        private float workBlend;
         private float sprintBlend;
         private float wallBlend;
         private float equipTime;
@@ -200,6 +229,20 @@ namespace DotGalacticos
 
             // İskelet henüz animasyonla oynamadan kopyalanmalı, bu yüzden Awake ve erken çalışma sırası.
             BuildViewModel();
+
+            rightArm = FindBones("Upperarm", "Forearm", "ForearmTwist01", "ForearmTwist02", "Hand");
+            rightFingers = FindBones(
+                "Index1",
+                "Index2",
+                "Mid1",
+                "Mid2",
+                "Ring1",
+                "Ring2",
+                "Pinky1",
+                "Pinky2",
+                "Thumb1",
+                "Thumb2"
+            );
 
             // PlayerGunSelector ilk silahı kendi Awake'inde oluşturur, o yüzden önce bağlanıyoruz.
             gunSelector.GunEquipped += OnGunEquipped;
@@ -274,6 +317,8 @@ namespace DotGalacticos
         private void OnGunEquipped(GunScriptableObject equippedGun)
         {
             gun = equippedGun;
+            bolt = gun.Bolt;
+            isHandWorking = false;
             lastShotCount = gun.ShotCount;
             equipTime = 0f;
             kick = 0f;
@@ -322,7 +367,20 @@ namespace DotGalacticos
                 rest.Key.localRotation = rest.Value;
             armRoot.localPosition = armRootPosition;
 
-            CurlFingers("R", 70f, 75f, 45f, 55f, 10f, 20f);
+            if (bolt != null)
+            {
+                // Fişek ve kurma kolu tutan açık parmaklar; sonra kabzayı saran parmaklar.
+                CurlFingers("R", 50f, 60f, 45f, 55f, 0f, 0f);
+                WrapRightThumb(15f, 35f, 20f);
+                rightFingersOpen = LocalRotations(rightFingers);
+                foreach (Transform finger in rightFingers)
+                    finger.localRotation = restRotations[finger];
+
+                CurlFingers("R", 70f, 75f, 45f, 55f, 0f, 0f);
+                WrapRightThumb(25f, 60f, 25f);
+            }
+            else
+                CurlFingers("R", 70f, 75f, 45f, 55f, 10f, 20f);
             CurlFingers("L", 55f, 60f, 55f, 60f, 0f, 0f);
 
             // Gövdeyi, gözü kameraya gelecek şekilde yerleştir.
@@ -364,6 +422,78 @@ namespace DotGalacticos
                 LeftElbowHint,
                 bodyRotation
             );
+
+            rightArmGrip = LocalRotations(rightArm);
+            rightFingersGrip = LocalRotations(rightFingers);
+            gripWrist = rightHand.position;
+            gripWristRotation = rightHand.rotation;
+            gunPose = new Pose(model.position, model.rotation);
+            gunInHandPose = new Pose(model.localPosition, model.localRotation);
+        }
+
+        // Kurma kolu çekilirken ve fişek sürülürken sağ kolu her karede yeniden çözer.
+        private void PlaceWorkingHand()
+        {
+            float weight = bolt != null ? bolt.HandWeight : 0f;
+            if (weight <= 0f && !isHandWorking)
+                return;
+
+            Transform model = gun.Model.transform;
+            isHandWorking = weight > 0f;
+            if (!isHandWorking)
+            {
+                SetLocalRotations(rightArm, rightArmGrip);
+                SetLocalRotations(rightFingers, rightFingersGrip);
+                model.localPosition = gunInHandPose.position;
+                model.localRotation = gunInHandPose.rotation;
+                return;
+            }
+
+            viewModel.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            foreach (Transform bone in rightArm)
+                bone.localRotation = restRotations[bone];
+
+            model.SetPositionAndRotation(gunPose.position, gunPose.rotation);
+            bolt.GetWrist(out Vector3 wrist, out Quaternion wristRotation);
+            BendArm(
+                "R",
+                Vector3.Lerp(gripWrist, wrist, weight),
+                Quaternion.Slerp(gripWristRotation, wristRotation, weight),
+                RightElbowHint,
+                Quaternion.Euler(0f, pose.BodyYaw, 0f)
+            );
+            model.SetPositionAndRotation(gunPose.position, gunPose.rotation);
+
+            for (int i = 0; i < rightFingers.Length; i++)
+                rightFingers[i].localRotation = Quaternion.Slerp(
+                    rightFingersGrip[i],
+                    rightFingersOpen[i],
+                    bolt.FingerWeight
+                );
+        }
+
+        private Transform[] FindBones(params string[] names)
+        {
+            return Array.ConvertAll(names, name => bones[Prefix + "R_" + name]);
+        }
+
+        private static Quaternion[] LocalRotations(Transform[] transforms)
+        {
+            return Array.ConvertAll(transforms, bone => bone.localRotation);
+        }
+
+        private static void SetLocalRotations(Transform[] transforms, Quaternion[] rotations)
+        {
+            for (int i = 0; i < transforms.Length; i++)
+                transforms[i].localRotation = rotations[i];
+        }
+
+        // Başparmağı avuca doğru sarar (el T-pozdayken, avuç aşağı bakarken).
+        private void WrapRightThumb(float inward, float down, float tip)
+        {
+            Turn("R_Thumb1", Vector3.up, inward);
+            Turn("R_Thumb1", Vector3.right, down);
+            Turn("R_Thumb2", Vector3.right, tip);
         }
 
         private void CurlFingers(
@@ -477,17 +607,23 @@ namespace DotGalacticos
             );
 
             if (pose != null)
+            {
+                PlaceWorkingHand();
                 PlaceViewModel();
+            }
         }
 
         private void UpdateMotion(float deltaTime)
         {
-            bool isBusy = shootController.isReloading;
+            // Sürgülü tüfek dolarken aşağı inmez, eller görünür.
+            bool isWorking = bolt != null && bolt.HandWeight > 0f;
+            bool isBusy = shootController.isReloading && bolt == null;
             bool isRunning = player.isRunning;
-            bool isAiming = shootController.isAiming && !isBusy && !isRunning;
+            bool isAiming = shootController.isAiming && !isBusy && !isWorking && !isRunning;
 
             aimBlend = Mathf.MoveTowards(aimBlend, isAiming ? 1f : 0f, AimSpeed * 0.5f * deltaTime);
             lowerBlend = Approach(lowerBlend, isBusy ? 1f : 0f, 8f, deltaTime);
+            workBlend = Approach(workBlend, isWorking ? 1f : 0f, 8f, deltaTime);
             sprintBlend = Approach(sprintBlend, isRunning ? 1f : 0f, 8f, deltaTime);
             equipTime += deltaTime;
 
@@ -554,11 +690,13 @@ namespace DotGalacticos
             );
             offset += new Vector3(0f, -0.22f, -0.03f) * lower;
             offset += new Vector3(0.02f, -0.05f, -0.03f) * sprintBlend;
+            offset += new Vector3(-0.01f, 0.01f, 0.04f) * workBlend;
 
             offset += new Vector3(0f, -0.25f * wallBlend, -0.7f * wallBlend);
 
             Quaternion tilt = Quaternion.Euler(
                 35f * lower
+                    - 4f * workBlend
                     + 12f * sprintBlend
                     + 25f * wallBlend
                     - kick * pose.Kick * 60f * Mathf.Lerp(1f, 0.6f, aim)
@@ -567,7 +705,7 @@ namespace DotGalacticos
                 -20f * sprintBlend
                     - sway.x * steady
                     + Mathf.Sin(Time.time * 0.8f) * BreathAngle * aim,
-                0f
+                5f * workBlend
             );
 
             // Eğim silahın kabzası etrafında olsun, kameranın etrafında değil.
