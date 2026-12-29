@@ -132,6 +132,7 @@ GameObject:
   - component: {fileID: 57100481}
   - component: {fileID: 57100483}
   - component: {fileID: 57100482}
+  - component: {fileID: 795425564}
   m_Layer: 16
   m_Name: chair (1)
   m_TagString: Untagged
@@ -139,6 +140,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &795425564
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 57100480}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &57100481
 Transform:
   m_ObjectHideFlags: 0
@@ -326,6 +348,7 @@ GameObject:
   - component: {fileID: 98352143}
   - component: {fileID: 98352145}
   - component: {fileID: 98352144}
+  - component: {fileID: 2135525362}
   m_Layer: 16
   m_Name: chair (6)
   m_TagString: Untagged
@@ -333,6 +356,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &2135525362
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 98352142}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &98352143
 Transform:
   m_ObjectHideFlags: 0
@@ -412,6 +456,7 @@ GameObject:
   - component: {fileID: 136072874}
   - component: {fileID: 136072876}
   - component: {fileID: 136072875}
+  - component: {fileID: 423946139}
   m_Layer: 16
   m_Name: chair (27)
   m_TagString: Untagged
@@ -419,6 +464,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &423946139
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 136072873}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &136072874
 Transform:
   m_ObjectHideFlags: 0
@@ -498,6 +564,7 @@ GameObject:
   - component: {fileID: 156029891}
   - component: {fileID: 156029893}
   - component: {fileID: 156029892}
+  - component: {fileID: 947876999}
   m_Layer: 16
   m_Name: chair (2)
   m_TagString: Untagged
@@ -505,6 +572,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &947876999
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 156029890}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &156029891
 Transform:
   m_ObjectHideFlags: 0
@@ -692,6 +780,7 @@ GameObject:
   - component: {fileID: 186251384}
   - component: {fileID: 186251386}
   - component: {fileID: 186251385}
+  - component: {fileID: 1497871144}
   m_Layer: 16
   m_Name: small_table (6)
   m_TagString: Untagged
@@ -699,6 +788,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &1497871144
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 186251383}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.03165013, y: 0.03165013, z: 0.03511161}
+  m_Center: {x: 0, y: 0, z: 0.01753584}
 --- !u!4 &186251384
 Transform:
   m_ObjectHideFlags: 0
@@ -994,6 +1104,7 @@ GameObject:
   - component: {fileID: 203748195}
   - component: {fileID: 203748197}
   - component: {fileID: 203748196}
+  - component: {fileID: 203694312}
   m_Layer: 16
   m_Name: chair (26)
   m_TagString: Untagged
@@ -1001,6 +1112,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &203694312
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 203748194}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &203748195
 Transform:
   m_ObjectHideFlags: 0
@@ -1080,6 +1212,7 @@ GameObject:
   - component: {fileID: 205152492}
   - component: {fileID: 205152494}
   - component: {fileID: 205152493}
+  - component: {fileID: 255555737}
   m_Layer: 16
   m_Name: chair (3)
   m_TagString: Untagged
@@ -1087,6 +1220,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &255555737
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 205152491}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &205152492
 Transform:
   m_ObjectHideFlags: 0
@@ -1166,6 +1320,7 @@ GameObject:
   - component: {fileID: 221433279}
   - component: {fileID: 221433281}
   - component: {fileID: 221433280}
+  - component: {fileID: 1863673106}
   m_Layer: 16
   m_Name: chair (32)
   m_TagString: Untagged
@@ -1173,6 +1328,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &1863673106
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 221433278}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &221433279
 Transform:
   m_ObjectHideFlags: 0
@@ -1620,6 +1796,7 @@ GameObject:
   - component: {fileID: 258270959}
   - component: {fileID: 258270961}
   - component: {fileID: 258270960}
+  - component: {fileID: 1250797845}
   m_Layer: 16
   m_Name: chair (11)
   m_TagString: Untagged
@@ -1627,6 +1804,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &1250797845
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 258270958}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &258270959
 Transform:
   m_ObjectHideFlags: 0
@@ -1762,6 +1960,7 @@ GameObject:
   - component: {fileID: 436200827}
   - component: {fileID: 436200829}
   - component: {fileID: 436200828}
+  - component: {fileID: 302142728}
   m_Layer: 16
   m_Name: chair (33)
   m_TagString: Untagged
@@ -1769,6 +1968,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &302142728
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 436200826}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &436200827
 Transform:
   m_ObjectHideFlags: 0
@@ -2579,6 +2799,7 @@ GameObject:
   - component: {fileID: 535287577}
   - component: {fileID: 535287579}
   - component: {fileID: 535287578}
+  - component: {fileID: 885310972}
   m_Layer: 16
   m_Name: chair (21)
   m_TagString: Untagged
@@ -2586,6 +2807,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &885310972
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 535287576}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &535287577
 Transform:
   m_ObjectHideFlags: 0
@@ -2680,6 +2922,7 @@ GameObject:
   - component: {fileID: 552046542}
   - component: {fileID: 552046544}
   - component: {fileID: 552046543}
+  - component: {fileID: 1351527726}
   m_Layer: 16
   m_Name: chair (31)
   m_TagString: Untagged
@@ -2687,6 +2930,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &1351527726
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 552046541}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &552046542
 Transform:
   m_ObjectHideFlags: 0
@@ -2766,6 +3030,7 @@ GameObject:
   - component: {fileID: 561714300}
   - component: {fileID: 561714302}
   - component: {fileID: 561714301}
+  - component: {fileID: 224551738}
   m_Layer: 16
   m_Name: chair (24)
   m_TagString: Untagged
@@ -2773,6 +3038,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &224551738
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 561714299}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &561714300
 Transform:
   m_ObjectHideFlags: 0
@@ -2852,6 +3138,7 @@ GameObject:
   - component: {fileID: 657841774}
   - component: {fileID: 657841776}
   - component: {fileID: 657841775}
+  - component: {fileID: 2053574602}
   m_Layer: 16
   m_Name: chair (25)
   m_TagString: Untagged
@@ -2859,6 +3146,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &2053574602
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 657841773}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &657841774
 Transform:
   m_ObjectHideFlags: 0
@@ -3413,6 +3721,7 @@ GameObject:
   - component: {fileID: 759445860}
   - component: {fileID: 759445862}
   - component: {fileID: 759445861}
+  - component: {fileID: 1189709946}
   m_Layer: 16
   m_Name: chair (19)
   m_TagString: Untagged
@@ -3420,6 +3729,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &1189709946
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 759445859}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &759445860
 Transform:
   m_ObjectHideFlags: 0
@@ -4244,6 +4574,7 @@ GameObject:
   - component: {fileID: 879986790}
   - component: {fileID: 879986792}
   - component: {fileID: 879986791}
+  - component: {fileID: 561060838}
   m_Layer: 16
   m_Name: chair (7)
   m_TagString: Untagged
@@ -4251,6 +4582,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &561060838
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 879986789}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &879986790
 Transform:
   m_ObjectHideFlags: 0
@@ -4330,6 +4682,7 @@ GameObject:
   - component: {fileID: 922761792}
   - component: {fileID: 922761794}
   - component: {fileID: 922761793}
+  - component: {fileID: 180521324}
   m_Layer: 16
   m_Name: chair (30)
   m_TagString: Untagged
@@ -4337,6 +4690,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &180521324
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 922761791}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &922761792
 Transform:
   m_ObjectHideFlags: 0
@@ -4416,6 +4790,7 @@ GameObject:
   - component: {fileID: 926792860}
   - component: {fileID: 926792862}
   - component: {fileID: 926792861}
+  - component: {fileID: 284570285}
   m_Layer: 16
   m_Name: chair (15)
   m_TagString: Untagged
@@ -4423,6 +4798,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &284570285
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 926792859}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &926792860
 Transform:
   m_ObjectHideFlags: 0
@@ -4502,6 +4898,7 @@ GameObject:
   - component: {fileID: 931211730}
   - component: {fileID: 931211732}
   - component: {fileID: 931211731}
+  - component: {fileID: 1031247021}
   m_Layer: 16
   m_Name: chair (17)
   m_TagString: Untagged
@@ -4509,6 +4906,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &1031247021
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 931211729}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &931211730
 Transform:
   m_ObjectHideFlags: 0
@@ -4588,6 +5006,7 @@ GameObject:
   - component: {fileID: 977532888}
   - component: {fileID: 977532890}
   - component: {fileID: 977532889}
+  - component: {fileID: 998017869}
   m_Layer: 16
   m_Name: chair (28)
   m_TagString: Untagged
@@ -4595,6 +5014,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &998017869
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 977532887}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &977532888
 Transform:
   m_ObjectHideFlags: 0
@@ -4674,6 +5114,7 @@ GameObject:
   - component: {fileID: 985625304}
   - component: {fileID: 985625306}
   - component: {fileID: 985625305}
+  - component: {fileID: 250013383}
   m_Layer: 16
   m_Name: chair (9)
   m_TagString: Untagged
@@ -4681,6 +5122,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &250013383
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 985625303}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &985625304
 Transform:
   m_ObjectHideFlags: 0
@@ -4760,6 +5222,7 @@ GameObject:
   - component: {fileID: 999480330}
   - component: {fileID: 999480332}
   - component: {fileID: 999480331}
+  - component: {fileID: 616819858}
   m_Layer: 16
   m_Name: chair (34)
   m_TagString: Untagged
@@ -4767,6 +5230,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &616819858
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 999480329}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &999480330
 Transform:
   m_ObjectHideFlags: 0
@@ -4846,6 +5330,7 @@ GameObject:
   - component: {fileID: 1053708283}
   - component: {fileID: 1053708285}
   - component: {fileID: 1053708284}
+  - component: {fileID: 294804716}
   m_Layer: 16
   m_Name: chair (5)
   m_TagString: Untagged
@@ -4853,6 +5338,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &294804716
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1053708282}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &1053708283
 Transform:
   m_ObjectHideFlags: 0
@@ -5062,6 +5568,7 @@ GameObject:
   - component: {fileID: 1090993093}
   - component: {fileID: 1090993095}
   - component: {fileID: 1090993094}
+  - component: {fileID: 1283364967}
   m_Layer: 16
   m_Name: chair (23)
   m_TagString: Untagged
@@ -5069,6 +5576,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &1283364967
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1090993092}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &1090993093
 Transform:
   m_ObjectHideFlags: 0
@@ -5148,6 +5676,7 @@ GameObject:
   - component: {fileID: 1103251960}
   - component: {fileID: 1103251962}
   - component: {fileID: 1103251961}
+  - component: {fileID: 1011648019}
   m_Layer: 16
   m_Name: chair (22)
   m_TagString: Untagged
@@ -5155,6 +5684,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &1011648019
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1103251959}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &1103251960
 Transform:
   m_ObjectHideFlags: 0
@@ -5626,6 +6176,7 @@ GameObject:
   - component: {fileID: 1190103805}
   - component: {fileID: 1190103807}
   - component: {fileID: 1190103806}
+  - component: {fileID: 226938843}
   m_Layer: 16
   m_Name: chair (16)
   m_TagString: Untagged
@@ -5633,6 +6184,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &226938843
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1190103804}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &1190103805
 Transform:
   m_ObjectHideFlags: 0
@@ -6075,6 +6647,7 @@ GameObject:
   - component: {fileID: 1286565171}
   - component: {fileID: 1286565173}
   - component: {fileID: 1286565172}
+  - component: {fileID: 1875651415}
   m_Layer: 16
   m_Name: chair (12)
   m_TagString: Untagged
@@ -6082,6 +6655,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &1875651415
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1286565170}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &1286565171
 Transform:
   m_ObjectHideFlags: 0
@@ -6161,6 +6755,7 @@ GameObject:
   - component: {fileID: 1297259101}
   - component: {fileID: 1297259103}
   - component: {fileID: 1297259102}
+  - component: {fileID: 1314302567}
   m_Layer: 16
   m_Name: chair (20)
   m_TagString: Untagged
@@ -6168,6 +6763,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &1314302567
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1297259100}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &1297259101
 Transform:
   m_ObjectHideFlags: 0
@@ -6411,6 +7027,7 @@ GameObject:
   - component: {fileID: 1374400185}
   - component: {fileID: 1374400187}
   - component: {fileID: 1374400186}
+  - component: {fileID: 365862673}
   m_Layer: 16
   m_Name: chair (13)
   m_TagString: Untagged
@@ -6418,6 +7035,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &365862673
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1374400184}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &1374400185
 Transform:
   m_ObjectHideFlags: 0
@@ -6713,6 +7351,7 @@ GameObject:
   - component: {fileID: 1543849620}
   - component: {fileID: 1543849622}
   - component: {fileID: 1543849621}
+  - component: {fileID: 2134632750}
   m_Layer: 16
   m_Name: chair (18)
   m_TagString: Untagged
@@ -6720,6 +7359,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &2134632750
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1543849619}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &1543849620
 Transform:
   m_ObjectHideFlags: 0
@@ -6799,6 +7459,7 @@ GameObject:
   - component: {fileID: 1568824783}
   - component: {fileID: 1568824785}
   - component: {fileID: 1568824784}
+  - component: {fileID: 579402028}
   m_Layer: 16
   m_Name: chair (8)
   m_TagString: Untagged
@@ -6806,6 +7467,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &579402028
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1568824782}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &1568824783
 Transform:
   m_ObjectHideFlags: 0
@@ -6885,6 +7567,7 @@ GameObject:
   - component: {fileID: 1602521603}
   - component: {fileID: 1602521605}
   - component: {fileID: 1602521604}
+  - component: {fileID: 1454258844}
   m_Layer: 16
   m_Name: chair (14)
   m_TagString: Untagged
@@ -6892,6 +7575,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &1454258844
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1602521602}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &1602521603
 Transform:
   m_ObjectHideFlags: 0
@@ -8015,6 +8719,7 @@ GameObject:
   - component: {fileID: 1874331585}
   - component: {fileID: 1874331587}
   - component: {fileID: 1874331586}
+  - component: {fileID: 1447402586}
   m_Layer: 16
   m_Name: chair (29)
   m_TagString: Untagged
@@ -8022,6 +8727,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &1447402586
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1874331584}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &1874331585
 Transform:
   m_ObjectHideFlags: 0
@@ -9193,6 +9919,7 @@ GameObject:
   - component: {fileID: 2076214298}
   - component: {fileID: 2076214300}
   - component: {fileID: 2076214299}
+  - component: {fileID: 1351976312}
   m_Layer: 16
   m_Name: chair (4)
   m_TagString: Untagged
@@ -9200,6 +9927,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &1351976312
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2076214297}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &2076214298
 Transform:
   m_ObjectHideFlags: 0
@@ -10178,6 +10926,7 @@ GameObject:
   - component: {fileID: 1476530385825435553}
   - component: {fileID: 8550481339724655013}
   - component: {fileID: 7995343004581349556}
+  - component: {fileID: 2135189460}
   m_Layer: 16
   m_Name: chair
   m_TagString: Untagged
@@ -10185,6 +10934,27 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &2135189460
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3627312967632719526}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.02259614, y: 0.02296786, z: 0.04771733}
+  m_Center: {x: -0.00000003, y: 0.00116695, z: 0.02385327}
 --- !u!4 &4141151254861692268
 Transform:
   m_ObjectHideFlags: 0
@@ -10383,7 +11153,6 @@ GameObject:
   - component: {fileID: 5814310649565160238}
   - component: {fileID: 5814310649565160237}
   - component: {fileID: 5814310649565160240}
-  - component: {fileID: 5814310649565160239}
   m_Layer: 0
   m_Name: door_2
   m_TagString: Door
@@ -10425,7 +11194,6 @@ GameObject:
   - component: {fileID: 5411695700403741651}
   - component: {fileID: 5411695700403741650}
   - component: {fileID: 5411695700403741653}
-  - component: {fileID: 5411695700403741652}
   m_Layer: 0
   m_Name: door_3
   m_TagString: Door
@@ -10593,49 +11361,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 38721d75cdf916341b320c235be335c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  door: {fileID: 26040471412665097}
-  openAngle: 90
-  openSpeed: 2
+  hinge: {x: 0, y: 0, z: 0}
+  partner: {fileID: 0}
+  openAngle: 85
+  swingTime: 0.55
+  enemyRange: 1.4
   openSound: {fileID: 0}
---- !u!59 &5411695700403741652
-HingeJoint:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5127649770289707048}
-  serializedVersion: 3
-  m_ConnectedBody: {fileID: 0}
-  m_ConnectedArticulationBody: {fileID: 0}
-  m_Anchor: {x: 0, y: 0, z: 0}
-  m_Axis: {x: 0, y: 0, z: 1}
-  m_AutoConfigureConnectedAnchor: 1
-  m_ConnectedAnchor: {x: 0, y: 0, z: 0}
-  m_UseSpring: 0
-  m_Spring:
-    spring: 0
-    damper: 0
-    targetPosition: 0
-  m_UseMotor: 0
-  m_Motor:
-    targetVelocity: 0
-    force: 0
-    freeSpin: 0
-  m_UseLimits: 0
-  m_ExtendedLimits: 0
-  m_UseAcceleration: 0
-  m_Limits:
-    min: -90
-    max: 90
-    bounciness: 0
-    bounceMinVelocity: 0.2
-    contactDistance: 0
-  m_BreakForce: Infinity
-  m_BreakTorque: Infinity
-  m_EnableCollision: 0
-  m_EnablePreprocessing: 1
-  m_MassScale: 1
-  m_ConnectedMassScale: 1
 --- !u!54 &5411695700403741653
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -10658,8 +11389,8 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
-  m_IsKinematic: 0
+  m_UseGravity: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -10738,54 +11469,17 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5057491229360686773}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 38721d75cdf916341b320c235be335c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  door: {fileID: 5814310649565160236}
-  openAngle: 90
-  openSpeed: 2
+  hinge: {x: 0, y: 0, z: 0}
+  partner: {fileID: 0}
+  openAngle: 85
+  swingTime: 0.55
+  enemyRange: 1.4
   openSound: {fileID: 0}
---- !u!59 &5814310649565160239
-HingeJoint:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5057491229360686773}
-  serializedVersion: 3
-  m_ConnectedBody: {fileID: 0}
-  m_ConnectedArticulationBody: {fileID: 0}
-  m_Anchor: {x: 0, y: 0, z: 0}
-  m_Axis: {x: 0, y: 0, z: 1}
-  m_AutoConfigureConnectedAnchor: 1
-  m_ConnectedAnchor: {x: 0, y: 0, z: 0}
-  m_UseSpring: 0
-  m_Spring:
-    spring: 0
-    damper: 0
-    targetPosition: 0
-  m_UseMotor: 0
-  m_Motor:
-    targetVelocity: 0
-    force: 0
-    freeSpin: 0
-  m_UseLimits: 0
-  m_ExtendedLimits: 0
-  m_UseAcceleration: 0
-  m_Limits:
-    min: -90
-    max: 90
-    bounciness: 0
-    bounceMinVelocity: 0.2
-    contactDistance: 0
-  m_BreakForce: Infinity
-  m_BreakTorque: Infinity
-  m_EnableCollision: 0
-  m_EnablePreprocessing: 1
-  m_MassScale: 1
-  m_ConnectedMassScale: 1
 --- !u!54 &5814310649565160240
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -10808,8 +11502,8 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
-  m_IsKinematic: 0
+  m_UseGravity: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -10829,6 +11523,8 @@ GameObject:
   - component: {fileID: 5822140976997488466}
   - component: {fileID: 5822140976997488465}
   - component: {fileID: 5822140976997488464}
+  - component: {fileID: 232847736}
+  - component: {fileID: 1339319143}
   m_Layer: 0
   m_Name: wall_1
   m_TagString: Wall
@@ -10836,6 +11532,48 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
   m_IsActive: 1
+--- !u!65 &232847736
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5822140976997488463}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.013, y: 0.08, z: 0.262}
+  m_Center: {x: -0.0915, y: -0.332, z: 0.131}
+--- !u!65 &1339319143
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5822140976997488463}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.013, y: 0.08, z: 0.262}
+  m_Center: {x: 0.0915, y: -0.332, z: 0.131}
 --- !u!65 &5822140976997488464
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -11112,7 +11850,6 @@ GameObject:
   - component: {fileID: 6778630483276588301}
   - component: {fileID: 6778630483276588300}
   - component: {fileID: 6778630483276588303}
-  - component: {fileID: 6778630483276588302}
   m_Layer: 0
   m_Name: door_4
   m_TagString: Door
@@ -11148,54 +11885,17 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6778630483276588299}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 38721d75cdf916341b320c235be335c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  door: {fileID: 1990665491213291593}
-  openAngle: 90
-  openSpeed: 2
+  hinge: {x: -0.005, y: 0, z: 0}
+  partner: {fileID: 0}
+  openAngle: 85
+  swingTime: 0.55
+  enemyRange: 1.4
   openSound: {fileID: 0}
---- !u!59 &6778630483276588302
-HingeJoint:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6778630483276588299}
-  serializedVersion: 3
-  m_ConnectedBody: {fileID: 0}
-  m_ConnectedArticulationBody: {fileID: 0}
-  m_Anchor: {x: -0.005, y: 0, z: 0}
-  m_Axis: {x: 0, y: 0, z: 1}
-  m_AutoConfigureConnectedAnchor: 1
-  m_ConnectedAnchor: {x: 0, y: 0, z: 0}
-  m_UseSpring: 0
-  m_Spring:
-    spring: 0
-    damper: 0
-    targetPosition: 0
-  m_UseMotor: 0
-  m_Motor:
-    targetVelocity: 0
-    force: 0
-    freeSpin: 0
-  m_UseLimits: 0
-  m_ExtendedLimits: 0
-  m_UseAcceleration: 0
-  m_Limits:
-    min: -90
-    max: 90
-    bounciness: 0
-    bounceMinVelocity: 0.2
-    contactDistance: 0
-  m_BreakForce: Infinity
-  m_BreakTorque: Infinity
-  m_EnableCollision: 0
-  m_EnablePreprocessing: 1
-  m_MassScale: 1
-  m_ConnectedMassScale: 1
 --- !u!54 &6778630483276588303
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -11218,8 +11918,8 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
-  m_IsKinematic: 0
+  m_UseGravity: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
@@ -11830,7 +12530,6 @@ GameObject:
   - component: {fileID: 8948362407890158855}
   - component: {fileID: 8948362407890158854}
   - component: {fileID: 8948362407890158857}
-  - component: {fileID: 8948362407890158856}
   m_Layer: 0
   m_Name: door_1
   m_TagString: Door
@@ -11866,54 +12565,17 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8948362407890158853}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 38721d75cdf916341b320c235be335c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  door: {fileID: 7206193922914689082}
-  openAngle: 90
-  openSpeed: 2
+  hinge: {x: 0, y: 0, z: 0}
+  partner: {fileID: 0}
+  openAngle: 85
+  swingTime: 0.55
+  enemyRange: 1.4
   openSound: {fileID: 0}
---- !u!59 &8948362407890158856
-HingeJoint:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8948362407890158853}
-  serializedVersion: 3
-  m_ConnectedBody: {fileID: 0}
-  m_ConnectedArticulationBody: {fileID: 0}
-  m_Anchor: {x: 0, y: 0, z: 0}
-  m_Axis: {x: 0, y: 0, z: 1}
-  m_AutoConfigureConnectedAnchor: 1
-  m_ConnectedAnchor: {x: 0, y: 0, z: 0}
-  m_UseSpring: 0
-  m_Spring:
-    spring: 0
-    damper: 0
-    targetPosition: 0
-  m_UseMotor: 0
-  m_Motor:
-    targetVelocity: 0
-    force: 0
-    freeSpin: 0
-  m_UseLimits: 0
-  m_ExtendedLimits: 0
-  m_UseAcceleration: 0
-  m_Limits:
-    min: -90
-    max: 90
-    bounciness: 0
-    bounceMinVelocity: 0.2
-    contactDistance: 0
-  m_BreakForce: Infinity
-  m_BreakTorque: Infinity
-  m_EnableCollision: 0
-  m_EnablePreprocessing: 1
-  m_MassScale: 1
-  m_ConnectedMassScale: 1
 --- !u!54 &8948362407890158857
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -11936,8 +12598,8 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
-  m_IsKinematic: 0
+  m_UseGravity: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
