@@ -202,6 +202,7 @@ public class SinMenu : MonoBehaviour
     {
         // Credits sahnesine geçiş yap
         Cursor.visible = true;
+        Cursor.lockState = CursorLockMode.None;
 
         UnityEngine.SceneManagement.SceneManager.LoadScene(creditsSceneName);
     }

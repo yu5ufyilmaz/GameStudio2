@@ -78,7 +78,7 @@ public class PauseGame : MonoBehaviour
         Time.timeScale = 1f;
         isPaused = false;
         Cursor.visible = false;
-        //Cursor.lockState = CursorLockMode.Locked;
+        Cursor.lockState = CursorLockMode.Locked;
         // Pause menüsünü kapat
         pauseMenuAnimator.SetTrigger("Close"); // Kapatma animasyonunu başlat
         StartCoroutine(DisableMenuAfterAnimation());
@@ -91,7 +91,7 @@ public class PauseGame : MonoBehaviour
         Time.timeScale = 1f;
         isTab = false;
         Cursor.visible = false;
-        //Cursor.lockState = CursorLockMode.Locked;
+        Cursor.lockState = CursorLockMode.Locked;
         // Pause menüsünü kapat
         Animator[] childs = sinMenu.GetComponentsInChildren<Animator>();
 

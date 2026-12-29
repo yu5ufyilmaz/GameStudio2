@@ -54,6 +54,14 @@ namespace DotGalacticos.Guns.Demo
         private TwoBoneIKConstraint ik;
         private int activeGunIndex = 1;
 
+        // Yeni silah ele alındığında haber verir (birinci şahıs kolları silaha göre yerleşir)
+        public event System.Action<GunScriptableObject> GunEquipped;
+
+        public void SetGunParent(Transform parent)
+        {
+            GunParent = parent;
+        }
+
         public class AmmoState
         {
             public int CurrentClipAmmo;
@@ -122,6 +130,7 @@ namespace DotGalacticos.Guns.Demo
             ActiveGun.AmmoConfig.CurrentClipAmmo = gun.GetClipAmmo(gun.name);
             ActiveGun.AmmoConfig.CurrentAmmo = gun.GetTotalAmmo(gun.name);
             UpdateAnimator(gun); // Animatörü güncelle
+            GunEquipped?.Invoke(ActiveGun);
         }
 
         private void UpdateAnimator(GunScriptableObject gun)

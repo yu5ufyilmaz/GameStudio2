@@ -68,6 +68,7 @@ public class VideoSkipper : MonoBehaviour
     {
         // Credits sahnesine geçiş yap
         Cursor.visible = true;
+        Cursor.lockState = CursorLockMode.None;
         SkipVideo();
     }
 

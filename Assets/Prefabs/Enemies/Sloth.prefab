@@ -335,7 +335,7 @@ GameObject:
   - component: {fileID: 8518905594196068602}
   - component: {fileID: 2349547282863562710}
   - component: {fileID: 1570564603429551284}
-  m_Layer: 5
+  m_Layer: 15
   m_Name: CanvasMask
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -3032,7 +3032,7 @@ GameObject:
   - component: {fileID: 1662927131233608928}
   - component: {fileID: 5861877561213139731}
   - component: {fileID: 1175923081967894494}
-  m_Layer: 5
+  m_Layer: 15
   m_Name: Icon
   m_TagString: Untagged
   m_Icon: {fileID: 0}
