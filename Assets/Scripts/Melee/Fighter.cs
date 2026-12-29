@@ -10,6 +10,43 @@ namespace DotGalacticos.Melee
         Contact,
         Recovery,
         Staggered,
+        Blocking,
+        Grabbing,
+        Finishing,
+    }
+
+    // Kendi sağına ya da soluna göre; Front direktleri ve aparkatı, yanlar kroşe ile tekmeyi durdurur
+    public enum BlockSide
+    {
+        None,
+        Left,
+        Right,
+        Front,
+    }
+
+    // Bir darbenin karşı tarafta ne yaptığı
+    public enum BlowResult
+    {
+        Missed,
+        Body,
+        Head,
+        Blocked,
+        Parried,
+    }
+
+    // Düşmanın oyuncuya attığı darbe
+    public struct IncomingBlow
+    {
+        public MeleeMove Move;
+        public StrikeKind Kind;
+
+        // Oyuncunun hangi yanına geliyor
+        public bool IsOnRight;
+        public float Damage;
+        public Vector3 Direction;
+        public Vector3 Point;
+        public bool IsGun;
+        public EnemyMelee Attacker;
     }
 
     // Dövüşen herkesin ortak çekirdeği: ne yaptığı ve dengesi. Oyuncuda ve düşmanda aynısı durur.
@@ -24,6 +61,8 @@ namespace DotGalacticos.Melee
 
         public FighterState State { get; set; }
         public float Balance { get; private set; }
+
+        public float Share => Balance / MaxBalance;
 
         private float recoverAt;
 
@@ -43,6 +82,20 @@ namespace DotGalacticos.Melee
             return true;
         }
 
+        public void SetMaxBalance(float amount)
+        {
+            MaxBalance = amount;
+            Balance = amount;
+        }
+
+        // Bir darbeyi karşılamak için hangi blok gerekir? isOnRight: darbe savunanın sağına geliyor
+        public static BlockSide Needed(StrikeKind kind, bool isOnRight)
+        {
+            if (kind == StrikeKind.Straight || kind == StrikeKind.Uppercut)
+                return BlockSide.Front;
+            return isOnRight ? BlockSide.Right : BlockSide.Left;
+        }
+
         private void Update()
         {
             if (Time.time >= recoverAt)
@@ -53,6 +106,11 @@ namespace DotGalacticos.Melee
     // Bir darbenin düşmana taşıdığı her şey
     public struct Blow
     {
+        public StrikeKind Kind;
+        public bool IsRight;
+
+        // Sonuna kadar dolan kroşe bloğu ezer
+        public bool BreaksGuard;
         public int Damage;
         public float Balance;
         public float Weight;

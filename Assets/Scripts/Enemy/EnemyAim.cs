@@ -79,6 +79,7 @@ public class EnemyAim : MonoBehaviour
 
     // Parmak boğumlarının bükülmesi: başparmak, işaret (tetikte), orta, yüzük, serçe
     private static readonly float[] SupportCurl = { 8f, 12f, 15f, 42f, 55f, 30f, 46f, 58f, 30f, 50f, 60f, 32f, 54f, 62f, 34f };
+    private static readonly float[] FistCurl = { 38f, 45f, 55f, 68f, 95f, 60f, 70f, 98f, 62f, 72f, 98f, 62f, 74f, 98f, 62f };
     private static readonly float[] RelaxedCurl = { 6f, 12f, 12f, 14f, 22f, 14f, 20f, 28f, 16f, 25f, 32f, 18f, 30f, 36f, 20f };
     // Sağ el parmaklarının silahı kavrarkenki dönüşleri; silah ele verilirken bir kez hesaplanır
     private readonly Quaternion[] grip = new Quaternion[15];
@@ -87,6 +88,9 @@ public class EnemyAim : MonoBehaviour
 
     public bool IsOnTarget => arms == null || gun != null && weight > 0.95f;
     public Transform Gun => gun;
+
+    // Silahsız ellerin yumruk olma payı (0-1); dövüşürken EnemyMelee verir
+    public float Fists { get; set; }
 
     private Vector3 GripCenter => gun.TransformPoint((shape.GripTop + shape.GripBottom) * 0.5f);
 
@@ -321,6 +325,29 @@ public class EnemyAim : MonoBehaviour
         weight = 0f;
     }
 
+    // Silah elden fırlar ve yere düşer
+    public void LoseGun(Vector3 velocity)
+    {
+        if (gun == null)
+            return;
+        Transform lost = gun;
+        Drop();
+        lost.SetParent(null, true);
+        BoxCollider box = lost.gameObject.AddComponent<BoxCollider>();
+        Vector3 grip = (shape.GripTop + shape.GripBottom) * 0.5f;
+        box.center = (shape.Muzzle + grip) * 0.5f;
+        box.size = Vector3.Max(Abs(shape.Muzzle - grip), Vector3.one * (0.035f / shape.Scale));
+        // Kemik katmanı: ne oyuncuya ne düşmana takılır, yere düşer
+        lost.gameObject.layer = 10;
+        Rigidbody body = lost.gameObject.AddComponent<Rigidbody>();
+        body.mass = 1f;
+        body.linearVelocity = velocity;
+        body.angularVelocity = Random.insideUnitSphere * 12f;
+        Destroy(lost.gameObject, 40f);
+    }
+
+    private static Vector3 Abs(Vector3 v) => new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
+
     public void Kick()
     {
         recoilVelocity = Mathf.Min(recoilVelocity + 40f, 45f);
@@ -348,13 +375,19 @@ public class EnemyAim : MonoBehaviour
             recoilVelocity += (-recoil * 260f - recoilVelocity * 24f) * dt * 0.25f;
             recoil += recoilVelocity * dt * 0.25f;
         }
-        if (gun == null)
+        if (gun == null && Fists <= 0f)
             return;
 
         for (int i = 0; i < changed.Length; i++)
             if (changed[i] != null)
                 saved[i] = changed[i].localRotation;
         isApplied = true;
+        if (gun == null)
+        {
+            Curl(true, RelaxedCurl, FistCurl, Fists);
+            Curl(false, RelaxedCurl, FistCurl, Fists);
+            return;
+        }
 
         float blend = Mathf.SmoothStep(0f, 1f, weight);
         float hold = Mathf.Max(blend, Mathf.SmoothStep(0f, 1f, ready));
@@ -364,7 +397,10 @@ public class EnemyAim : MonoBehaviour
         for (int i = 0; i < grip.Length; i++)
             if (changed[BodyBones + 15 + i] != null)
                 changed[BodyBones + 15 + i].localRotation = grip[i];
-        Curl(true, RelaxedCurl, SupportCurl, blend);
+        if (blend > 0f)
+            Curl(true, RelaxedCurl, SupportCurl, blend);
+        else
+            Curl(true, RelaxedCurl, FistCurl, Fists);
         // Sol elin parmakları sağ elin parmaklarının üstüne kapanır
         if (blend > 0f)
             for (int finger = 1; finger < 5; finger++)

@@ -162,6 +162,9 @@ namespace DotGalacticos.Melee
         [Header("Tekme (sağ ayak)")]
         [Tooltip("Açıksa kol yerine bacak vurur")]
         public bool IsKick;
+
+        [Tooltip("Ayak yerine diz vurur; sadece yakalanan düşmana")]
+        public bool IsKnee;
         public KickPose KneeUp;
         public KickPose KickOut;
     }

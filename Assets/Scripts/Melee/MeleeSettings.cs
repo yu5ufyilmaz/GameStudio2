@@ -22,9 +22,30 @@ namespace DotGalacticos.Melee
         public MeleeMove Uppercut;
         public MeleeMove Kick;
 
+        [Tooltip("Yakalanan düşmana diz")]
+        public MeleeMove Knee;
+
+        [Tooltip("Yerdekini ezme")]
+        public MeleeMove Stomp;
+
         [Header("Gard (kamera uzayı, sağ ele göre)")]
         public HandPose LeftGuard;
         public HandPose RightGuard;
+
+        [Tooltip("Karşıdan blok: iki kol yüzün önünde")]
+        public HandPose BlockFront;
+
+        [Tooltip("Yandan blok: o yanın kolu başı kapatır")]
+        public HandPose BlockSide;
+
+        [Tooltip("Yandan blokta öteki elin duruşu")]
+        public HandPose BlockOther;
+
+        [Tooltip("Denge bitince düşen eller")]
+        public HandPose Broken;
+
+        [Tooltip("Yaka tutan el; yeri her karede yakaya göre bulunur")]
+        public HandPose Grip;
 
         [Tooltip("Vurmayan elin gard duruşuna göre kaydığı yer")]
         public Vector3 CoverOffset = new Vector3(-0.02f, 0.03f, -0.05f);
@@ -89,6 +110,44 @@ namespace DotGalacticos.Melee
         [Tooltip("Son vuruştan sonra gardın açık kaldığı süre (saniye)")]
         public float GuardTime = 3f;
 
+        [Header("Savunma")]
+        [Tooltip("Blok, darbeden en çok bu kadar önce açıldıysa savuşturur (saniye)")]
+        public float ParryWindow = 0.18f;
+
+        [Tooltip("Savuşturulan düşmanın kaybettiği denge")]
+        public float ParryBalance = 40f;
+
+        [Tooltip("Savuşturulan düşmanın açık kaldığı süre (saniye)")]
+        public float ParryStagger = 1f;
+
+        [Tooltip("Doğru bloktan geçen hasar payı")]
+        [Range(0f, 1f)]
+        public float BlockedDamage = 0.12f;
+
+        [Tooltip("Yanlış yöne tutulan bloktan geçen hasar payı")]
+        [Range(0f, 1f)]
+        public float WrongBlockDamage = 0.5f;
+
+        [Header("Düşman")]
+        [Tooltip("Düşman vuruşlarının hasar katı")]
+        public float EnemyDamage = 0.9f;
+
+        [Tooltip("Düşmanın vuruşu kurma süresinin katı; büyüdükçe yönü okumak kolaylaşır")]
+        public float EnemyWindup = 1f;
+
+        [Tooltip("Düşmanın saldırılar arasında bekleme katı")]
+        public float EnemyRest = 1f;
+
+        [Tooltip("Düşmanın bloklama olasılığının katı")]
+        public float EnemyBlock = 1f;
+
+        [Header("Yakalama ve infaz")]
+        [Tooltip("Yakalanan düşman bu sürede kurtulur (saniye)")]
+        public float HoldTime = 2.5f;
+
+        [Tooltip("Dengesi biten düşmanın sersem kaldığı, infaza açık olduğu süre (saniye)")]
+        public float DazeTime = 2.6f;
+
         [Header("Vurulan yerin hasar katı")]
         public float HeadMultiplier = 1.3f;
         public float BodyMultiplier = 1f;
@@ -101,6 +160,9 @@ namespace DotGalacticos.Melee
         [Tooltip("Kafaya gelen ağır vuruşta üstüne biner")]
         public AudioClip[] Bone;
         public AudioClip[] Whoosh;
+
+        [Tooltip("Öfkelenince duyulan nefes")]
+        public AudioClip Breath;
 
         private static MeleeSettings current;
 
@@ -117,6 +179,23 @@ namespace DotGalacticos.Melee
                 default:
                     return right ? RightStraight : LeftStraight;
             }
+        }
+
+        // Dünyada bir noktada ses çalar
+        public static void PlayAt(AudioClip[] clips, Vector3 point, float volume, float pitch)
+        {
+            if (clips == null || clips.Length == 0)
+                return;
+            AudioClip clip = clips[Random.Range(0, clips.Length)];
+            AudioSource voice = new GameObject("Melee Sound").AddComponent<AudioSource>();
+            voice.transform.position = point;
+            voice.clip = clip;
+            voice.volume = volume * Current.Volume * PlayerPrefs.GetFloat("SFXVolume", 1f);
+            voice.pitch = pitch * Random.Range(0.94f, 1.06f);
+            voice.spatialBlend = 1f;
+            voice.minDistance = 2f;
+            voice.Play();
+            Destroy(voice.gameObject, clip.length / voice.pitch + 0.1f);
         }
 
         public static MeleeSettings Current

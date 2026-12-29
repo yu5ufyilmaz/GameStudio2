@@ -135,6 +135,7 @@ namespace DotGalacticos
             _input != null
             && _shootController != null
             && _input.sprint
+            && Pace >= 1f
             && _input.move.y > 0.1f
             && !_shootController.isAiming
             && !_shootController.IsFiring;
@@ -398,6 +399,15 @@ namespace DotGalacticos
         // Vuruşta düşmana atılma (dünya uzayı, m/sn); yürüme hızına eklenir
         public Vector3 Lunge { get; set; }
 
+        // Blok tutarken, birini tutarken ve sersemken yavaşlar; 1 normal
+        public float Pace { get; set; } = 1f;
+
+        // Yürüme tuşlarının gösterdiği yön (dünya uzayı); basılmıyorsa sıfır
+        public Vector3 MoveDirection =>
+            _input == null || _input.move == Vector2.zero
+                ? Vector3.zero
+                : transform.rotation * new Vector3(_input.move.x, 0f, _input.move.y).normalized;
+
         // Bakışı hedefe doğru çevirir (derece)
         public void Turn(float yaw, float pitch)
         {
@@ -411,7 +421,7 @@ namespace DotGalacticos
 
         private void Move()
         {
-            float targetSpeed = isRunning ? SprintSpeed : MoveSpeed;
+            float targetSpeed = isRunning && Pace >= 1f ? SprintSpeed : MoveSpeed * Pace;
             if (_input.move == Vector2.zero)
                 targetSpeed = 0.0f;
 

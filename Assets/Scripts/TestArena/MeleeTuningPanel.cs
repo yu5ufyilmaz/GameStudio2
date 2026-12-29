@@ -26,6 +26,13 @@ public class MeleeTuningPanel : MonoBehaviour
         new Row { Name = "Atılma (metre)", Get = s => s.Lunge, Set = (s, v) => s.Lunge = v, Step = 0.1f, Max = 2f, Default = 0.9f },
         new Row { Name = "Kroşe eşiği (saniye)", Get = s => s.HookHold, Set = (s, v) => s.HookHold = Mathf.Max(0.05f, v), Step = 0.01f, Max = 0.4f, Default = 0.15f },
         new Row { Name = "Kroşenin dolması (saniye)", Get = s => s.ChargeTime, Set = (s, v) => s.ChargeTime = Mathf.Max(0.1f, v), Step = 0.05f, Max = 1.5f, Default = 0.45f },
+        new Row { Name = "Savuşturma süresi (saniye)", Get = s => s.ParryWindow, Set = (s, v) => s.ParryWindow = v, Step = 0.02f, Max = 0.5f, Default = 0.18f },
+        new Row { Name = "Düşman hasarı", Get = s => s.EnemyDamage, Set = (s, v) => s.EnemyDamage = v, Step = 0.1f, Max = 3f, Default = 0.9f },
+        new Row { Name = "Düşman kurma süresi", Get = s => s.EnemyWindup, Set = (s, v) => s.EnemyWindup = v, Step = 0.05f, Max = 2f, Default = 1f },
+        new Row { Name = "Düşman dinlenme süresi", Get = s => s.EnemyRest, Set = (s, v) => s.EnemyRest = v, Step = 0.1f, Max = 3f, Default = 1f },
+        new Row { Name = "Düşman bloklama isteği", Get = s => s.EnemyBlock, Set = (s, v) => s.EnemyBlock = v, Step = 0.1f, Max = 3f, Default = 1f },
+        new Row { Name = "Yakada tutma (saniye)", Get = s => s.HoldTime, Set = (s, v) => s.HoldTime = v, Step = 0.25f, Max = 8f, Default = 2.5f },
+        new Row { Name = "Sersemlik (saniye)", Get = s => s.DazeTime, Set = (s, v) => s.DazeTime = v, Step = 0.2f, Max = 8f, Default = 2.6f },
         new Row { Name = "Vuruş sesi", Get = s => s.Volume, Set = (s, v) => s.Volume = v, Step = 0.05f, Max = 1f, Default = 0.9f },
     };
 
