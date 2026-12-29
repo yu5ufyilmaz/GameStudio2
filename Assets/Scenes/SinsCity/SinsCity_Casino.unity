@@ -135,7 +135,6 @@ GameObject:
   - component: {fileID: 4313686}
   - component: {fileID: 4313685}
   - component: {fileID: 4313690}
-  - component: {fileID: 4313689}
   m_Layer: 7
   m_Name: c_door_l
   m_TagString: Door
@@ -165,14 +164,16 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4313683}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 38721d75cdf916341b320c235be335c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  door: {fileID: 4313684}
-  openAngle: 90
-  openSpeed: 2
+  hinge: {x: 0, y: 0.00042027, z: 0}
+  partner: {fileID: 1035275395}
+  openAngle: 85
+  swingTime: 0.55
+  enemyRange: 1.4
   openSound: {fileID: 0}
 --- !u!65 &4313686
 BoxCollider:
@@ -248,45 +249,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4313683}
   m_Mesh: {fileID: 615495641377244840, guid: 87e0509a090882b449e6645c7a3bc33c, type: 3}
---- !u!59 &4313689
-HingeJoint:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4313683}
-  serializedVersion: 3
-  m_ConnectedBody: {fileID: 0}
-  m_ConnectedArticulationBody: {fileID: 0}
-  m_Anchor: {x: 0, y: 0.0004202748, z: 0}
-  m_Axis: {x: 0, y: 0, z: 1}
-  m_AutoConfigureConnectedAnchor: 1
-  m_ConnectedAnchor: {x: 0, y: 0, z: 0}
-  m_UseSpring: 0
-  m_Spring:
-    spring: 0
-    damper: 0
-    targetPosition: 0
-  m_UseMotor: 0
-  m_Motor:
-    targetVelocity: 0
-    force: 0
-    freeSpin: 0
-  m_UseLimits: 0
-  m_ExtendedLimits: 0
-  m_UseAcceleration: 0
-  m_Limits:
-    min: -90
-    max: 90
-    bounciness: 0
-    bounceMinVelocity: 0.2
-    contactDistance: 0
-  m_BreakForce: Infinity
-  m_BreakTorque: Infinity
-  m_EnableCollision: 0
-  m_EnablePreprocessing: 1
-  m_MassScale: 1
-  m_ConnectedMassScale: 1
 --- !u!54 &4313690
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -309,8 +271,8 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
-  m_IsKinematic: 0
+  m_UseGravity: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 2
@@ -5583,7 +5545,6 @@ GameObject:
   - component: {fileID: 1035275396}
   - component: {fileID: 1035275395}
   - component: {fileID: 1035275400}
-  - component: {fileID: 1035275399}
   m_Layer: 7
   m_Name: c_door
   m_TagString: Door
@@ -5613,14 +5574,16 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1035275393}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 38721d75cdf916341b320c235be335c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  door: {fileID: 1035275394}
-  openAngle: -90
-  openSpeed: 2
+  hinge: {x: 0, y: 0.00042003, z: 0}
+  partner: {fileID: 4313685}
+  openAngle: 85
+  swingTime: 0.55
+  enemyRange: 1.4
   openSound: {fileID: 0}
 --- !u!65 &1035275396
 BoxCollider:
@@ -5696,45 +5659,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1035275393}
   m_Mesh: {fileID: 5354190124853017819, guid: 87e0509a090882b449e6645c7a3bc33c, type: 3}
---- !u!59 &1035275399
-HingeJoint:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1035275393}
-  serializedVersion: 3
-  m_ConnectedBody: {fileID: 0}
-  m_ConnectedArticulationBody: {fileID: 0}
-  m_Anchor: {x: 0, y: 0.000420027, z: 0}
-  m_Axis: {x: 0, y: 0, z: 1}
-  m_AutoConfigureConnectedAnchor: 1
-  m_ConnectedAnchor: {x: 0, y: 0, z: 0}
-  m_UseSpring: 0
-  m_Spring:
-    spring: 0
-    damper: 0
-    targetPosition: 0
-  m_UseMotor: 0
-  m_Motor:
-    targetVelocity: 0
-    force: 0
-    freeSpin: 0
-  m_UseLimits: 0
-  m_ExtendedLimits: 0
-  m_UseAcceleration: 0
-  m_Limits:
-    min: -90
-    max: 90
-    bounciness: 0
-    bounceMinVelocity: 0.2
-    contactDistance: 0
-  m_BreakForce: Infinity
-  m_BreakTorque: Infinity
-  m_EnableCollision: 0
-  m_EnablePreprocessing: 1
-  m_MassScale: 1
-  m_ConnectedMassScale: 1
 --- !u!54 &1035275400
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -5757,8 +5681,8 @@ Rigidbody:
     m_Bits: 0
   m_ImplicitCom: 1
   m_ImplicitTensor: 1
-  m_UseGravity: 1
-  m_IsKinematic: 0
+  m_UseGravity: 0
+  m_IsKinematic: 1
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 2

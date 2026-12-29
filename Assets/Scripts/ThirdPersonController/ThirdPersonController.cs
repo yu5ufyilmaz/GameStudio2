@@ -161,8 +161,16 @@ namespace DotGalacticos
         private int _animIDMotionSpeed;
 
         //Door Interaction
-        public float interactionRadius = 2f; // Oyuncunun etkileşim alanı
-        private Transform currentDoor; // Şu an etkileşimde olduğumuz kapı
+        [Tooltip("Kapıya bu kadar yakından bakınca E ile açılır (metre)")]
+        [SerializeField]
+        private float doorReach = 2.2f;
+
+        // Player, Bones, Streaming Volumes, Music Area, MiniMap ve Icons katmanları bakışı kesmesin.
+        private const int DoorLookMask =
+            ~((1 << 6) | (1 << 10) | (1 << 12) | (1 << 13) | (1 << 14) | (1 << 15));
+
+        private DoorController currentDoor; // Şu an baktığımız kapı
+        private InteractPrompt doorPrompt;
 #if ENABLE_INPUT_SYSTEM
         private PlayerInput _playerInput;
 #endif
@@ -263,7 +271,11 @@ namespace DotGalacticos
         {
             // Don't process movement if dying
             if (_isDying)
+            {
+                currentDoor = null;
+                ShowDoorPrompt();
                 return;
+            }
 
             // Zemin (SinsCity_Common) ayrı bir sahneden sonradan yükleniyor.
             // Yüklenmeden yerçekimi uygulanırsa oyuncu dünyanın altına düşer.
@@ -287,7 +299,7 @@ namespace DotGalacticos
                 Move();
 
             //Dodge();
-            //OpenDoor(); // E tuşu kodu kapalı olduğu için her karede boşuna fizik taraması yapıyordu
+            FindDoor();
 
             UpdateAimRigWeight();
         }
@@ -431,36 +443,51 @@ namespace DotGalacticos
             _aimRig.weight = currentWeight;
         }
 
-        private void OpenDoor()
+        // Göz hizasından bakılan kapıyı bulur ve ekranda E ipucunu gösterir.
+        private void FindDoor()
         {
-            // Oyuncunun etrafındaki kapıları kontrol et
-            Collider[] hitColliders = Physics.OverlapSphere(transform.position, interactionRadius);
-            currentDoor = null; // Her frame'de kapıyı sıfırla
+            currentDoor = null;
+            Transform eye = CinemachineCameraTarget.transform;
+            if (
+                Time.timeScale > 0f
+                && Physics.SphereCast(
+                    eye.position,
+                    0.12f,
+                    eye.forward,
+                    out RaycastHit hit,
+                    doorReach,
+                    DoorLookMask,
+                    QueryTriggerInteraction.Ignore
+                )
+            )
+                currentDoor = hit.collider.GetComponentInParent<DoorController>();
 
-            foreach (var hitCollider in hitColliders)
-            {
-                if (hitCollider.CompareTag("Door"))
-                {
-                    currentDoor = hitCollider.transform; // Kapıyı kaydet
-                    break; // İlk kapıyı bulduktan sonra döngüyü kır
-                }
-            }
-
-            // Eğer bir kapı varsa ve E tuşuna basıldıysa
-            /* if (currentDoor != null && Input.GetKeyDown(KeyCode.E))
-             {
-                 ToggleDoor(currentDoor); // Kapıyı aç/kapa
-             }*/
+            ShowDoorPrompt();
         }
 
-        private void ToggleDoor(Transform door)
+        private void ShowDoorPrompt()
         {
-            DoorController doorController = door.GetComponent<DoorController>();
-            if (doorController != null)
+            if (doorPrompt == null)
             {
-                doorController.ToggleDoor(transform.position); // Oyuncunun pozisyonunu geçir
+                if (currentDoor == null)
+                    return;
+                doorPrompt = InteractPrompt.Create();
             }
+
+            string text = null;
+            if (currentDoor != null)
+                text = currentDoor.IsOpen ? "[E] Close" : "[E] Open";
+            doorPrompt.Show(text);
         }
+
+#if ENABLE_INPUT_SYSTEM
+        // PlayerInput bu mesajı "Interact" (E) basılınca gönderir.
+        public void OnInteract(InputValue value)
+        {
+            if (value.isPressed && !_isDying && Time.timeScale > 0f && currentDoor != null)
+                currentDoor.ToggleDoor(transform.position);
+        }
+#endif
 
         IEnumerator JumpAwayRoutine(bool isRight)
         {
