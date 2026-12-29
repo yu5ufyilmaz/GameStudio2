@@ -45,7 +45,7 @@ public class SinMenu : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.O))
+        if (!LoadingScreen.IsVisible && Input.GetKeyDown(KeyCode.O))
         {
             PauseGameAndPlayVideo();
         }

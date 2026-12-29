@@ -4,6 +4,8 @@ using UnityEngine.SceneManagement;
 
 public class SceneManagerr : MonoBehaviour
 {
+    private const string GameSceneName = "SinsCity_P_T";
+
     public GameObject LoadingScreen; // Yükleme ekranı
     public UnityEngine.UI.Image LoadingBarFill; // Yükleme çubuğu
 
@@ -28,8 +30,9 @@ public class SceneManagerr : MonoBehaviour
 
     private IEnumerator LoadSceneAsync(string sceneName)
     {
-        // Yükleme ekranını aç
-        //LoadingScreen.SetActive(true);
+        // Oyun sahnesinde yükleme ekranını aç; her şey hazır olunca StreamingManager kapatır
+        if (sceneName == GameSceneName)
+            global::LoadingScreen.Show();
 
         // Asenkron sahne yükleme işlemi
         AsyncOperation operation = SceneManager.LoadSceneAsync(sceneName);
@@ -39,7 +42,7 @@ public class SceneManagerr : MonoBehaviour
         {
             // Yükleme ilerlemesini güncelle
             float progress = Mathf.Clamp01(operation.progress / 0.9f);
-            //  LoadingBarFill.fillAmount = progress;
+            global::LoadingScreen.SetProgress(progress * StreamingManager.MainSceneProgress);
 
             // Yükleme tamamlandığında sahne aktivasyonunu başlat
             if (operation.progress >= 0.9f)

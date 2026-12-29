@@ -10,7 +10,7 @@ public class StreamingVolume : MonoBehaviour
 
     public List<string> ScenePaths { get; } = new();
 
-    Bounds VolumeBounds;
+    public Bounds VolumeBounds { get; private set; }
 
     void Start()
     {
