@@ -22,7 +22,7 @@ namespace DotGalacticos.Melee
         private EnemyReactions FinishTarget()
         {
             if (held != null)
-                return held.IsWeak || holdHits >= 2 || IsEnraged ? held : null;
+                return isSure || held.IsWeak || holdHits >= 2 || IsEnraged ? held : null;
             EnemyReactions standing = FindTarget(FinishReach, 50f);
             if (standing != null && standing.IsDazed && standing.IsOpenToFinish)
                 return standing;
@@ -42,7 +42,7 @@ namespace DotGalacticos.Melee
             bool wasHeld = held != null;
             DropStrike();
             isBuffered = false;
-            side = BlockSide.None;
+            side = picked = BlockSide.None;
             fighter.State = FighterState.Finishing;
             health.DamageFactor = 0.15f;
             MeleeRing.Quiet(2.4f);

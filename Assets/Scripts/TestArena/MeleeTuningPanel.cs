@@ -33,6 +33,7 @@ public class MeleeTuningPanel : MonoBehaviour
         new Row { Name = "Düşman bloklama isteği", Get = s => s.EnemyBlock, Set = (s, v) => s.EnemyBlock = v, Step = 0.1f, Max = 3f, Default = 1f },
         new Row { Name = "Yakada tutma (saniye)", Get = s => s.HoldTime, Set = (s, v) => s.HoldTime = v, Step = 0.25f, Max = 8f, Default = 2.5f },
         new Row { Name = "Sersemlik (saniye)", Get = s => s.DazeTime, Set = (s, v) => s.DazeTime = v, Step = 0.2f, Max = 8f, Default = 2.6f },
+        new Row { Name = "Vuruşun geldiği kenar kızarsın (0/1)", Get = s => s.ShowThreat ? 1f : 0f, Set = (s, v) => s.ShowThreat = v > 0.5f, Step = 1f, Max = 1f, Default = 1f },
         new Row { Name = "Vuruş sesi", Get = s => s.Volume, Set = (s, v) => s.Volume = v, Step = 0.05f, Max = 1f, Default = 0.9f },
     };
 

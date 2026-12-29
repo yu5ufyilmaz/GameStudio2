@@ -289,6 +289,11 @@ public class EnemyFightPose : MonoBehaviour
             Vector3 miss = Vector3.ClampMagnitude(StrikePoint - point, 0.34f);
             point += miss * Current.Reach;
         }
+        if (Current.Clinch > 0f)
+        {
+            Vector3 grip = StrikePoint + facing * new Vector3(left ? -0.075f : 0.075f, 0f, 0f);
+            point += Vector3.ClampMagnitude(grip - point, 0.4f) * Current.Clinch;
+        }
         arms.Reach(left, point, facing * arm.Elbow, (facing * arm.Palm).normalized, blend, true);
     }
 

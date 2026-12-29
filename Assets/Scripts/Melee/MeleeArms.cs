@@ -56,8 +56,14 @@ namespace DotGalacticos.Melee
         private Vector3 jolt;
         private Vector3 joltVelocity;
 
+        // Darbe kollarda bu kadar asılı kalır, sonra kollar geri iter (saniye)
+        private float braceLeft;
+
         // Ellerin titremesi (metre): öfke, biten denge
         public float Tremble { get; set; }
+
+        // Gardda yaylanma payı; blokta kollar kaskatıdır
+        public float Loose { get; set; } = 1f;
 
         // Sol elin tuttuğu yaka (kamera uzayı, sağ ele göre yazılır)
         public HandPose Grip { get; set; }
@@ -65,6 +71,12 @@ namespace DotGalacticos.Melee
 
         // Kafa kavrarken parmaklar yumruk olmaz
         public bool IsOpen { get; set; }
+
+        // Dövüşte parmakların ne kadar kapanacağı: 1 yumruk, 0.5 bir şey kavrıyor
+        public float Curl { get; set; } = 1f;
+
+        // Parmakların dümdüz açılma oranı: iki elle iterken avuç vurur
+        public float Palm { get; private set; }
 
         // Vuran yumruğun hedefe doğru kayması (sağ ele göre, metre)
         public Vector3 AimOffset { get; set; }
@@ -122,10 +134,19 @@ namespace DotGalacticos.Melee
 
         private const float JoltReturn = 17f;
 
+        // Blok darbeyi karşıladı: kollar bir anda çöker, kısa süre öyle kalır
+        public void Brace(Vector3 peak, float seconds)
+        {
+            jolt = peak;
+            joltVelocity = Vector3.zero;
+            braceLeft = seconds;
+        }
+
         // Yakalama ve infazda elleri PlayerMelee doğrudan koyar
         public void Script(HandPose left, HandPose right, float bodyYaw, Vector3 bodyPush)
         {
             striker = -1;
+            move = null;
             IsStriking = true;
             Weight = 1f;
             hands[0].Pose = left;
@@ -142,7 +163,7 @@ namespace DotGalacticos.Melee
         public void Begin(MeleeMove newMove, bool right)
         {
             move = newMove;
-            striker = move.IsKick ? -1 : right ? 1 : 0;
+            striker = move.IsKick ? -1 : right || move.IsTwoHanded ? 1 : 0;
             IsStriking = true;
             AimOffset = Vector3.zero;
             for (int i = 0; i < 2; i++)
@@ -172,10 +193,13 @@ namespace DotGalacticos.Melee
             float windup = Mathf.Max(0.01f, move.WindupShare);
             float fullYaw = -Side(striker) * move.BodyYaw;
             HandPose pose;
+            bool isBoth = move.IsTwoHanded;
+            HandPose second = hands[1 - striker].From;
             if (t < windup)
             {
                 float s = Mathf.SmoothStep(0f, 1f, t / windup);
                 pose = HandPose.Lerp(hands[striker].From, move.Windup, s);
+                second = HandPose.Lerp(second, move.Windup, s);
                 yaw = Mathf.Lerp(yawFrom, -0.2f * fullYaw, s);
                 push = Vector3.Lerp(pushFrom, move.BodyPush * -0.15f, s);
                 launch = move.Windup;
@@ -187,13 +211,17 @@ namespace DotGalacticos.Melee
                 float s = Mathf.Pow((t - windup) / (1f - windup), Acceleration);
                 HandPose contact = move.Contact;
                 contact.Wrist += AimOffset;
-                pose = HandPose.Lerp(launch, contact, s);
+                pose = HandPose.Snap(launch, contact, s);
                 pose.Wrist += move.Arc * Mathf.Sin(Mathf.PI * s);
+                second = pose;
                 yaw = Mathf.Lerp(launchYaw, fullYaw, s);
                 push = Vector3.Lerp(launchPush, move.BodyPush, s);
             }
             hands[striker].Pose = pose;
-            Cover(t);
+            if (isBoth)
+                hands[1 - striker].Pose = second;
+            else
+                Cover(t);
         }
 
         // Tuş basılı tutulurken kol geriye kurulur. t: hazırlık duruşuna varış, charge: doluluk (0-1)
@@ -249,9 +277,11 @@ namespace DotGalacticos.Melee
             for (int i = 0; i < 2; i++)
             {
                 HandPose start = hands[i].From;
-                if (i == striker)
+                if (i == striker || move.IsTwoHanded)
                     start.Wrist += move.Follow * passed;
                 hands[i].Pose = HandPose.Lerp(start, Guard(i), s);
+                // Kol gardı biraz geçer, sonra yerine oturur; birden durursa makine gibi görünür
+                hands[i].Pose.Wrist += new Vector3(0.004f, -0.012f, -0.022f) * Mathf.Sin(Mathf.PI * Mathf.InverseLerp(0.5f, 1f, t));
             }
             if (striker >= 0)
                 hands[striker].Pose.Wrist += new Vector3(0.015f, -0.035f, 0f) * Mathf.Sin(Mathf.PI * s);
@@ -273,8 +303,10 @@ namespace DotGalacticos.Melee
         public void Tick(float deltaTime, bool isGuardUp)
         {
             Weight = Mathf.MoveTowards(Weight, isGuardUp || IsStriking ? 1f : 0f, deltaTime / (isGuardUp ? 0.22f : 0.45f));
-            Fist = Mathf.MoveTowards(Fist, Weight > 0.3f ? 1f : 0f, deltaTime / (IsStriking ? 0.05f : 0.18f));
-            if (IsOpen)
+            Fist = Mathf.MoveTowards(Fist, Weight > 0.3f ? Curl : 0f, deltaTime / (IsStriking ? 0.05f : 0.18f));
+            bool isPushing = IsStriking && move != null && move.IsTwoHanded;
+            Palm = Mathf.MoveTowards(Palm, isPushing ? 1f : 0f, deltaTime / (isPushing ? 0.06f : 0.2f));
+            if (IsOpen || isPushing)
                 Fist = Mathf.MoveTowards(Fist, 0.12f, 2f * deltaTime / 0.05f);
 
             if (!IsStriking)
@@ -286,6 +318,9 @@ namespace DotGalacticos.Melee
                     HandPose guard = hasRest ? rest[i] : Guard(i);
                     float breath = Time.time * 2.1f + i * 0.9f;
                     guard.Wrist += new Vector3(Mathf.Sin(breath * 0.5f) * 0.003f, Mathf.Sin(breath) * 0.005f, 0f);
+                    // Boksör gibi yaylanır: eller sırayla küçük birer daire çizer
+                    float sway = Time.time * 5.2f + i * 2.2f;
+                    guard.Wrist += new Vector3(Mathf.Sin(sway) * 0.0035f, Mathf.Cos(sway) * 0.0055f, Mathf.Sin(sway * 0.5f) * 0.004f) * Loose;
                     hands[i].Pose = HandPose.Lerp(hands[i].Pose, guard, follow);
                 }
                 yaw = Mathf.Lerp(yaw, restYaw, follow);
@@ -300,6 +335,9 @@ namespace DotGalacticos.Melee
                 cameraVelocity +=
                     (shake * (-CameraReturn * CameraReturn) - cameraVelocity * (2f * CameraReturn)) * step;
                 shake += cameraVelocity * step;
+                braceLeft -= step;
+                if (braceLeft > 0f)
+                    continue;
                 joltVelocity += (jolt * (-JoltReturn * JoltReturn) - joltVelocity * (2f * JoltReturn)) * step;
                 jolt += joltVelocity * step;
             }
@@ -314,6 +352,7 @@ namespace DotGalacticos.Melee
             IsStriking = false;
             Weight = 0f;
             Fist = 0f;
+            Palm = 0f;
             CameraLean = Vector3.zero;
             GripWeight = 0f;
             IsOpen = false;

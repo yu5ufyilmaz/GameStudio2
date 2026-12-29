@@ -402,6 +402,13 @@ namespace DotGalacticos
         // Blok tutarken, birini tutarken ve sersemken yavaşlar; 1 normal
         public float Pace { get; set; } = 1f;
 
+        // Koşarak vuruşta sıçrama (metre); havadayken yenisi olmaz
+        public void Hop(float height)
+        {
+            if (Grounded)
+                _verticalVelocity = Mathf.Sqrt(height * -2f * Gravity);
+        }
+
         // Yürüme tuşlarının gösterdiği yön (dünya uzayı); basılmıyorsa sıfır
         public Vector3 MoveDirection =>
             _input == null || _input.move == Vector2.zero
