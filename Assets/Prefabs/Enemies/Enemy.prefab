@@ -176,7 +176,8 @@ MonoBehaviour:
   pistolModel: {fileID: 919132149155446097, guid: b69d44de1361d314cb8db0b09966872d,
     type: 3}
   gaits:
-  - {x: 0.9, y: 1.96}
+  - {x: 0.9, y: 1.39}
+  - {x: 1.3, y: 1.8}
   - {x: 1.9, y: 3.05}
   - {x: 2.9, y: 6.2}
   dropChanceOverall: 100
