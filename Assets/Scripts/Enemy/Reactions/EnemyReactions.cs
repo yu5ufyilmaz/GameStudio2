@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DotGalacticos;
 using Gelibolu.Actors;
 using Gelibolu.Combat;
@@ -169,11 +170,18 @@ public class EnemyReactions : MonoBehaviour
         IsReady = true;
     }
 
-    // Düğme gibi çok ince işlenmiş parçalar gölge düşürmez ve uzaktan çizilmez
+    private const float SmallGunPart = 0.07f; // metre
+
+    // Düğme gibi çok ince işlenmiş parçalar ve silahın vidası, tetiği gibi küçük parçaları gölge düşürmez ve uzaktan çizilmez
     private void SimplifyFarModel()
     {
-        Renderer[] all = GetComponentsInChildren<SkinnedMeshRenderer>();
-        Renderer[] plain = System.Array.FindAll(all, r => !EnemyGore.IsDetail(((SkinnedMeshRenderer)r).sharedMesh));
+        List<Renderer> parts = new List<Renderer>(GetComponentsInChildren<SkinnedMeshRenderer>());
+        if (aim.Gun != null)
+            parts.AddRange(aim.Gun.GetComponentsInChildren<MeshRenderer>());
+        Renderer[] all = parts.ToArray();
+        Renderer[] plain = System.Array.FindAll(all, r => r is SkinnedMeshRenderer skin
+            ? !EnemyGore.IsDetail(skin.sharedMesh)
+            : r.bounds.size.magnitude > SmallGunPart);
         if (plain.Length == all.Length || plain.Length == 0)
             return;
         foreach (Renderer detail in all)

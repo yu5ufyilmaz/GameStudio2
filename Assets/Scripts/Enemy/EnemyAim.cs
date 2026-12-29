@@ -8,22 +8,52 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public class EnemyAim : MonoBehaviour
 {
-    // pistol.fbx: namlu +x, üst +z, kabza başlangıç noktasında
-    private static readonly Vector3 BarrelAxis = Vector3.right;
-    private static readonly Vector3 TopAxis = Vector3.forward;
-    private static readonly Vector3 MuzzlePoint = new Vector3(0.113f, 0f, 0.023f);
-    private const float ModelLength = 0.123f;
+    // Silahın kendi ölçülerinde nereden tutulduğu
+    private struct GunShape
+    {
+        public Vector3 Barrel; // Namlunun yönü
+        public Vector3 Top; // Silahın üstü
+        public Vector3 Muzzle;
+        public Vector3 GripTop;
+        public Vector3 GripBottom;
+        public float GripHalfDepth;
+        public float GripHalfWidth;
+        public Vector3 Trigger;
+        public Vector3 ThumbRest;
+        public float Scale; // Modeli oyundaki boyuna getirir
+    }
 
-    // Oyundaki tabancanın boyu (metre)
-    private const float PistolLength = 0.29f;
+    // Bossların elindeki pistol.fbx (oyunda 29 cm)
+    private static readonly GunShape OldPistol = new GunShape
+    {
+        Barrel = Vector3.right,
+        Top = Vector3.forward,
+        Muzzle = new Vector3(0.113f, 0f, 0.023f),
+        GripTop = new Vector3(0.0064f, 0f, 0.0134f),
+        GripBottom = new Vector3(-0.0016f, 0f, -0.007f),
+        GripHalfDepth = 0.0057f,
+        GripHalfWidth = 0.0037f,
+        Trigger = new Vector3(0.0225f, 0.0012f, 0.0136f),
+        ThumbRest = new Vector3(0.021f, -0.0085f, 0.0185f),
+        Scale = 0.29f / 0.123f,
+    };
 
-    // Kabza, tetik ve başparmağın yaslandığı yer; silahın kendi ölçülerinde
-    private static readonly Vector3 GripTop = new Vector3(0.0064f, 0f, 0.0134f);
-    private static readonly Vector3 GripBottom = new Vector3(-0.0016f, 0f, -0.007f);
-    private const float GripHalfDepth = 0.0057f;
-    private const float GripHalfWidth = 0.0037f;
-    private static readonly Vector3 Trigger = new Vector3(0.0225f, 0.0012f, 0.0136f);
-    private static readonly Vector3 ThumbRest = new Vector3(0.021f, -0.0085f, 0.0185f);
+    // Adam'ın Senzora'daki tabancası, M1911.fbx (metre ölçüsünde, 21 cm)
+    private static readonly GunShape M1911 = new GunShape
+    {
+        Barrel = Vector3.back,
+        Top = Vector3.up,
+        Muzzle = new Vector3(0f, 0.1156f, -0.1395f),
+        GripTop = new Vector3(0f, 0.085f, 0.02f),
+        GripBottom = new Vector3(0f, 0.003f, 0.035f),
+        GripHalfDepth = 0.026f,
+        GripHalfWidth = 0.0145f,
+        Trigger = new Vector3(-0.002f, 0.077f, -0.0243f),
+        ThumbRest = new Vector3(0.02f, 0.1f, -0.02f),
+        Scale = 1.05f,
+    };
+
+    private GunShape shape = OldPistol;
 
     // Parmağın yarı kalınlığı (metre)
     private const float FingerRadius = 0.0085f;
@@ -56,7 +86,9 @@ public class EnemyAim : MonoBehaviour
     public bool IsOnTarget => arms == null || gun != null && weight > 0.95f;
     public Transform Gun => gun;
 
-    public Vector3 Muzzle => gun.TransformPoint(MuzzlePoint);
+    private Vector3 GripCenter => gun.TransformPoint((shape.GripTop + shape.GripBottom) * 0.5f);
+
+    public Vector3 Muzzle => gun.TransformPoint(shape.Muzzle);
 
     public void Initialize(ActorPhysicsRig owner, GameObject pistolModel)
     {
@@ -113,6 +145,7 @@ public class EnemyAim : MonoBehaviour
                 gun = child;
         if (gun == null && pistolModel != null)
         {
+            shape = pistolModel.name.StartsWith("M1911") ? M1911 : OldPistol;
             gun = Instantiate(pistolModel, hand).transform;
             gun.name = "pistol";
         }
@@ -127,10 +160,20 @@ public class EnemyAim : MonoBehaviour
         float reach = finger != null ? Vector3.Distance(finger.position, hand.position) : 0.09f;
         // Parmaklar kabzaya dik sarılır, kabza da namluya eğik durur: namlu parmaklardan biraz yukarı bakar
         Vector3 barrel = (along * Mathf.Cos(GunTilt * Mathf.Deg2Rad) + top * Mathf.Sin(GunTilt * Mathf.Deg2Rad)).normalized;
-        gun.rotation = Quaternion.LookRotation(barrel, Vector3.Cross(palm, barrel)) * Quaternion.Inverse(Quaternion.LookRotation(BarrelAxis, TopAxis));
-        gun.localScale = Vector3.one * (PistolLength / ModelLength / Mathf.Max(0.0001f, hand.lossyScale.x));
-        Vector3 held = gun.TransformPoint((GripTop + GripBottom) * 0.5f) - gun.position;
-        gun.position = hand.position + along * (reach * 0.78f) + palm * (reach * 0.33f) + top * (reach * 0.14f) - held;
+        gun.rotation = Quaternion.LookRotation(barrel, Vector3.Cross(palm, barrel)) * Quaternion.Inverse(Quaternion.LookRotation(shape.Barrel, shape.Top));
+        gun.localScale = Vector3.one * (shape.Scale / Mathf.Max(0.0001f, hand.lossyScale.x));
+        Vector3 held = GripCenter - gun.position;
+        // Kalın kabza avucu aynı yerde bırakır, silah parmaklara doğru kayar
+        float deeper = (shape.GripHalfDepth - OldPistol.GripHalfDepth * OldPistol.Scale / shape.Scale) * shape.Scale;
+        float wider = (shape.GripHalfWidth - OldPistol.GripHalfWidth * OldPistol.Scale / shape.Scale) * shape.Scale;
+        // Uzun kabzada el yukarıdan, tetik korkuluğunun hemen altından tutar
+        float taller = (shape.GripTop - shape.GripBottom).magnitude * shape.Scale
+            - (OldPistol.GripTop - OldPistol.GripBottom).magnitude * OldPistol.Scale;
+        gun.position = hand.position
+            + along * (reach * 0.78f + deeper * 0.5f)
+            + palm * (reach * 0.33f + wider)
+            + top * (reach * 0.14f - taller * 0.35f)
+            - held;
         SolveGrip();
     }
 
@@ -145,9 +188,9 @@ public class EnemyAim : MonoBehaviour
             if (changed[start + finger * 3 + 2] == null)
                 continue;
             if (finger == 0)
-                Touch(start, gun.TransformPoint(ThumbRest));
+                Touch(start, gun.TransformPoint(shape.ThumbRest));
             else if (finger == 1)
-                Touch(start + 3, gun.TransformPoint(Trigger) + gun.TransformDirection(BarrelAxis) * FingerRadius);
+                Touch(start + 3, gun.TransformPoint(shape.Trigger) + gun.TransformDirection(shape.Barrel) * FingerRadius);
             else
                 Wrap(false, finger, FingerRadius, 1f);
         }
@@ -176,8 +219,8 @@ public class EnemyAim : MonoBehaviour
             float limit = joint == 0 ? 85f : joint == 1 ? 105f : 65f;
             if (finger > 2)
                 limit = Mathf.Min(limit, wrapped[joint] + 8f);
-            // Sağ serçe parmak kısa kabzanın altına düşer, yumruk gibi kapanır
-            bool isFree = !left && finger == 4;
+            // Kısa kabzada sağ serçe parmak boşta kalır, yumruk gibi kapanır
+            bool isFree = !left && finger == 4 && (shape.GripTop - shape.GripBottom).magnitude * shape.Scale < 0.07f;
             if (isFree)
                 limit = joint == 0 ? 68f : joint == 1 ? 84f : 45f;
             float angle = 0f;
@@ -196,18 +239,18 @@ public class EnemyAim : MonoBehaviour
     {
         Vector3 from = changed[start + joint].position;
         Vector3 to = End(start, joint);
-        Vector3 top = gun.TransformPoint(GripTop);
-        Vector3 bottom = gun.TransformPoint(GripBottom);
+        Vector3 top = gun.TransformPoint(shape.GripTop);
+        Vector3 bottom = gun.TransformPoint(shape.GripBottom);
         Vector3 axis = (top - bottom).normalized;
-        Vector3 side = gun.TransformDirection(Vector3.Cross(TopAxis, BarrelAxis)).normalized;
+        Vector3 side = gun.TransformDirection(Vector3.Cross(shape.Top, shape.Barrel)).normalized;
         Vector3 front = Vector3.Cross(side, axis);
         float scale = gun.lossyScale.x;
         float length = Vector3.Distance(top, bottom) * 0.5f + 0.05f;
         for (int i = 1; i <= 4; i++)
         {
             Vector3 point = Vector3.Lerp(from, to, i * 0.25f) - (top + bottom) * 0.5f;
-            float x = Mathf.Max(0f, Mathf.Abs(Vector3.Dot(point, front)) - GripHalfDepth * scale);
-            float y = Mathf.Max(0f, Mathf.Abs(Vector3.Dot(point, side)) - GripHalfWidth * scale);
+            float x = Mathf.Max(0f, Mathf.Abs(Vector3.Dot(point, front)) - shape.GripHalfDepth * scale);
+            float y = Mathf.Max(0f, Mathf.Abs(Vector3.Dot(point, side)) - shape.GripHalfWidth * scale);
             float z = Mathf.Max(0f, Mathf.Abs(Vector3.Dot(point, axis)) - length);
             if (x * x + y * y + z * z < gap * gap)
                 return true;
@@ -313,6 +356,21 @@ public class EnemyAim : MonoBehaviour
         if (blend > 0f)
             for (int finger = 1; finger < 5; finger++)
                 Wrap(true, finger, FingerRadius * 2.1f, blend);
+        if (blend > 0f)
+            RestLeftThumb(blend);
+    }
+
+    // Sol başparmak, sağ başparmağın altından namlu boyunca ileri uzanır
+    private void RestLeftThumb(float blend)
+    {
+        if (changed[BodyBones + 2] == null)
+            return;
+        Vector3 barrel = gun.TransformDirection(shape.Barrel), top = gun.TransformDirection(shape.Top);
+        Vector3 left = Vector3.Cross(barrel, top);
+        Touch(BodyBones, gun.TransformPoint(shape.ThumbRest) + barrel * 0.025f - top * 0.02f + left * 0.008f);
+        for (int joint = 0; joint < 3; joint++)
+            changed[BodyBones + joint].localRotation =
+                Quaternion.Slerp(straightened[joint], changed[BodyBones + joint].localRotation, blend);
     }
 
     // Parmakları elin düz halinden başlayarak avuca doğru büker; alttaki klipte parmaklar nasıl olursa olsun
@@ -397,12 +455,12 @@ public class EnemyAim : MonoBehaviour
         Vector3 barrel = Quaternion.AngleAxis(-recoil * 13f, side) * aim;
         Transform hand = arms.Hand(false);
         Quaternion gunRotation =
-            Quaternion.LookRotation(barrel, top) * Quaternion.Inverse(Quaternion.LookRotation(BarrelAxis, TopAxis));
+            Quaternion.LookRotation(barrel, top) * Quaternion.Inverse(Quaternion.LookRotation(shape.Barrel, shape.Top));
         Quaternion handRotation = gunRotation * Quaternion.Inverse(gun.localRotation);
-        Vector3 gripInHand = handRotation * (Quaternion.Inverse(hand.rotation) * (gun.position - hand.position));
+        Vector3 gripInHand = handRotation * (Quaternion.Inverse(hand.rotation) * (GripCenter - hand.position));
         arms.Hold(false, grip, handRotation, gripInHand, side * 0.55f - top, blend);
 
         // Sol el kabzayı alttan ve yandan kavrar
-        arms.Reach(true, gun.position - top * (0.035f * unit) - side * (0.03f * unit), -side * 0.55f - top, (side + top * 0.4f).normalized, blend);
+        arms.Reach(true, GripCenter - top * (0.035f * unit) - side * (0.034f * unit + shape.GripHalfWidth * shape.Scale), -side * 0.55f - top, (side + top * 0.4f).normalized, blend);
     }
 }
