@@ -4032,6 +4032,9 @@ MonoBehaviour:
   movingTargetError: 0.5
   firstShotDelay: 0.35
   speedChangeRate: 10
+  pistolModel: {fileID: 0}
+  walkClipSpeed: 0
+  runClipSpeed: 2.5
   dropChanceOverall: 50
   ammoDrops: []
   patrolPoints:

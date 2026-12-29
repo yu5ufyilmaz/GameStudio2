@@ -55,6 +55,8 @@ namespace Gelibolu.Actors
         readonly ActorInjuryGrounding injuryGrounding;
         readonly PhysicalReactionController reactions;
         readonly ActorStaggerSteps staggerSteps;
+        readonly StandingHitPose hitPose;
+        public ArmReach Arms { get; }
         readonly Transform actor;
         float standingPoseTime, standingPoseDelta;
         int standingPoseSequence = -1;
@@ -127,6 +129,8 @@ namespace Gelibolu.Actors
             grounding = new ActorGrounding(animator, actor, anatomy);
             injuryGrounding = new ActorInjuryGrounding(animator, actor);
             staggerSteps = new ActorStaggerSteps(animator, actor, anatomy, reactions);
+            Arms = new ArmReach(animated.bones, anatomy);
+            hitPose = new StandingHitPose(actor, animated.bones, Arms, reactions);
         }
 
         static Vector3 ElbowAxis(Transform elbow)
@@ -167,6 +171,7 @@ namespace Gelibolu.Actors
         {
             grounding?.Reset();
             staggerSteps?.Reset();
+            hitPose?.Reset();
             animated.Restore();
             for (int i = 0; i < animated.bones.Length; i++)
                 if (animated.bones[i] != null) animated.bones[i].localRotation = initialRotations[i];
@@ -315,10 +320,20 @@ namespace Gelibolu.Actors
 
         public void Apply(bool proxy, ReactionProfile settings)
         {
-            if (!HasHumanoid || settings == null || (!Bracing && (Reaction == ProtectiveReaction.None || Weight <= 0f || wound == null))) return;
+            if (!HasHumanoid || settings == null || (!Bracing && (Reaction == ProtectiveReaction.None || Weight <= 0f || wound == null)))
+            {
+                if (!proxy) hitPose?.Reset();
+                return;
+            }
             Skeleton skeleton = proxy ? physical : animated;
             Transform hips = skeleton.Get(HumanBodyBones.Hips);
             if (hips == null) return;
+            if (!proxy && !Bracing && reactions != null)
+            {
+                hitPose.Apply(Region, WorldWound, Weight, settings,
+                    () => { if (reactions.IsStumbling) staggerSteps?.Solve(settings); });
+                return;
+            }
             if (proxy) skeleton.Save();
             bool standing = !proxy && reactions != null && reactions.IsStumbling;
             if (standing) ApplyStandingStumble(skeleton, settings);

@@ -259,6 +259,7 @@ public class TestArena : MonoBehaviour
             text =
                 "T: düşmanları ve silahları yenile\n"
                 + "H: can ve mermi doldur\n"
+                + "E: ölen düşmanın üstünü ara\n"
                 + $"G: düşmanlar {(isPeaceful ? "ateş etmiyor" : "ateş ediyor")}\n"
                 + $"N: ölümsüzlük {(isImmortal ? "açık" : "kapalı")}\n"
                 + "B: sıradaki boss\n"

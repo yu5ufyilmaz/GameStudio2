@@ -45,6 +45,16 @@ namespace Gelibolu.Actors
         public Vector3 StumbleDirection => StumbleStartVelocity.sqrMagnitude > .09f ? StumbleStartVelocity.normalized
             : StumbleHitDirection.sqrMagnitude > .01f ? StumbleHitDirection
             : WoundRegion.IsLeg() ? (transform.forward * .2f + transform.right * (WoundRegion.IsLeftLeg() ? -1f : 1f)).normalized : -TrunkWoundDirection;
+        /// <summary>Counts every hit, so the pose can add one kick for each.</summary>
+        public int HitCount { get; private set; }
+        public Vector3 LastHitDirection { get; private set; }
+        /// <summary>Visible strength of the last hit: about 0.4 for a pellet, 1.5 for a rifle at close range.</summary>
+        public float LastHitPower { get; private set; }
+        /// <summary>A painful wound the actor clutches, not only a jolt.</summary>
+        public bool IsHurt { get; private set; }
+        public float HurtElapsed { get; private set; }
+        /// <summary>Where the wound lies on the arm or leg bone, 0 at its root and 1 at its end.</summary>
+        public float WoundAlongBone { get; private set; } = .5f;
         public event Action<ReactionState> StateChanged;
 
         DamageReceiver subscribedDamage;
@@ -123,6 +133,8 @@ namespace Gelibolu.Actors
                 || rule.IsCriticalRegion && effectiveDamage > 0f
                 || effectiveDamage * speedVulnerability >= Settings.CriticalDamageThreshold
                 || impulse * speedVulnerability >= Settings.CriticalImpulseThreshold
+                // Kol ve bacak yarası da ayakta sendeletir; sadece sarsılıp nişan almaya devam etmesin
+                || (region.IsArm() || region.IsLeg()) && effectiveDamage >= Settings.MinimumProtectiveDamage
                 || (region.IsLeg() && speedRatio > .55f && (effectiveDamage >= Settings.CriticalDamageThreshold * .35f || impulse >= Settings.CriticalImpulseThreshold * .35f));
 
             if (Damage != null && Damage.IsDead)
@@ -132,6 +144,10 @@ namespace Gelibolu.Actors
                 return;
             }
 
+            HitCount++;
+            Vector3 planar = Vector3.ProjectOnPlane(direction, Vector3.up);
+            LastHitDirection = planar.sqrMagnitude > .001f ? planar.normalized : -transform.forward;
+            LastHitPower = Mathf.Clamp(.3f + effectiveDamage / 60f + impulse / 16f, .3f, 1.5f) * (effectiveDamage > 0f ? 1f : .55f);
             if (!IsIncapacitated) SelectProtection(hit, region, body, direction, rule, effectiveDamage, impulse, isCritical, speedRatio);
             if (!Rig.IsPhysical)
             {
@@ -184,6 +200,10 @@ namespace Gelibolu.Actors
             Protection = reaction; WoundRegion = region; protectionPriority = priority;
             woundAnchor = hit.Collider != null && hit.Collider.attachedRigidbody == body ? hit.Collider.transform : body.transform;
             localWoundPoint = woundAnchor.InverseTransformPoint(hit.Point);
+            Transform end = woundAnchor.childCount > 0 ? woundAnchor.GetChild(0) : null;
+            Vector3 limb = end != null ? end.position - woundAnchor.position : Vector3.zero;
+            if (arm && hit.Collider is CapsuleCollider capsule) limb = woundAnchor.TransformVector(capsule.center) * 2f;
+            WoundAlongBone = limb.sqrMagnitude > .0001f ? Mathf.Clamp01(Vector3.Dot(hit.Point - woundAnchor.position, limb) / limb.sqrMagnitude) : .5f;
             Vector3 surfaceNormal = -direction;
             if (hit.Collider != null && hit.Collider.Raycast(new Ray(hit.Point - direction * .12f, direction), out var surface, .25f))
                 surfaceNormal = surface.normal;
@@ -198,12 +218,14 @@ namespace Gelibolu.Actors
                 return;
             }
 
+            if (!IsHurt) { IsHurt = true; HurtElapsed = 0f; }
             // Critical Hit: Aktif savrulma (IsStumbling), gövde sağa sola savrulması ve ayak denge adımları.
             // Koşarken vurulup düşecekse çok uzun süre tekdüze yürümesin; momentumla 1-2 panik adımı atıp devrilsin!
             float baseStumble = Mathf.Max(.25f, Settings.StumbleDuration);
             float duration = collapse
                 ? baseStumble * Mathf.Lerp(.9f, leg ? .38f : .48f, speedRatio)
                 : baseStumble * Mathf.Lerp(.75f, 1.05f, speedRatio);
+            if (Damage.IsDying) duration *= UnityEngine.Random.Range(.45f, .75f);
             duration = Mathf.Clamp(duration, .28f, 6f);
             protectionRemaining = collapse || Rig.IsPhysical ? Settings.FallenProtectionDuration : Mathf.Max(duration + .35f, Settings.StandingProtectionDuration);
             PublishProtection();
@@ -217,7 +239,7 @@ namespace Gelibolu.Actors
                 foreach (var bone in Rig.Bones) if (bone.Body != null) bodyMass += bone.Body.mass;
                 // Accumulate impulses so a second critical hit changes momentum
                 // without restarting the contact sequence or the pain clock.
-                StumbleImpactVelocity += StumbleHitDirection * (impulse / Mathf.Max(1f, bodyMass));
+                StumbleImpactVelocity += StumbleHitDirection * (impulse / Mathf.Max(1f, bodyMass) + (leg ? .2f : .5f) * LastHitPower);
                 if (leg)
                 {
                     ClearTrunkStumble();
@@ -264,6 +286,7 @@ namespace Gelibolu.Actors
                 || (Protection == ProtectiveReaction.CurlAbdomen || Protection == ProtectiveReaction.GuardChest) && Damage != null && Damage.GetBleedRate(WoundRegion) > 0f))
                 protectionRemaining = Mathf.Max(protectionRemaining, deltaTime + .5f);
             protectionRemaining = Mathf.Max(0f, protectionRemaining - deltaTime);
+            HurtElapsed += deltaTime;
             float target = protectionRemaining > 0f ? 1f : 0f;
             ProtectiveWeight = Mathf.MoveTowards(ProtectiveWeight, target,
                 deltaTime / Mathf.Max(.02f, target > 0f ? Settings.ProtectionBlendIn : Settings.ProtectionBlendOut));
@@ -331,7 +354,7 @@ namespace Gelibolu.Actors
         void ClearProtection()
         {
             Protection = ProtectiveReaction.None; ProtectiveWeight = protectionRemaining = 0f;
-            protectionPriority = 0; woundAnchor = null; WoundRegion = BodyRegion.Torso;
+            protectionPriority = 0; woundAnchor = null; IsHurt = false; WoundRegion = BodyRegion.Torso;
             Rig?.SetProtection(ProtectiveReaction.None, WoundRegion, null, Vector3.zero, Vector3.zero, 0f);
         }
 

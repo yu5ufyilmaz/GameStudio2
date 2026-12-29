@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Bakılan kapı için ekranın ortasının altında "[E] Open" yazısı gösterir.
+// Bakılan kapı ya da ceset için ekranın ortasının altında "[E] Open" yazısı gösterir.
 public class InteractPrompt : MonoBehaviour
 {
     private TextMeshProUGUI label;
@@ -43,7 +43,7 @@ public class InteractPrompt : MonoBehaviour
         label.fontSize = 30f;
         label.alignment = TextAlignmentOptions.Center;
         label.raycastTarget = false;
-        label.rectTransform.sizeDelta = new Vector2(500f, 60f);
+        label.rectTransform.sizeDelta = new Vector2(1100f, 60f);
         label.rectTransform.anchoredPosition = new Vector2(0f, -140f);
     }
 }

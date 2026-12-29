@@ -73,6 +73,7 @@ public class EnemyReactions : MonoBehaviour
     private ActorPhysicsRig rig;
     private PhysicalReactionController reactions;
     private ActorLocomotion locomotion;
+    private EnemyAim aim;
 
     private BodyRegion hitRegion = BodyRegion.Torso;
     private float burstDamage;
@@ -96,6 +97,15 @@ public class EnemyReactions : MonoBehaviour
 
     // Gövde kuruldu; kuruluncaya kadar ya da model Humanoid değilse eski ragdoll kullanılır
     public bool IsReady { get; private set; }
+
+    // Son nefesini verdi; üstü aranabilir
+    public bool IsLifeless => receiver != null && receiver.IsDead;
+
+    private void Start()
+    {
+        if (animator != null && animator.layerCount > 1)
+            normalLayerWeight = animator.GetLayerWeight(1);
+    }
 
     private void Awake()
     {
@@ -140,6 +150,9 @@ public class EnemyReactions : MonoBehaviour
             (1 << PlayerLayer) | (1 << EnemyLayer)
         );
         rig.Initialize();
+        aim = gameObject.AddComponent<EnemyAim>();
+        aim.Initialize(rig, controller.PistolModel);
+        controller.Aim = aim;
 
         animator.cullingMode = normalCulling;
         lastNavPosition = transform.position;
@@ -289,6 +302,7 @@ public class EnemyReactions : MonoBehaviour
 
         bool reacting =
             reactions.IsStumbling
+            || reactions.IsHurt && reactions.ProtectiveWeight > 0.6f
             || rig.IsPhysical
             || locomotion.IsRecovering
             || locomotion.IsReleasing
@@ -322,6 +336,13 @@ public class EnemyReactions : MonoBehaviour
             if (agent.isOnNavMesh)
                 lastNavPosition = transform.position;
         }
+
+        // Tepki bitince silahı tutan kol katmanı yavaşça geri gelir, kollar yerine sıçramaz
+        if (!isReacting && animator.layerCount > 1)
+            animator.SetLayerWeight(
+                1,
+                Mathf.MoveTowards(animator.GetLayerWeight(1), normalLayerWeight, 2.5f * Time.deltaTime)
+            );
     }
 
     private void BeginReaction()
@@ -333,9 +354,8 @@ public class EnemyReactions : MonoBehaviour
 
         normalCulling = animator.cullingMode;
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-        if (animator.layerCount > 1)
-            normalLayerWeight = animator.GetLayerWeight(1);
-        animator.SetBool("isShooting", false);
+        animator.speed = 1f;
+        aim.Lower();
     }
 
     // Sendelerken altta yürüme ya da ateş animasyonu oynamasın; adımları denge sistemi atar
@@ -353,9 +373,6 @@ public class EnemyReactions : MonoBehaviour
     {
         isReacting = false;
         animator.cullingMode = normalCulling;
-        if (animator.layerCount > 1)
-            animator.SetLayerWeight(1, normalLayerWeight);
-
         if (agent != null)
         {
             Vector3 position = NavMesh.SamplePosition(

@@ -9299,17 +9299,17 @@ PrefabInstance:
     - target: {fileID: 4939273089067952072, guid: e0f7ce52e6ae0bd44bce39a417c1ce96,
         type: 3}
       propertyPath: m_Intensity
-      value: 9000
+      value: 20000
       objectReference: {fileID: 0}
     - target: {fileID: 4939273089067952072, guid: e0f7ce52e6ae0bd44bce39a417c1ce96,
         type: 3}
       propertyPath: m_Lightmapping
-      value: 1
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 4939273089067952072, guid: e0f7ce52e6ae0bd44bce39a417c1ce96,
         type: 3}
       propertyPath: m_ColorTemperature
-      value: 8000
+      value: 5800
       objectReference: {fileID: 0}
     - target: {fileID: 4939273089067952072, guid: e0f7ce52e6ae0bd44bce39a417c1ce96,
         type: 3}
@@ -9391,84 +9391,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e0f7ce52e6ae0bd44bce39a417c1ce96, type: 3}
---- !u!1001 &1296316609
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 5145826359347195392, guid: b115f3d4348dac94d829c19156c49e7a,
-        type: 3}
-      propertyPath: m_Name
-      value: Global Volume
-      objectReference: {fileID: 0}
-    - target: {fileID: 5145826359347195392, guid: b115f3d4348dac94d829c19156c49e7a,
-        type: 3}
-      propertyPath: m_IsActive
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8221919342134697887, guid: b115f3d4348dac94d829c19156c49e7a,
-        type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 286.67
-      objectReference: {fileID: 0}
-    - target: {fileID: 8221919342134697887, guid: b115f3d4348dac94d829c19156c49e7a,
-        type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 1.89
-      objectReference: {fileID: 0}
-    - target: {fileID: 8221919342134697887, guid: b115f3d4348dac94d829c19156c49e7a,
-        type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 290.24
-      objectReference: {fileID: 0}
-    - target: {fileID: 8221919342134697887, guid: b115f3d4348dac94d829c19156c49e7a,
-        type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8221919342134697887, guid: b115f3d4348dac94d829c19156c49e7a,
-        type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8221919342134697887, guid: b115f3d4348dac94d829c19156c49e7a,
-        type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8221919342134697887, guid: b115f3d4348dac94d829c19156c49e7a,
-        type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8221919342134697887, guid: b115f3d4348dac94d829c19156c49e7a,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8221919342134697887, guid: b115f3d4348dac94d829c19156c49e7a,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8221919342134697887, guid: b115f3d4348dac94d829c19156c49e7a,
-        type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 8437364667594404346, guid: b115f3d4348dac94d829c19156c49e7a,
-        type: 3}
-      propertyPath: weight
-      value: 1
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: b115f3d4348dac94d829c19156c49e7a, type: 3}
 --- !u!1 &69185282
 GameObject:
   m_ObjectHideFlags: 0
@@ -9480,7 +9402,7 @@ GameObject:
   - component: {fileID: 69185284}
   - component: {fileID: 69185283}
   m_Layer: 0
-  m_Name: Sky and Fog Volume
+  m_Name: Arena Light Volume
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -9502,7 +9424,7 @@ MonoBehaviour:
   priority: 0
   blendDistance: 0
   weight: 1
-  sharedProfile: {fileID: 11400000, guid: 8ba92e2dd7f884a0f88b98fa2d235fe7, type: 2}
+  sharedProfile: {fileID: 11400000, guid: b9747eba3ee44562ae0e17d552b965f3, type: 2}
 --- !u!4 &69185284
 Transform:
   m_ObjectHideFlags: 0
@@ -12987,5 +12909,4 @@ SceneRoots:
   - {fileID: 1734189828}
   - {fileID: 500000003}
   - {fileID: 74389508}
-  - {fileID: 1296316609}
   - {fileID: 69185284}

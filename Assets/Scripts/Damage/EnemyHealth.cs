@@ -23,6 +23,10 @@ public class EnemyHealth : MonoBehaviour, IDamageable
     [SerializeField]
     private float fadeOutDelay = 10f;
 
+    [Tooltip("Üstü aranmayan cesedin en fazla kaldığı süre (saniye)")]
+    [SerializeField]
+    private float lootTime = 90f;
+
     [SerializeField]
     private GameObject Icon;
 
@@ -93,6 +97,11 @@ public class EnemyHealth : MonoBehaviour, IDamageable
 
     private IEnumerator FadeOut()
     {
+        // Üstünde eşya olan ceset aranana kadar kalır
+        CorpseLoot loot = GetComponent<CorpseLoot>();
+        float lootUntil = Time.time + lootTime;
+        while (loot != null && !loot.IsEmpty && Time.time < lootUntil)
+            yield return null;
         yield return new WaitForSeconds(fadeOutDelay);
         if (reactions != null && reactions.IsReady)
         {
