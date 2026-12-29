@@ -17,6 +17,8 @@ MonoBehaviour:
   Hook: {fileID: 11400000, guid: e552fe50f9cafacaa70801c6bdbe33cd, type: 2}
   Uppercut: {fileID: 11400000, guid: 7abc450bf5349d1501939910a451ad83, type: 2}
   Kick: {fileID: 11400000, guid: 85e8bd85ceaa1c1ae3a91a8981de84d1, type: 2}
+  Knee: {fileID: 11400000, guid: 63fe95f50541b7ca8650596eb0b23b17, type: 2}
+  Stomp: {fileID: 11400000, guid: b2c4495c292f9cd749bd1e0f1b3792ed, type: 2}
   LeftGuard:
     Wrist: {x: 0.14, y: -0.165, z: 0.36}
     Fingers: {x: -0.2, y: 0.72, z: 0.66}
@@ -27,6 +29,31 @@ MonoBehaviour:
     Fingers: {x: -0.24, y: 0.74, z: 0.62}
     Palm: {x: -0.62, y: -0.5, z: 0.36}
     Elbow: {x: 0.5, y: -1, z: -0.1}
+  BlockFront:
+    Wrist: {x: 0.055, y: -0.075, z: 0.3}
+    Fingers: {x: -0.1, y: 1, z: -0.05}
+    Palm: {x: -0.25, y: -0.05, z: -1}
+    Elbow: {x: 0.55, y: -1, z: 0.25}
+  BlockSide:
+    Wrist: {x: 0.165, y: -0.075, z: 0.27}
+    Fingers: {x: -0.16, y: 1, z: -0.12}
+    Palm: {x: -1, y: 0, z: -0.15}
+    Elbow: {x: 0.75, y: -1, z: 0.55}
+  BlockOther:
+    Wrist: {x: 0.105, y: -0.175, z: 0.3}
+    Fingers: {x: -0.25, y: 0.72, z: 0.62}
+    Palm: {x: -0.62, y: -0.5, z: 0.36}
+    Elbow: {x: 0.5, y: -1, z: -0.1}
+  Broken:
+    Wrist: {x: 0.19, y: -0.33, z: 0.33}
+    Fingers: {x: -0.15, y: 0.15, z: 1}
+    Palm: {x: -0.7, y: -0.7, z: 0.1}
+    Elbow: {x: 0.6, y: -1, z: -0.2}
+  Grip:
+    Wrist: {x: 0.055, y: -0.215, z: 0.47}
+    Fingers: {x: -0.12, y: 0.18, z: 1}
+    Palm: {x: -0.45, y: -0.85, z: 0.1}
+    Elbow: {x: 0.55, y: -1, z: -0.1}
   CoverOffset: {x: 0.035, y: -0.02, z: -0.03}
   Fist:
   - {x: 42, y: 33, z: -14}
@@ -52,6 +79,8 @@ MonoBehaviour:
   Lunge: 0.9
   Volume: 0.9
   InputBuffer: 0.2
+  HookHold: 0.15
+  ChargeTime: 0.45
   SameHandSlowdown: 1.3
   SameHandOtherMove: 1.12
   ChainSpeedup: 0.07
@@ -59,6 +88,17 @@ MonoBehaviour:
   MissRecovery: 1.35
   GuardRange: 3.2
   GuardTime: 3
+  ParryWindow: 0.18
+  ParryBalance: 40
+  ParryStagger: 1
+  BlockedDamage: 0.12
+  WrongBlockDamage: 0.5
+  EnemyDamage: 0.9
+  EnemyWindup: 1
+  EnemyRest: 1
+  EnemyBlock: 1
+  HoldTime: 2.5
+  DazeTime: 2.6
   HeadMultiplier: 1.3
   BodyMultiplier: 1
   LimbMultiplier: 0.6
@@ -79,3 +119,4 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 373e7422df3061912ecc0d3eea5680aa, type: 3}
   - {fileID: 8300000, guid: 268ef6b1a7d25b002a047e5ab06a6621, type: 3}
   - {fileID: 8300000, guid: 7c19d2d326d2b30c146795d801626b49, type: 3}
+  Breath: {fileID: 8300000, guid: 3b690bd00d03c28863a303c803f5a67b, type: 3}

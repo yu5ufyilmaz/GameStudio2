@@ -25,6 +25,9 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         set => _MaxHealth = value;
     }
 
+    // İnfaz sürerken gelen hasar azalır; 1 normal
+    public float DamageFactor { get; set; } = 1f;
+
     public event IDamageable.TakeDamageEvent OnTakeDamage;
     public event IDamageable.DeathEvent OnDeath;
 
@@ -40,7 +43,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     public void TakeDamage(int Damage, Vector3 hitPoint)
     {
-        int damageTaken = Mathf.Clamp(Damage, 0, CurrentHealth);
+        int damageTaken = Mathf.Clamp(Mathf.RoundToInt(Damage * DamageFactor), 0, CurrentHealth);
 
         CurrentHealth -= damageTaken;
 

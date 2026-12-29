@@ -1,5 +1,6 @@
 using System.Collections;
 using DotGalacticos.Enemy;
+using DotGalacticos.Melee;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -115,6 +116,7 @@ public class EnemyController : MonoBehaviour
         Patrol,
         Chase,
         Attack,
+        Fight,
     }
 
     protected EnemyState currentState = EnemyState.Idle;
@@ -139,6 +141,23 @@ public class EnemyController : MonoBehaviour
 
     // Silahı oyuncuya doğrultan parça; fizik gövdesi kurulamayan düşmanda yoktur
     public EnemyAim Aim { get; set; }
+
+    // Yumruk yumruğa dövüşen parça
+    public EnemyMelee Melee { get; set; }
+
+    [Header("Yakın dövüş")]
+    [Tooltip("Nasıl dövüşür. Random: her düşman doğarken rastgele seçilir.")]
+    [SerializeField]
+    private MeleeStyle meleeStyle = MeleeStyle.Random;
+
+    public MeleeStyle Style
+    {
+        get => meleeStyle;
+        set => meleeStyle = value;
+    }
+
+    // Silahı olmayan, ya da silahsız oyuncunun üstüne yürüyen düşman uzaktan ateş etmez
+    private float ShootRange => Melee != null && Melee.WantsFistFight(playerTransform) ? 0f : attackRange;
 
     // Silah kolundan vurulan düşman daha kötü nişan alır ve bir süre ateş edemez
     private float aimPenalty = 1f;
@@ -206,6 +225,16 @@ public class EnemyController : MonoBehaviour
 
             distanceToPlayer = Vector3.Distance(transform.position, playerTransform.position);
 
+            if (Melee != null && Melee.Think(playerTransform, distanceToPlayer))
+            {
+                if (currentState != EnemyState.Fight)
+                    ChangeState(EnemyState.Fight);
+                UpdateAnimation();
+                return;
+            }
+            if (currentState == EnemyState.Fight)
+                ChangeState(EnemyState.Chase);
+
             // Oyuncuyu görüş kontrolü
             CheckPlayerVisibility();
             UpdateAnimation();
@@ -259,6 +288,8 @@ public class EnemyController : MonoBehaviour
     public void SetPassive(bool passive)
     {
         IsPassive = passive;
+        if (passive && Melee != null)
+            Melee.Disengage();
         if (isDie || navMeshAgent == null || !navMeshAgent.isOnNavMesh)
             return;
         ChangeState(EnemyState.Patrol);
@@ -401,6 +432,12 @@ public class EnemyController : MonoBehaviour
     // Kemik katmanı hariç: görüş çizgisi düşmanın kendi gövdesine ya da bir cesede takılmasın
     private const int VisibilityMask = Physics.DefaultRaycastLayers & ~(1 << 10);
 
+    // Dövüşen düşman oyuncuyu bir an gözden kaybetse de nerede olduğunu bilir
+    public void Remember(Vector3 position)
+    {
+        lastKnownPlayerPosition = position;
+    }
+
     protected virtual void CheckPlayerVisibility()
     {
         playerVisible = false;
@@ -424,7 +461,7 @@ public class EnemyController : MonoBehaviour
                     playerVisible = true;
                     lastKnownPlayerPosition = playerTransform.position;
 
-                    if (distanceToPlayer <= attackRange)
+                    if (distanceToPlayer <= ShootRange)
                     {
                         if (currentState != EnemyState.Attack)
                         {
@@ -491,7 +528,7 @@ public class EnemyController : MonoBehaviour
         {
             navMeshAgent.SetDestination(playerTransform.position);
 
-            if (distanceToPlayer <= attackRange)
+            if (distanceToPlayer <= ShootRange)
             {
                 ChangeState(EnemyState.Attack);
             }
@@ -557,6 +594,10 @@ public class EnemyController : MonoBehaviour
                 }
                 break;
 
+            case EnemyState.Fight:
+                navMeshAgent.isStopped = true;
+                break;
+
             case EnemyState.Attack:
                 navMeshAgent.isStopped = true;
                 HoldFire(firstShotDelay);
@@ -607,7 +648,8 @@ public class EnemyController : MonoBehaviour
             PlayShootSound();
         }
 
-        yield return new WaitForSeconds(1f / fireRate);
+        // Oyuncu yakında biriyle dövüşürken uzaktakiler daha seyrek sıkar
+        yield return new WaitForSeconds((MeleeRing.IsBusy ? 2.2f : 1f) / fireRate);
         canFire = true;
     }
 

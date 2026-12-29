@@ -276,8 +276,17 @@ namespace DotGalacticos.Guns.Demo
             }
         }
 
+        private DotGalacticos.Melee.PlayerMelee melee;
+
         private void Update()
         {
+            // Yakasından tutarken ya da infaz sırasında silaha geçilmez; önündekini bitirecekken F infazdır
+            if (melee == null)
+                TryGetComponent(out melee);
+            if (melee != null && melee.HasBusyHands)
+                return;
+            if (melee != null && Input.GetKeyDown(KeyCode.F) && melee.CanFinish)
+                return;
             if (Input.GetKeyDown(KeyCode.Alpha1))
             {
                 if (activeGunIndex != 1 || IsUnarmed)

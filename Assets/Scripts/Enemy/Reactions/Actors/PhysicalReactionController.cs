@@ -282,6 +282,16 @@ namespace Gelibolu.Actors
             BeginFall();
         }
 
+        // Oyuncu yakasından tuttu: kendi adımlarıyla sendelemeyi bırakır
+        public void StopStumble()
+        {
+            if (Rig == null || Rig.IsPhysical || IsIncapacitated || Damage != null && (Damage.IsDead || Damage.IsDying)) return;
+            legStumbleRemaining = 0f;
+            ClearTrunkStumble();
+            ClearProtection();
+            ChangeState(ReactionState.Animated);
+        }
+
         void Update() => Tick(Time.deltaTime);
 
         public void Tick(float deltaTime)

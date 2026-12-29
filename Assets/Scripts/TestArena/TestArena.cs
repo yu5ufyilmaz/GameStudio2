@@ -129,6 +129,11 @@ public class TestArena : MonoBehaviour
             isImmortal = !isImmortal;
         if (Input.GetKeyDown(KeyCode.B))
             SpawnBoss();
+        if (Input.GetKeyDown(KeyCode.Y))
+            SpawnBrawler(0f, 3.5f, nextStyle);
+        if (Input.GetKeyDown(KeyCode.U))
+            for (int i = 0; i < 3; i++)
+                SpawnBrawler((i - 1) * 35f, 4.5f, i);
         if (Input.GetKeyDown(KeyCode.F1))
             showHelp = !showHelp;
 
@@ -225,6 +230,35 @@ public class TestArena : MonoBehaviour
         nextBoss = (nextBoss + 1) % Bosses.Length;
     }
 
+    private int nextStyle;
+    private static readonly string[] StyleNames = { "acemi", "kavgacı", "iri" };
+    private static readonly DotGalacticos.Melee.MeleeStyle[] Styles =
+    {
+        DotGalacticos.Melee.MeleeStyle.Rookie, DotGalacticos.Melee.MeleeStyle.Brawler, DotGalacticos.Melee.MeleeStyle.Heavy,
+    };
+
+    // Oyuncunun önüne yumruklarıyla dövüşen bir düşman koyar; her basışta sıradaki tip gelir
+    private void SpawnBrawler(float angle, float distance, int style)
+    {
+        nextStyle = (style + 1) % Styles.Length;
+        Vector3 way = Quaternion.Euler(0f, player.transform.eulerAngles.y + angle, 0f) * Vector3.forward;
+        Vector3 spot = player.transform.position + way * distance;
+        if (!NavMesh.SamplePosition(spot, out NavMeshHit ground, 3f, NavMesh.AllAreas))
+            return;
+        GameObject enemy = Instantiate(EnemyPrefab, ground.position, Quaternion.LookRotation(-way));
+        EnemyController controller = enemy.GetComponent<EnemyController>();
+        controller.Style = Styles[style];
+        controller.SetPatrolPoints(FighterPoints);
+        controller.SetPassive(isPeaceful);
+        if (controller.Aim != null && controller.Aim.Gun != null)
+        {
+            GameObject gun = controller.Aim.Gun.gameObject;
+            controller.Aim.Drop();
+            Destroy(gun);
+        }
+        fighters.Add(enemy);
+    }
+
     private void SetPeaceful(bool peaceful)
     {
         isPeaceful = peaceful;
@@ -300,7 +334,7 @@ public class TestArena : MonoBehaviour
             textStyle = new GUIStyle(GUI.skin.label);
         textStyle.fontSize = Mathf.Max(12, Screen.height / 60);
         float line = textStyle.fontSize * 1.5f;
-        float width = textStyle.fontSize * 28f;
+        float width = textStyle.fontSize * 32f;
 
         string text = $"Alınan hasar: {damageTaken}\n";
         if (showHelp)
@@ -313,7 +347,12 @@ public class TestArena : MonoBehaviour
                 + "B: sıradaki boss\n"
                 + "1 / 2 / 3 / 5: silah seç (5: M1911)    F: yerdeki silahı al\n"
                 + "4: silahı kaldır    Eller boşken sol / sağ tık: direkt\n"
-                + "C + tık: kroşe    Tekerlek: aparkat    V: tekme (silahla da)\n"
+                + "Basılı tut, bırak: kroşe    Tekerlek: aparkat    V: tekme (silahla da)\n"
+                + "Boşluk: karşıdan blok    Boşluk + sol / sağ tık: yandan blok\n"
+                + "Bloğu vuruş değmeden hemen önce açmak: savuşturma\n"
+                + "Q: yakala, yeniden Q: fırlat    Tutarken tık: yumruk, V: diz\n"
+                + "F: infaz (sersemlemiş, yerdeki ya da tuttuğun düşman)\n"
+                + $"Y: yumruklu rakip (sıradaki: {StyleNames[nextStyle]})    U: üç kişilik grup\n"
                 + "F2: yumruk ayarları\n"
                 + "F1: bu listeyi gizle\n\n"
                 + text;

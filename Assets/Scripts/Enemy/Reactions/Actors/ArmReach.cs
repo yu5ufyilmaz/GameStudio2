@@ -39,7 +39,7 @@ namespace Gelibolu.Actors
 
         public Vector3 PalmFacing(bool left) => Hand(left).rotation * (left ? leftPalmNormal : rightPalmNormal);
 
-        public void Reach(bool left, Vector3 palmGoal, Vector3 elbow, Vector3 palmFacing, float weight)
+        public void Reach(bool left, Vector3 palmGoal, Vector3 elbow, Vector3 palmFacing, float weight, bool isFist = false)
         {
             Transform hand = Hand(left), finger = Finger(left);
             Vector3 normal = left ? leftPalmNormal : rightPalmNormal;
@@ -55,7 +55,8 @@ namespace Gelibolu.Actors
                 hand.rotation = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(finger.position - hand.position, along), 60f) * hand.rotation;
                 float roll = Vector3.SignedAngle(Vector3.ProjectOnPlane(hand.rotation * normal, along), Vector3.ProjectOnPlane(palmFacing, along), along);
                 hand.rotation = Quaternion.AngleAxis(Mathf.Clamp(roll, -85f, 85f), along) * hand.rotation;
-                hand.rotation = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(hand.rotation * normal, palmFacing), 35f) * hand.rotation;
+                // Yumrukta bilek kırılmaz, ön kolun devamında kalır
+                if (!isFist) hand.rotation = Quaternion.RotateTowards(Quaternion.identity, Quaternion.FromToRotation(hand.rotation * normal, palmFacing), 35f) * hand.rotation;
                 return palmGoal - (finger.position - hand.position) * .6f;
             });
         }
@@ -66,6 +67,18 @@ namespace Gelibolu.Actors
             Transform hand = Hand(left);
             if (hand == null || weight <= .001f) return;
             Solve(left, elbow, weight, () => { hand.rotation = handRotation; return goal - grip; });
+        }
+
+        /// <summary>Bacağı bileğe uzatır; ayağın dönüşü dünya uzayında verilir.</summary>
+        public void Step(bool left, Vector3 ankle, Vector3 knee, Quaternion footRotation, float weight)
+        {
+            HumanBodyBones upperBone = left ? HumanBodyBones.LeftUpperLeg : HumanBodyBones.RightUpperLeg;
+            HumanBodyBones lowerBone = left ? HumanBodyBones.LeftLowerLeg : HumanBodyBones.RightLowerLeg;
+            Transform upper = Bone(upperBone), lower = Bone(lowerBone), foot = Bone(left ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
+            if (upper == null || lower == null || foot == null || weight <= .001f) return;
+            Quaternion footFrom = foot.rotation;
+            anatomy.Solve(upperBone, lowerBone, upper, lower, foot, Vector3.Lerp(foot.position, ankle, weight), knee, 1f, false);
+            foot.rotation = Quaternion.Slerp(footFrom, footRotation, weight);
         }
 
         void Solve(bool left, Vector3 elbow, float weight, System.Func<Vector3> poseHand)

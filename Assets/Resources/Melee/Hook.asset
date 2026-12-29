@@ -12,17 +12,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1b26c0f8984afedba37e8d81073a9c5d, type: 3}
   m_Name: Hook
   m_EditorClassIdentifier: 
-  ContactTime: 0.22
-  RecoveryTime: 0.34
+  ContactTime: 0.23
+  RecoveryTime: 0.44
   ChainAt: 0.42
   Damage: 12
-  Balance: 24
-  Weight: 1.35
-  Impulse: 18
-  Knockback: 0.12
+  Balance: 26
+  Weight: 1.6
+  Impulse: 24
+  Knockback: 0.16
+  Stumble: 9
+  Throw: 55
+  ChargePower: 0.8
+  CameraReturn: 14
+  CameraCoil: {x: 0.5, y: 2.6, z: -2.4}
+  CoilBack: {x: 0.055, y: -0.015, z: -0.075}
+  Follow: {x: -0.14, y: 0.045, z: 0}
+  FollowYaw: 20
   Direction: {x: -1, y: 0.02, z: 0.38}
-  Freeze: 0.1
-  CameraKick: {x: -0.4, y: -2.4, z: 1.7}
+  Freeze: 0.115
+  CameraKick: {x: -0.5, y: -3.6, z: 3}
   WindupShare: 0.36
   Windup:
     Wrist: {x: 0.255, y: -0.15, z: 0.27}

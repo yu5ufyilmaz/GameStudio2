@@ -326,6 +326,33 @@ namespace DotGalacticos
 
         #region Yakın dövüş
 
+        // Yerdekine vururken öne eğilme (0-1)
+        public float Stoop { get; set; }
+        private static readonly Vector3 StoopOffset = new Vector3(0f, -0.62f, 0.3f);
+
+        // Ellerdeki kan (0-1). Ten rengini koyu kırmızıya çeker; açıkta kalan tek ten ellerdir.
+        private float shownBlood;
+
+        public void ShowBlood(float amount)
+        {
+            if (Mathf.Abs(amount - shownBlood) < 0.01f)
+                return;
+            shownBlood = amount;
+            Color stained = Color.Lerp(Color.white, new Color(0.5f, 0.07f, 0.05f), amount);
+            foreach (SkinnedMeshRenderer shown in viewModel.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                Material[] materials = shown.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    if (materials[i] == null || !materials[i].name.StartsWith("Cha"))
+                        continue;
+                    var tint = new MaterialPropertyBlock();
+                    tint.SetColor("_BaseColor", stained);
+                    shown.SetPropertyBlock(tint, i);
+                }
+            }
+        }
+
         // Gard ve vuruşların kol hareketi; zamanını PlayerMelee ilerletir
         public MeleeArms Melee { get; } = new MeleeArms();
 
@@ -893,7 +920,7 @@ namespace DotGalacticos
                 bob.x * amount,
                 eyeHeight + bob.y * amount,
                 CameraForward
-            );
+            ) + StoopOffset * Mathf.SmoothStep(0f, 1f, Stoop);
             viewRotation =
                 CameraRoot.rotation
                 * Quaternion.Euler(0f, 0f, (strafeRoll - bob.x * 25f) * amount)
