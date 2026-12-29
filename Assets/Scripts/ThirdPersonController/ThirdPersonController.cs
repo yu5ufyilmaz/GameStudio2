@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using DotGalacticos.Guns.Demo;
 using UnityEngine;
 using UnityEngine.Animations.Rigging;
@@ -170,6 +170,10 @@ namespace DotGalacticos
             ~((1 << 6) | (1 << 10) | (1 << 12) | (1 << 13) | (1 << 14) | (1 << 15));
 
         private DoorController currentDoor; // Şu an baktığımız kapı
+        private CorpseLoot currentCorpse; // Şu an baktığımız, üstü aranabilir ceset
+        private string lootMessage;
+        private float lootMessageUntil;
+        private const float CorpseReach = 2.4f;
         private InteractPrompt doorPrompt;
 #if ENABLE_INPUT_SYSTEM
         private PlayerInput _playerInput;
@@ -461,6 +465,10 @@ namespace DotGalacticos
                 )
             )
                 currentDoor = hit.collider.GetComponentInParent<DoorController>();
+            currentCorpse =
+                currentDoor == null && Time.timeScale > 0f && !_isDying
+                    ? CorpseLoot.Find(eye, CorpseReach)
+                    : null;
 
             ShowDoorPrompt();
         }
@@ -469,7 +477,7 @@ namespace DotGalacticos
         {
             if (doorPrompt == null)
             {
-                if (currentDoor == null)
+                if (currentDoor == null && currentCorpse == null)
                     return;
                 doorPrompt = InteractPrompt.Create();
             }
@@ -477,6 +485,10 @@ namespace DotGalacticos
             string text = null;
             if (currentDoor != null)
                 text = currentDoor.IsOpen ? "[E] Close" : "[E] Open";
+            else if (Time.time < lootMessageUntil)
+                text = lootMessage;
+            else if (currentCorpse != null)
+                text = "[E] Search body";
             doorPrompt.Show(text);
         }
 
@@ -484,8 +496,15 @@ namespace DotGalacticos
         // PlayerInput bu mesajı "Interact" (E) basılınca gönderir.
         public void OnInteract(InputValue value)
         {
-            if (value.isPressed && !_isDying && Time.timeScale > 0f && currentDoor != null)
+            if (!value.isPressed || _isDying || Time.timeScale <= 0f)
+                return;
+            if (currentDoor != null)
                 currentDoor.ToggleDoor(transform.position);
+            else if (currentCorpse != null)
+            {
+                lootMessage = currentCorpse.TakeAll(gameObject);
+                lootMessageUntil = Time.time + 1.8f;
+            }
         }
 #endif
 

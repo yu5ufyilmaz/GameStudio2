@@ -56,13 +56,25 @@ public class EnemyController : MonoBehaviour
     [SerializeField]
     protected float speedChangeRate = 10.0f;
 
-    [Header("Mermi Düşürme")]
+    [Tooltip("Elinde silah olmayan modele verilecek tabanca (pistol.fbx)")]
+    [SerializeField]
+    protected GameObject pistolModel;
+
+    [Tooltip("Yürüme klibinin kendi hızı (m/s). 0 ise hız Animator'a olduğu gibi verilir. Doluysa ayaklar yerde kaymaz.")]
+    [SerializeField]
+    protected float walkClipSpeed = 0f;
+
+    [Tooltip("Koşma klibinin kendi hızı (m/s)")]
+    [SerializeField]
+    protected float runClipSpeed = 2.5f;
+
+    [Header("Üzerindeki eşyalar (ölünce cesedinden toplanır)")]
     [Range(0f, 100f)]
     [SerializeField]
-    protected float dropChanceOverall = 50f; // Genel düşürme olasılığı (örn %50)
+    protected float dropChanceOverall = 50f; // Üzerinde bir şey bulunma olasılığı (%)
 
     [SerializeField]
-    private AmmoDrop[] ammoDrops; // Düşman öldüğünde düşürülecek mermiler
+    private AmmoDrop[] ammoDrops; // Üzerinden çıkabilecekler
 
     // Devriye Noktaları
     [Header("Devriye")]
@@ -125,6 +137,11 @@ public class EnemyController : MonoBehaviour
 
     // Test sahnesinde hedef olarak dikilir: oyuncuyu görmezden gelir
     public bool IsPassive { get; private set; }
+
+    public GameObject PistolModel => pistolModel;
+
+    // Silahı oyuncuya doğrultan parça; fizik gövdesi kurulamayan düşmanda yoktur
+    public EnemyAim Aim { get; set; }
 
     // Silah kolundan vurulan düşman daha kötü nişan alır ve bir süre ateş edemez
     private float aimPenalty = 1f;
@@ -331,7 +348,17 @@ public class EnemyController : MonoBehaviour
             animSpeed = 6f;
 
         _animationBlend = Mathf.Lerp(_animationBlend, animSpeed, Time.deltaTime * speedChangeRate);
-        animator.SetFloat("Speed", _animationBlend);
+        animator.SetFloat("Speed", walkClipSpeed > 0f ? MatchClipSpeed(_animationBlend) : _animationBlend);
+    }
+
+    // Hareket ağacında yürüme 0.9, koşma 1.9 değerinde. Koşma klibinden hızlı giden düşmanda klip hızlanır,
+    // yoksa ayaklar yerde kayar.
+    private float MatchClipSpeed(float speed)
+    {
+        animator.speed = Mathf.Clamp(speed / runClipSpeed, 1f, 1.7f);
+        return speed <= walkClipSpeed
+            ? 0.9f * speed / walkClipSpeed
+            : 0.9f + Mathf.InverseLerp(walkClipSpeed, runClipSpeed, speed);
     }
 
     // Kemik katmanı hariç: görüş çizgisi düşmanın kendi gövdesine ya da bir cesede takılmasın
@@ -447,7 +474,10 @@ public class EnemyController : MonoBehaviour
                 Time.deltaTime * 5f
             );
 
-            if (canFire && Time.time >= holdFireUntil)
+            if (Aim != null)
+                Aim.AimAt(playerTransform.position + Vector3.up * TargetHeight);
+
+            if (canFire && Time.time >= holdFireUntil && (Aim == null || Aim.IsOnTarget))
             {
                 StartCoroutine(FireRoutine());
             }
@@ -463,6 +493,8 @@ public class EnemyController : MonoBehaviour
         if (currentState == EnemyState.Attack)
         {
             animator.SetBool(_animIDFire, false);
+            if (Aim != null)
+                Aim.Lower();
         }
 
         currentState = newState;
@@ -491,7 +523,8 @@ public class EnemyController : MonoBehaviour
             case EnemyState.Attack:
                 navMeshAgent.isStopped = true;
                 HoldFire(firstShotDelay);
-                animator.SetBool(_animIDFire, true);
+                if (Aim == null)
+                    animator.SetBool(_animIDFire, true);
                 break;
         }
     }
@@ -543,13 +576,14 @@ public class EnemyController : MonoBehaviour
         Vector3 chest = transform.position + Vector3.up * ShoulderHeight;
         Vector3 toTarget = (target - chest).normalized;
 
-        // Mermi silahı tutan elin önünden çıkar. El duvarın içinde kaldıysa göğüsten çıkar,
+        // Mermi namludan, silah yoksa silahı tutan elin önünden çıkar. El duvarın içinde kaldıysa göğüsten çıkar,
         // yoksa düşman duvarın arkasını vurabilirdi.
         Transform hand = animator.isHuman
             ? animator.GetBoneTransform(HumanBodyBones.RightHand)
             : null;
         Vector3 muzzle =
-            hand != null ? hand.position + toTarget * BarrelLength
+            Aim != null && Aim.Gun != null ? Aim.Muzzle
+            : hand != null ? hand.position + toTarget * BarrelLength
             : weaponMuzzle != null ? weaponMuzzle.position
             : chest;
         if (Physics.Linecast(chest, muzzle, VisibilityMask & ~(1 << 9), QueryTriggerInteraction.Ignore))
@@ -564,6 +598,8 @@ public class EnemyController : MonoBehaviour
         Quaternion aim = Quaternion.LookRotation(target - muzzle);
         Vector3 direction = aim * new Vector3(miss.x, miss.y, 1f).normalized;
 
+        if (Aim != null)
+            Aim.Kick();
         CombatEffects.MuzzleFlash(muzzle, direction);
         GameObject bullet = Instantiate(bulletPrefab, muzzle, aim);
         bullet.GetComponent<EnemyProjectile>().Launch(muzzle, direction, bulletSpeed, Damage);
@@ -588,31 +624,10 @@ public class EnemyController : MonoBehaviour
         Damage *= amount;
     }
 
-    public void DropAmmo()
+    // Ölünce üzerindekiler cesedinde kalır, yere bir şey düşmez
+    public void CarryLoot()
     {
-        float roll = Random.Range(0f, 100f);
-        if (roll > dropChanceOverall)
-        {
-            // Düşürme şansı tutmadı, çık.
-            return;
-        }
-        // Weighted random seçim için toplam ağırlığı hesapla
-        float totalWeight = 0f;
-        foreach (var ammoDrop in ammoDrops)
-        {
-            totalWeight += ammoDrop.dropChance;
-        }
-        float randomWeight = Random.Range(0f, totalWeight);
-        float currentSum = 0f;
-        foreach (var ammoDrop in ammoDrops)
-        {
-            currentSum += ammoDrop.dropChance;
-            if (randomWeight <= currentSum)
-            {
-                Instantiate(ammoDrop.ammoPrefab, transform.position, Quaternion.identity);
-                break;
-            }
-        }
+        CorpseLoot.Create(gameObject, ammoDrops, dropChanceOverall);
     }
 
     protected virtual void OnDrawGizmosSelected()

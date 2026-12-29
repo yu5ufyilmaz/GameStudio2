@@ -406,6 +406,51 @@ namespace DotGalacticos.Guns.Demo
             }
         }
 
+        // Mermiyi taşınan uygun silaha ekler, elde olmasa da. Eklenen miktarı, uygun silah yoksa -1 döndürür.
+        public int GiveAmmo(GunType type, int amount)
+        {
+            int given = 0;
+            bool hasGun = false;
+            for (int i = 0; i < 4 && given < amount; i++)
+            {
+                // Önce eldeki silah dolar
+                int slot = i == 0 ? activeGunIndex : i;
+                if (i == activeGunIndex)
+                    continue;
+                GunScriptableObject gun =
+                    slot == activeGunIndex ? ActiveGun
+                    : slot == 1 ? FirstHandGun
+                    : slot == 2 ? SecondHandGun
+                    : ThirdHandGun;
+                // Kar98 tüfek mermisi kullanır
+                if (gun == null || gun.Type != type && !(gun.Type == GunType.Kar98 && type == GunType.Rifle))
+                    continue;
+                hasGun = true;
+
+                if (slot == activeGunIndex)
+                {
+                    int before = gun.AmmoConfig.CurrentAmmo;
+                    gun.AmmoConfig.AddAmmo(amount - given);
+                    given += Mathf.Max(0, gun.AmmoConfig.CurrentAmmo - before);
+                    continue;
+                }
+                if (!ammoStates.TryGetValue(slot, out AmmoState state))
+                {
+                    state = new AmmoState(
+                        gun.GetClipAmmo(gun.name),
+                        gun.GetTotalAmmo(gun.name),
+                        gun.AmmoConfig.MaxAmmo,
+                        gun.AmmoConfig.ClipSize
+                    );
+                    ammoStates[slot] = state;
+                }
+                int added = Mathf.Clamp(gun.AmmoConfig.MaxAmmo - state.CurrentAmmo, 0, amount - given);
+                state.CurrentAmmo += added;
+                given += added;
+            }
+            return hasGun ? given : -1;
+        }
+
         private void SaveAmmoAmount(GunScriptableObject gun)
         {
             if (gun != null)

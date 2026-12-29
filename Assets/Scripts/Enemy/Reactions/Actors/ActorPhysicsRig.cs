@@ -22,6 +22,11 @@ namespace Gelibolu.Actors
         public float MuscleStrength { get; private set; }
         [NonSerialized] public ActorLocomotion Locomotion;
         public bool FreezeTargetAnimation { get; set; }
+        /// <summary>The Animator has written this frame's pose; reactions are added after this.</summary>
+        public event Action PoseReady;
+        /// <summary>The pose is back to what PoseReady left; undo what was added there.</summary>
+        public event Action PoseRestored;
+        internal ArmReach Arms { get { Initialize(); return injuryPose?.Arms; } }
         public bool SupportsProtectivePoses { get { Initialize(); return injuryPose != null && injuryPose.HasHumanoid; } }
         public Vector3 ProtectiveWoundPoint => injuryPose != null ? injuryPose.WorldWound : Vector3.zero;
         public void CaptureStandingStumble() => injuryPose?.CaptureStandingStumble();
@@ -522,7 +527,9 @@ namespace Gelibolu.Actors
 
         void Update()
         {
-            if (!IsPhysical) RestoreAnimatedOffsets();
+            if (IsPhysical) return;
+            RestoreAnimatedOffsets();
+            PoseRestored?.Invoke();
         }
 
         internal void RestoreAnimatedOffsets()
@@ -539,6 +546,7 @@ namespace Gelibolu.Actors
         void LateUpdate()
         {
             if (IsPhysical || states == null) return;
+            PoseReady?.Invoke();
             if (damage != null && !damage.HasReceivedHit)
             {
                 SampleMotion(); // An unharmed actor costs nothing more than this.
