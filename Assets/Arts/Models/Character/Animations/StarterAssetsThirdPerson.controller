@@ -1090,7 +1090,7 @@ AnimatorController:
     m_Controller: {fileID: 9100000}
   - m_Name: MotionSpeed
     m_Type: 1
-    m_DefaultFloat: 0
+    m_DefaultFloat: 1
     m_DefaultInt: 0
     m_DefaultBool: 0
     m_Controller: {fileID: 9100000}
@@ -1906,7 +1906,7 @@ AnimatorState:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Idle Walk Run Blend
-  m_Speed: 1.5
+  m_Speed: 1
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: -4639224020698590961}
@@ -2098,7 +2098,7 @@ BlendTree:
     m_Motion: {fileID: -203655887218126122, guid: 285e23b7496c6ee4692790b2dde72cdf,
       type: 3}
     m_Threshold: 2
-    m_Position: {x: 0, y: 2}
+    m_Position: {x: 0, y: 1.45}
     m_TimeScale: 1
     m_CycleOffset: 0
     m_DirectBlendParameter: Speed
@@ -2107,7 +2107,7 @@ BlendTree:
     m_Motion: {fileID: -203655887218126122, guid: 3df8087a49cebc54f9fcc372108e450b,
       type: 3}
     m_Threshold: 6
-    m_Position: {x: 0, y: 5}
+    m_Position: {x: 0, y: 3.5}
     m_TimeScale: 1
     m_CycleOffset: 0
     m_DirectBlendParameter: Speed
@@ -2116,7 +2116,7 @@ BlendTree:
     m_Motion: {fileID: -203655887218126122, guid: 0115d56a86e1e2343b23010e6ac1ea92,
       type: 3}
     m_Threshold: 10
-    m_Position: {x: -2, y: 0}
+    m_Position: {x: -0.47, y: 0}
     m_TimeScale: 1
     m_CycleOffset: 0
     m_DirectBlendParameter: Speed
@@ -2125,7 +2125,7 @@ BlendTree:
     m_Motion: {fileID: -203655887218126122, guid: b9b4beaca68fb184bb626def711f683a,
       type: 3}
     m_Threshold: 14
-    m_Position: {x: 2, y: 0}
+    m_Position: {x: 0.47, y: 0}
     m_TimeScale: 1
     m_CycleOffset: 0
     m_DirectBlendParameter: Speed
@@ -2134,7 +2134,7 @@ BlendTree:
     m_Motion: {fileID: -203655887218126122, guid: 47e11a9b12389294b88aa93284fcf6e2,
       type: 3}
     m_Threshold: 18
-    m_Position: {x: -5, y: 0}
+    m_Position: {x: -3.5, y: 0}
     m_TimeScale: 1
     m_CycleOffset: 0
     m_DirectBlendParameter: Speed
@@ -2143,7 +2143,7 @@ BlendTree:
     m_Motion: {fileID: -203655887218126122, guid: f88b8bdea3c50224e9f9693e16bbcbb0,
       type: 3}
     m_Threshold: 22
-    m_Position: {x: 5, y: 0}
+    m_Position: {x: 3.5, y: 0}
     m_TimeScale: 1
     m_CycleOffset: 0
     m_DirectBlendParameter: Speed
@@ -2152,7 +2152,7 @@ BlendTree:
     m_Motion: {fileID: -203655887218126122, guid: 52682bf14c13d924a83ef8678a09c66c,
       type: 3}
     m_Threshold: 26
-    m_Position: {x: 0, y: -2}
+    m_Position: {x: 0, y: -0.87}
     m_TimeScale: 1
     m_CycleOffset: 0
     m_DirectBlendParameter: Speed X
@@ -2161,7 +2161,7 @@ BlendTree:
     m_Motion: {fileID: -203655887218126122, guid: a1aec88428529744dbfc08fb08a0cd78,
       type: 3}
     m_Threshold: 30
-    m_Position: {x: 0, y: -5}
+    m_Position: {x: 0, y: -2.45}
     m_TimeScale: 1
     m_CycleOffset: 0
     m_DirectBlendParameter: Speed X
