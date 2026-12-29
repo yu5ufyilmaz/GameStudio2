@@ -386,6 +386,8 @@ public class EnemyAim : MonoBehaviour
         {
             Curl(true, RelaxedCurl, FistCurl, Fists);
             Curl(false, RelaxedCurl, FistCurl, Fists);
+            LockThumb(true);
+            LockThumb(false);
             return;
         }
 
@@ -420,6 +422,22 @@ public class EnemyAim : MonoBehaviour
         for (int joint = 0; joint < 3; joint++)
             changed[BodyBones + joint].localRotation =
                 Quaternion.Slerp(straightened[joint], changed[BodyBones + joint].localRotation, blend);
+    }
+
+    // Yumrukta başparmak boşta sarkmaz, kapanmış işaret ve orta parmağın üstüne biner
+    private void LockThumb(bool left)
+    {
+        int start = BodyBones + (left ? 0 : 15);
+        Vector3 palm = arms.PalmFacing(left);
+        for (int joint = 0; joint < 9; joint++)
+            if (changed[start + joint] == null)
+                return;
+        Vector3 index = (changed[start + 4].position + changed[start + 5].position) * 0.5f;
+        Vector3 middle = (changed[start + 7].position + changed[start + 8].position) * 0.5f;
+        Touch(start, Vector3.Lerp(index, middle, 0.6f) + palm * (FingerRadius * 2.2f));
+        for (int joint = 0; joint < 3; joint++)
+            changed[start + joint].localRotation =
+                Quaternion.Slerp(straightened[joint], changed[start + joint].localRotation, Fists);
     }
 
     // Parmakları elin düz halinden başlayarak avuca doğru büker; alttaki klipte parmaklar nasıl olursa olsun
