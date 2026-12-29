@@ -14,11 +14,17 @@ namespace DotGalacticos.Guns.Demo
             transform.Rotate(SpinDirection);
         }
 
+        // Kar98 için ayrı mermi kutusu yok, tüfek mermisi onu da doldurur.
+        private bool IsAmmoFor(GunType gun)
+        {
+            return gun == Type || (gun == GunType.Kar98 && Type == GunType.Rifle);
+        }
+
         void OnTriggerEnter(Collider other)
         {
             if (
                 other.TryGetComponent(out PlayerGunSelector playerGunSelector)
-                && playerGunSelector.ActiveGun.Type == Type
+                && IsAmmoFor(playerGunSelector.ActiveGun.Type)
             )
             {
                 playerGunSelector.ActiveGun.AmmoConfig.AddAmmo(AmmoAmount);

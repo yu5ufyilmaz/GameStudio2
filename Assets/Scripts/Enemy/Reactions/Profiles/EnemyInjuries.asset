@@ -1,0 +1,177 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c47f8dee0d4b40b6844e34c9d9fcb7df, type: 3}
+  m_Name: EnemyInjuries
+  m_EditorClassIdentifier: Assembly-CSharp::Gelibolu.Combat.InjuryProfile
+  MaximumVitality: 100
+  FatalTrunkReactionDuration: 0
+  BalanceRecoveryPerSecond: 0.45
+  BalanceRecoveryDelay: 0.8
+  ImpulseBalanceLoss: 0.004
+  LegInjuryBalancePenalty: 0
+  PelvisInjuryBalancePenalty: 0
+  CriticalFlagsInitialized: 1
+  Regions:
+  - Region: 0
+    DamageMultiplier: 5
+    IsCriticalRegion: 0
+    MaximumHealth: 35
+    VitalityMultiplier: 1
+    FatalWhenDestroyed: 0
+    FatalOnDamage: 0
+    BleedPerDamage: 0
+    MaximumBleedRate: 0
+    BleedDuration: 0
+    BalanceLossPerDamage: 0.004
+  - Region: 1
+    DamageMultiplier: 1
+    IsCriticalRegion: 0
+    MaximumHealth: 100
+    VitalityMultiplier: 1
+    FatalWhenDestroyed: 0
+    FatalOnDamage: 0
+    BleedPerDamage: 0
+    MaximumBleedRate: 0
+    BleedDuration: 0
+    BalanceLossPerDamage: 0.004
+  - Region: 2
+    DamageMultiplier: 1
+    IsCriticalRegion: 0
+    MaximumHealth: 60
+    VitalityMultiplier: 1
+    FatalWhenDestroyed: 0
+    FatalOnDamage: 0
+    BleedPerDamage: 0
+    MaximumBleedRate: 0
+    BleedDuration: 0
+    BalanceLossPerDamage: 0.004
+  - Region: 3
+    DamageMultiplier: 0.65
+    IsCriticalRegion: 0
+    MaximumHealth: 60
+    VitalityMultiplier: 1
+    FatalWhenDestroyed: 0
+    FatalOnDamage: 0
+    BleedPerDamage: 0
+    MaximumBleedRate: 0
+    BleedDuration: 0
+    BalanceLossPerDamage: 0.004
+  - Region: 4
+    DamageMultiplier: 0.65
+    IsCriticalRegion: 0
+    MaximumHealth: 60
+    VitalityMultiplier: 1
+    FatalWhenDestroyed: 0
+    FatalOnDamage: 0
+    BleedPerDamage: 0
+    MaximumBleedRate: 0
+    BleedDuration: 0
+    BalanceLossPerDamage: 0.004
+  - Region: 5
+    DamageMultiplier: 0.65
+    IsCriticalRegion: 0
+    MaximumHealth: 60
+    VitalityMultiplier: 1
+    FatalWhenDestroyed: 0
+    FatalOnDamage: 0
+    BleedPerDamage: 0
+    MaximumBleedRate: 0
+    BleedDuration: 0
+    BalanceLossPerDamage: 0.004
+  - Region: 6
+    DamageMultiplier: 0.65
+    IsCriticalRegion: 0
+    MaximumHealth: 60
+    VitalityMultiplier: 1
+    FatalWhenDestroyed: 0
+    FatalOnDamage: 0
+    BleedPerDamage: 0
+    MaximumBleedRate: 0
+    BleedDuration: 0
+    BalanceLossPerDamage: 0.004
+  - Region: 7
+    DamageMultiplier: 0.85
+    IsCriticalRegion: 0
+    MaximumHealth: 60
+    VitalityMultiplier: 1
+    FatalWhenDestroyed: 0
+    FatalOnDamage: 0
+    BleedPerDamage: 0
+    MaximumBleedRate: 0
+    BleedDuration: 0
+    BalanceLossPerDamage: 0.004
+  - Region: 8
+    DamageMultiplier: 0.85
+    IsCriticalRegion: 0
+    MaximumHealth: 60
+    VitalityMultiplier: 1
+    FatalWhenDestroyed: 0
+    FatalOnDamage: 0
+    BleedPerDamage: 0
+    MaximumBleedRate: 0
+    BleedDuration: 0
+    BalanceLossPerDamage: 0.004
+  - Region: 9
+    DamageMultiplier: 0.85
+    IsCriticalRegion: 0
+    MaximumHealth: 60
+    VitalityMultiplier: 1
+    FatalWhenDestroyed: 0
+    FatalOnDamage: 0
+    BleedPerDamage: 0
+    MaximumBleedRate: 0
+    BleedDuration: 0
+    BalanceLossPerDamage: 0.004
+  - Region: 10
+    DamageMultiplier: 0.85
+    IsCriticalRegion: 0
+    MaximumHealth: 60
+    VitalityMultiplier: 1
+    FatalWhenDestroyed: 0
+    FatalOnDamage: 0
+    BleedPerDamage: 0
+    MaximumBleedRate: 0
+    BleedDuration: 0
+    BalanceLossPerDamage: 0.004
+  - Region: 11
+    DamageMultiplier: 1
+    IsCriticalRegion: 0
+    MaximumHealth: 100
+    VitalityMultiplier: 1
+    FatalWhenDestroyed: 0
+    FatalOnDamage: 0
+    BleedPerDamage: 0
+    MaximumBleedRate: 0
+    BleedDuration: 0
+    BalanceLossPerDamage: 0.004
+  - Region: 12
+    DamageMultiplier: 0.85
+    IsCriticalRegion: 0
+    MaximumHealth: 60
+    VitalityMultiplier: 1
+    FatalWhenDestroyed: 0
+    FatalOnDamage: 0
+    BleedPerDamage: 0
+    MaximumBleedRate: 0
+    BleedDuration: 0
+    BalanceLossPerDamage: 0.004
+  - Region: 13
+    DamageMultiplier: 0.85
+    IsCriticalRegion: 0
+    MaximumHealth: 60
+    VitalityMultiplier: 1
+    FatalWhenDestroyed: 0
+    FatalOnDamage: 0
+    BleedPerDamage: 0
+    MaximumBleedRate: 0
+    BleedDuration: 0
+    BalanceLossPerDamage: 0.004

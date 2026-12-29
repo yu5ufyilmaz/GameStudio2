@@ -1,0 +1,255 @@
+using DotGalacticos;
+using Gelibolu.Actors;
+using Gelibolu.Combat;
+using UnityEngine;
+using UnityEngine.AI;
+
+// Düşmanın vurulma, sendeleme, düşme ve ayağa kalkma tepkileri (Gelibolu projesinden).
+// Can ve ölüm kararı EnemyHealth'te, yapay zeka EnemyController'da kalır. Bu bileşen vuruşu bölgeye
+// göre hesaplar, tepki sürerken yapay zekayı durdurur ve bitince yerinden devam ettirir.
+// Fizik gövdesi oyun başlarken kurulur; prefabdaki eski ragdoll parçaları onun yerini alır.
+[DefaultExecutionOrder(-200)]
+[DisallowMultipleComponent]
+public class EnemyReactions : MonoBehaviour
+{
+    [SerializeField]
+    private InjuryProfile Injuries;
+
+    [SerializeField]
+    private ReactionProfile Reaction;
+
+    [SerializeField]
+    private ActorMobilityProfile Mobility;
+
+    [Tooltip("Kapalıysa ölene kadar sadece sarsılır, sendelemez ve yere düşmez.")]
+    [SerializeField]
+    private bool CanBeKnockedDown = true;
+
+    [Tooltip("Ölmeden yere düşünce ayağa kalkmayı denemeden önce yerde kaldığı süre (saniye).")]
+    [SerializeField]
+    private float DownTime = 3f;
+
+    [Tooltip("Ölümcül vuruştan sonra bilincini kaybetmeden önce geçen süre. Kafadan vurulunca beklemez.")]
+    [SerializeField]
+    private float DyingTime = 2.6f;
+
+    private const int EnemyLayer = 9;
+    private const int BoneLayer = 10;
+    private const int PlayerLayer = 6;
+
+    // Aynı atışın saçmaları tek vuruş sayılır (saniye)
+    private const float BurstWindow = 0.05f;
+
+    private EnemyHealth health;
+    private EnemyController controller;
+    private Animator animator;
+    private NavMeshAgent agent;
+
+    private DamageReceiver receiver;
+    private ActorPhysicsRig rig;
+    private PhysicalReactionController reactions;
+    private ActorLocomotion locomotion;
+
+    private BodyRegion hitRegion = BodyRegion.Torso;
+    private float burstDamage;
+    private float lastHitTime = float.NegativeInfinity;
+    private float deathTime;
+
+    private bool isReacting;
+    private AnimatorCullingMode normalCulling;
+    private float normalLayerWeight;
+    private Vector3 lastNavPosition;
+
+    // Gövde kuruldu; kuruluncaya kadar ya da model Humanoid değilse eski ragdoll kullanılır
+    public bool IsReady { get; private set; }
+
+    private void Awake()
+    {
+        health = GetComponent<EnemyHealth>();
+        controller = GetComponent<EnemyController>();
+        animator = GetComponent<Animator>();
+        agent = GetComponent<NavMeshAgent>();
+
+        if (Injuries == null || Reaction == null || Mobility == null || !ActorRigBuilder.Supports(animator))
+        {
+            Debug.LogWarning($"{name}: vurulma tepkileri kurulamadı, eski ragdoll kullanılacak.", this);
+            // Silahlar artık kemik katmanına bakıyor; bu düşman yine de vurulabilsin
+            gameObject.layer = BoneLayer;
+            return;
+        }
+
+        if (TryGetComponent(out RagdollEnabler oldRagdoll))
+            oldRagdoll.enabled = false;
+        gameObject.layer = EnemyLayer;
+
+        // Görüş alanı dışındayken Animator kemikleri oynatmaz, ölçüler için oynatması gerekir
+        normalCulling = animator.cullingMode;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+
+        receiver = gameObject.AddComponent<DamageReceiver>();
+        receiver.ExternalVitality = true;
+        receiver.Profile = Injuries;
+        rig = gameObject.AddComponent<ActorPhysicsRig>();
+        rig.Animator = animator;
+        rig.RootCollider = GetComponent<CharacterController>();
+        reactions = gameObject.AddComponent<PhysicalReactionController>();
+        reactions.Profile = Reaction;
+        locomotion = gameObject.AddComponent<ActorLocomotion>();
+        locomotion.Profile = Mobility;
+        locomotion.BodyScale = ActorRigBuilder.LegLength(animator) / Mobility.ReferenceLegLength;
+
+        rig.Configure(Reaction);
+        rig.Bones = ActorRigBuilder.Build(
+            animator,
+            receiver,
+            BoneLayer,
+            (1 << PlayerLayer) | (1 << EnemyLayer)
+        );
+        rig.Initialize();
+
+        animator.cullingMode = normalCulling;
+        lastNavPosition = transform.position;
+        IsReady = true;
+    }
+
+    // damage: silahın hasarı, impulse: merminin itme gücü (N·s), direction: merminin yönü
+    public void TakeHit(int damage, float impulse, RaycastHit hit, Vector3 direction)
+    {
+        DamageHitbox hitbox = hit.collider.GetComponentInParent<DamageHitbox>();
+        hitRegion = receiver.ResolveRegion(
+            new DamageHit(damage, impulse, hit.point, direction, null, hit.collider),
+            hitbox
+        );
+
+        if (Time.time - lastHitTime > BurstWindow)
+            burstDamage = 0f;
+        lastHitTime = Time.time;
+        burstDamage += 100f * damage / Mathf.Max(1, health.MaxHealth);
+
+        bool wasAlive = health.CurrentHealth > 0;
+        float multiplier = Injuries.GetRule(hitRegion).DamageMultiplier;
+        if (damage > 0)
+            health.TakeDamage(Mathf.Max(1, Mathf.RoundToInt(damage * multiplier)), hit.point);
+
+        // Can çekişirken yeniden vurulursa hemen yığılır
+        if (!wasAlive && receiver.IsDying)
+        {
+            if (hitRegion == BodyRegion.Head)
+                receiver.Die();
+            else if (Time.time - deathTime > 0.15f)
+                receiver.BeginDying(0.35f);
+        }
+
+        float strength = burstDamage;
+        if (!CanBeKnockedDown && health.CurrentHealth > 0)
+        {
+            strength = 0f;
+            impulse = Mathf.Min(impulse, 2f);
+        }
+        receiver.ReceiveHit(
+            new DamageHit(strength, impulse, hit.point, direction, null, hit.collider),
+            hitbox
+        );
+        hitRegion = BodyRegion.Torso;
+    }
+
+    // EnemyHealth can bitince çağırır
+    public void Kill()
+    {
+        deathTime = Time.time;
+        if (hitRegion == BodyRegion.Head)
+            receiver.Die();
+        else
+            receiver.BeginDying(rig.IsPhysical ? 0.8f : DyingTime);
+    }
+
+    // Ceset yere gömülmeden önce fizik durur
+    public void Freeze()
+    {
+        rig.Freeze();
+        locomotion.enabled = false;
+        reactions.enabled = false;
+    }
+
+    private void Update()
+    {
+        if (!IsReady)
+            return;
+
+        bool reacting =
+            reactions.IsStumbling
+            || rig.IsPhysical
+            || locomotion.IsRecovering
+            || locomotion.IsReleasing
+            || receiver.IsDying
+            || receiver.IsDead;
+
+        if (reacting && !isReacting)
+            BeginReaction();
+        else if (!reacting && isReacting)
+            EndReaction();
+
+        if (isReacting)
+        {
+            StandStill();
+            if (rig.IsPhysical && locomotion.DownTime > DownTime)
+                locomotion.RequestGetUp();
+        }
+        else if (agent != null && agent.enabled)
+        {
+            locomotion.AgentVelocity = agent.velocity;
+            if (agent.isOnNavMesh)
+                lastNavPosition = transform.position;
+        }
+    }
+
+    private void BeginReaction()
+    {
+        isReacting = true;
+        controller.IsReacting = true;
+        if (agent != null)
+            agent.enabled = false;
+
+        normalCulling = animator.cullingMode;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        if (animator.layerCount > 1)
+            normalLayerWeight = animator.GetLayerWeight(1);
+        animator.SetBool("isShooting", false);
+    }
+
+    // Sendelerken altta yürüme ya da ateş animasyonu oynamasın; adımları denge sistemi atar
+    private void StandStill()
+    {
+        if (!animator.enabled)
+            return;
+        float blend = 6f * Time.deltaTime;
+        animator.SetFloat("Speed", Mathf.MoveTowards(animator.GetFloat("Speed"), 0f, 3f * blend));
+        if (animator.layerCount > 1)
+            animator.SetLayerWeight(1, Mathf.MoveTowards(animator.GetLayerWeight(1), 0f, blend));
+    }
+
+    private void EndReaction()
+    {
+        isReacting = false;
+        animator.cullingMode = normalCulling;
+        if (animator.layerCount > 1)
+            animator.SetLayerWeight(1, normalLayerWeight);
+
+        if (agent != null)
+        {
+            Vector3 position = NavMesh.SamplePosition(
+                transform.position,
+                out NavMeshHit navHit,
+                3f,
+                agent.areaMask
+            )
+                ? navHit.position
+                : lastNavPosition;
+            transform.position = position;
+            agent.enabled = true;
+            agent.Warp(position);
+        }
+        controller.IsReacting = false;
+        controller.ResumeAfterReaction();
+    }
+}

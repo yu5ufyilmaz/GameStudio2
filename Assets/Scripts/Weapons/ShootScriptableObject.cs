@@ -13,6 +13,8 @@ namespace DotGalacticos.Guns
         public float RecoilRecoverySpeed = 1f;
         public float MaxSpreadTime = 1f;
         public float BulletPerShoot = 1;
+        [Tooltip("Vurulan düşmanı itme gücü (N·s, saçma başına)")]
+        public float Impulse = 3f;
         public float ShakeIntensity = 0.1f;
         public float ShakeTime = 0.1f;
         public BulletSpreadType SpreadType = BulletSpreadType.Simple;

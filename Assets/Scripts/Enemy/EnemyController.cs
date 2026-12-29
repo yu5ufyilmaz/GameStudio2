@@ -108,6 +108,9 @@ public class EnemyController : MonoBehaviour
     protected float _animationBlend;
     public bool isDie = false;
 
+    // Vurulma tepkisi (sendeleme, düşme, kalkma) sürerken yapay zeka durur
+    public bool IsReacting { get; set; }
+
     protected virtual void Start()
     {
         // Eğer player referansı verilmediyse, tag ile bulma
@@ -151,6 +154,9 @@ public class EnemyController : MonoBehaviour
 
     protected virtual void Update()
     {
+        if (IsReacting && !isDie)
+            return;
+
         if (!IsStopEnemy())
         {
             distanceToPlayer = Vector3.Distance(transform.position, playerTransform.position);
@@ -188,6 +194,16 @@ public class EnemyController : MonoBehaviour
         characterController.enabled = false;
         navMeshAgent.enabled = false;
         animator.SetLayerWeight(1, 0f);
+    }
+
+    // Ayağa kalkınca ya da dengesini bulunca kendisini vuran oyuncunun peşine düşer
+    public virtual void ResumeAfterReaction()
+    {
+        if (isDie || navMeshAgent == null || !navMeshAgent.isOnNavMesh)
+            return;
+        _animationBlend = 0f;
+        lastKnownPlayerPosition = playerTransform.position;
+        ChangeState(EnemyState.Chase);
     }
 
     public virtual bool IsStopEnemy()
@@ -252,6 +268,9 @@ public class EnemyController : MonoBehaviour
         animator.SetFloat("Speed", _animationBlend);
     }
 
+    // Kemik katmanı hariç: görüş çizgisi düşmanın kendi gövdesine ya da bir cesede takılmasın
+    private const int VisibilityMask = Physics.DefaultRaycastLayers & ~(1 << 10);
+
     protected virtual void CheckPlayerVisibility()
     {
         playerVisible = false;
@@ -265,7 +284,8 @@ public class EnemyController : MonoBehaviour
                     transform.position + Vector3.up * 0.4f,
                     directionToPlayer,
                     out RaycastHit hit,
-                    detectionRange
+                    detectionRange,
+                    VisibilityMask
                 )
             )
             {
@@ -305,7 +325,7 @@ public class EnemyController : MonoBehaviour
 
             if (
                 Vector3.Distance(transform.position, lastKnownPlayerPosition) < waypointStopDistance
-                || !navMeshAgent.hasPath
+                || (!navMeshAgent.hasPath && !navMeshAgent.pathPending)
             )
             {
                 ChangeState(EnemyState.Patrol);
@@ -422,7 +442,11 @@ public class EnemyController : MonoBehaviour
     {
         isWaiting = true;
         yield return new WaitForSeconds(time);
+        while (IsReacting && !isDie)
+            yield return null;
         isWaiting = false;
+        if (isDie)
+            yield break;
 
         if (currentState == EnemyState.Idle || currentState == EnemyState.Patrol)
         {

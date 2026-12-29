@@ -174,6 +174,7 @@ GameObject:
   - component: {fileID: 3704721971836387238}
   - component: {fileID: 1505100625452948343}
   - component: {fileID: 2218990135451794165}
+  - component: {fileID: 7204000000000000104}
   - component: {fileID: 8238551983816984255}
   - component: {fileID: 7994084353861896932}
   - component: {fileID: 6036946335420849101}
@@ -360,6 +361,24 @@ MonoBehaviour:
   bloodParticlePrefab: {fileID: 3548588485384254792, guid: 2f9e7dc163581394da1e00b561eed65d,
     type: 3}
   Icon: {fileID: 2749945707992533734}
+--- !u!114 &7204000000000000104
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 699094806360294121}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67e6ee618232431c9a79aa9d2d78e02a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Injuries: {fileID: 11400000, guid: 00754bd2d8c94b31b8b9797e2e12f143, type: 2}
+  Reaction: {fileID: 11400000, guid: 79fcf08361ec4dde870d15e7012f9d6a, type: 2}
+  Mobility: {fileID: 11400000, guid: 3c74508213324f29a9402301da0f7842, type: 2}
+  CanBeKnockedDown: 0
+  DownTime: 3
+  DyingTime: 2.6
 --- !u!114 &8238551983816984255
 MonoBehaviour:
   m_ObjectHideFlags: 0
