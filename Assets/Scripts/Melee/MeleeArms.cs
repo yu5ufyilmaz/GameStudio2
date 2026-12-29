@@ -6,11 +6,11 @@ namespace DotGalacticos.Melee
     // Sadece hesap yapar; elleri yerine FirstPersonView koyar, zamanı PlayerMelee ilerletir.
     public class MeleeArms
     {
-        // Kameranın itilmeden sonra toplanma hızı
-        private const float CameraReturn = 21f;
-
         // Vuruşun sona doğru hızlanması; büyüdükçe yumruk geç ve sert çıkar
         private const float Acceleration = 1.7f;
+
+        // Toparlanmanın bu kadarı savurup geçmeye gider
+        private const float FollowShare = 0.3f;
 
         // Tekmede iki el de gardda kalır, dengelenmek için biraz açılır ve iner
         private static readonly Vector3 KickCover = new Vector3(0.085f, -0.055f, -0.04f);
@@ -30,6 +30,14 @@ namespace DotGalacticos.Melee
         private float yawFrom;
         private Vector3 pushFrom;
         private Vector3 cameraVelocity;
+        private Vector3 shake;
+        private Vector3 lean;
+
+        // Savurmanın başladığı duruş: normalde hazırlık duruşu, doldurulan vuruşta elin o anki yeri
+        private HandPose launch;
+        private float launchYaw;
+        private Vector3 launchPush;
+        private float carry;
 
         // 0 gevşek eller, 1 gard
         public float Weight { get; private set; }
@@ -42,7 +50,13 @@ namespace DotGalacticos.Melee
 
         public float BodyYaw => yaw * Weight;
         public Vector3 BodyPush => push * Weight;
-        public Vector3 CameraAngles { get; private set; }
+        public Vector3 CameraAngles => shake + lean;
+
+        // Kameranın itilmeden sonra toplanma hızı
+        public float CameraReturn { get; set; } = 21f;
+
+        // Vuruş dolarken bakışın yaslandığı açı (derece)
+        public Vector3 CameraLean { get; set; }
         public bool IsStriking { get; private set; }
 
         private static HandPose Guard(int hand)
@@ -100,19 +114,44 @@ namespace DotGalacticos.Melee
                 pose = HandPose.Lerp(hands[striker].From, move.Windup, s);
                 yaw = Mathf.Lerp(yawFrom, -0.2f * fullYaw, s);
                 push = Vector3.Lerp(pushFrom, move.BodyPush * -0.15f, s);
+                launch = move.Windup;
+                launchYaw = -0.2f * fullYaw;
+                launchPush = move.BodyPush * -0.15f;
             }
             else
             {
                 float s = Mathf.Pow((t - windup) / (1f - windup), Acceleration);
                 HandPose contact = move.Contact;
                 contact.Wrist += AimOffset;
-                pose = HandPose.Lerp(move.Windup, contact, s);
+                pose = HandPose.Lerp(launch, contact, s);
                 pose.Wrist += move.Arc * Mathf.Sin(Mathf.PI * s);
-                yaw = Mathf.Lerp(-0.2f * fullYaw, fullYaw, s);
-                push = Vector3.Lerp(move.BodyPush * -0.15f, move.BodyPush, s);
+                yaw = Mathf.Lerp(launchYaw, fullYaw, s);
+                push = Vector3.Lerp(launchPush, move.BodyPush, s);
             }
             hands[striker].Pose = pose;
+            Cover(t);
+        }
 
+        // Tuş basılı tutulurken kol geriye kurulur. t: hazırlık duruşuna varış, charge: doluluk (0-1)
+        public void Coil(float t, float charge)
+        {
+            float fullYaw = -Side(striker) * move.BodyYaw;
+            float s = Mathf.SmoothStep(0f, 1f, t);
+            float back = 1f - (1f - charge) * (1f - charge);
+            launch = HandPose.Lerp(hands[striker].From, move.Windup, s);
+            launch.Wrist += move.CoilBack * back;
+            // Gerilen kol titrer
+            launch.Wrist += new Vector3(Mathf.Sin(Time.time * 71f), Mathf.Sin(Time.time * 57f), 0f) * (0.0016f * charge);
+            launchYaw = Mathf.Lerp(yawFrom, -(0.2f + 0.35f * back) * fullYaw, s);
+            launchPush = Vector3.Lerp(pushFrom, move.BodyPush * -(0.15f + 0.4f * back), s);
+            hands[striker].Pose = launch;
+            yaw = launchYaw;
+            push = launchPush;
+            Cover(t);
+        }
+
+        private void Cover(float t)
+        {
             int other = 1 - striker;
             HandPose cover = Guard(other);
             cover.Wrist += MeleeSettings.Current.CoverOffset;
@@ -125,23 +164,34 @@ namespace DotGalacticos.Melee
             hands[striker].Pose.Wrist = wrist;
         }
 
-        public void BeginRecovery()
+        // through: yumruğun savurup geçme payı; duvarda 0
+        public void BeginRecovery(float through)
         {
+            carry = striker >= 0 ? through : 0f;
             for (int i = 0; i < 2; i++)
                 hands[i].From = hands[i].Pose;
             yawFrom = yaw;
             pushFrom = push;
         }
 
-        // t: 0 temas, 1 gard. Önce hızla geri çekilir, sonra yerine oturur.
+        // t: 0 temas, 1 gard. Yumruk önce savurup geçer, sonra hızla geri çekilir ve yerine oturur.
         public void Recover(float t)
         {
-            float s = 1f - Mathf.Pow(1f - Mathf.Clamp01(t), 2.4f);
+            float share = carry > 0f && move.Follow.sqrMagnitude > 0f ? FollowShare : 0f;
+            float passed = share > 0f ? Mathf.Clamp01(t / share) : 0f;
+            passed = (1f - (1f - passed) * (1f - passed)) * carry;
+            float turn = striker >= 0 ? -Side(striker) * move.FollowYaw * passed : 0f;
+            float s = 1f - Mathf.Pow(1f - Mathf.Clamp01((t - share) / (1f - share)), 2.4f);
             for (int i = 0; i < 2; i++)
-                hands[i].Pose = HandPose.Lerp(hands[i].From, Guard(i), s);
+            {
+                HandPose start = hands[i].From;
+                if (i == striker)
+                    start.Wrist += move.Follow * passed;
+                hands[i].Pose = HandPose.Lerp(start, Guard(i), s);
+            }
             if (striker >= 0)
                 hands[striker].Pose.Wrist += new Vector3(0.015f, -0.035f, 0f) * Mathf.Sin(Mathf.PI * s);
-            yaw = Mathf.Lerp(yawFrom, 0f, s);
+            yaw = Mathf.Lerp(yawFrom + turn, 0f, s);
             push = Vector3.Lerp(pushFrom, Vector3.zero, s);
         }
 
@@ -179,9 +229,12 @@ namespace DotGalacticos.Melee
             for (int i = 0; i < steps; i++)
             {
                 cameraVelocity +=
-                    (CameraAngles * (-CameraReturn * CameraReturn) - cameraVelocity * (2f * CameraReturn)) * step;
-                CameraAngles += cameraVelocity * step;
+                    (shake * (-CameraReturn * CameraReturn) - cameraVelocity * (2f * CameraReturn)) * step;
+                shake += cameraVelocity * step;
             }
+            // Yavaş yaslanır, vuruş çıkınca birden boşalır
+            float ease = CameraLean.sqrMagnitude < 0.0001f ? 26f : 9f;
+            lean = Vector3.Lerp(lean, CameraLean, 1f - Mathf.Exp(-ease * deltaTime));
         }
 
         // Silah çekildi ya da vuruş yarıda kaldı
@@ -190,6 +243,7 @@ namespace DotGalacticos.Melee
             IsStriking = false;
             Weight = 0f;
             Fist = 0f;
+            CameraLean = Vector3.zero;
             yaw = 0f;
             push = Vector3.zero;
         }

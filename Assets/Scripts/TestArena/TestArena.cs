@@ -313,7 +313,7 @@ public class TestArena : MonoBehaviour
                 + "B: sıradaki boss\n"
                 + "1 / 2 / 3 / 5: silah seç (5: M1911)    F: yerdeki silahı al\n"
                 + "4: silahı kaldır    Eller boşken sol / sağ tık: direkt\n"
-                + "C + tık: kroşe    Tekerlek: aparkat    V: tekme (silahla da)\n"
+                + "Basılı tut, bırak: kroşe    Tekerlek: aparkat    V: tekme (silahla da)\n"
                 + "F2: yumruk ayarları\n"
                 + "F1: bu listeyi gizle\n\n"
                 + text;

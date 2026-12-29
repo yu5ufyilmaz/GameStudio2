@@ -291,8 +291,8 @@ public class EnemyReactions : MonoBehaviour
 
     #region Yumruk ve tekme
 
-    // Tekmenin adımla geriletme gücü (N·s); tepki sistemi 18'in üstünde düşürüyor
-    private const float ShoveImpulse = 16f;
+    // Bu kadar güçlü geriletilen düşman duvara çarpabilir
+    private const float SlamStumble = 12f;
 
     // İtilen düşman duvara çarparsa
     private const float SlamDistance = 0.32f;
@@ -401,15 +401,20 @@ public class EnemyReactions : MonoBehaviour
         hitRegion = BodyRegion.Torso;
         HitLanded?.Invoke(this, region, dealt, health.CurrentHealth);
 
-        if (isFinal)
+        bool isThrown = isFinal || blow.Stumble > 0f && isBalanceBroken && CanBeKnockedDown;
+        if (isThrown)
+        {
+            // Ayakları yerden kesilir; vurulan yer ve gövde darbenin yönüne savrulur
+            if (!isFinal)
+                reactions.KnockDown();
             receiver.ReceiveHit(new DamageHit(0f, blow.Impulse, blow.Point, blow.Direction, null, blow.Collider));
-        else if (blow.IsShove && isBalanceBroken && CanBeKnockedDown)
-            FallFrom(blow);
-        else if ((blow.IsShove || isBalanceBroken) && CanBeKnockedDown)
+            rig.ApplyImpulse(rig.FindBody(BodyRegion.Torso, ChestPoint), blow.Direction * blow.Throw, ChestPoint);
+        }
+        else if ((blow.Stumble > 0f || isBalanceBroken) && CanBeKnockedDown)
             receiver.ReceiveHit(
                 new DamageHit(
                     StaggerStrength / Mathf.Max(0.1f, Injuries.GetRule(region).DamageMultiplier),
-                    blow.IsShove ? ShoveImpulse : 3f,
+                    Mathf.Max(3f, blow.Stumble),
                     blow.Point,
                     blow.Direction,
                     null,
@@ -417,22 +422,11 @@ public class EnemyReactions : MonoBehaviour
                 )
             );
 
-        if (blow.IsShove && !isFinal)
-        {
-            shoveWay = way.normalized;
-            shoveUntil = Time.time + 0.7f;
-        }
+        shoveWay = way.normalized;
+        shoveUntil = !isThrown && blow.Stumble >= SlamStumble ? Time.time + 0.7f : 0f;
     }
 
-    // Ayakları yerden kesilir; fizik gövdesi darbenin yönüne düşer
-    private void FallFrom(Blow cause)
-    {
-        reactions.KnockDown();
-        receiver.ReceiveHit(new DamageHit(0f, cause.Impulse, cause.Point, cause.Direction, null, cause.Collider));
-        shoveUntil = 0f;
-    }
-
-    // Tekmeyle itilen düşmanın sırtı duvara çarparsa ek hasar ve denge kaybı
+    // Savrulan düşmanın sırtı duvara çarparsa ek hasar ve denge kaybı
     private void SlamIntoWall()
     {
         if (Time.time >= shoveUntil || isBlowPending || rig.IsPhysical || health.CurrentHealth <= 0)

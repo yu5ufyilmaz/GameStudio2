@@ -4,8 +4,8 @@ using UnityEngine.InputSystem;
 
 namespace DotGalacticos.Melee
 {
-    // Oyuncunun yakın dövüşü. Eller boşken (4 tuşu): sol tık sol, sağ tık sağ direkt; C ile birlikte kroşe;
-    // tekerlek aparkat. V tekme, elde silah varken de çalışır. FirstPersonView tarafından kendiliğinden eklenir. Vuruşun değip değmediğine, ekranda görünen yumruğun geçtiği yola bakarak
+    // Oyuncunun yakın dövüşü. Eller boşken (4 tuşu): sol tık sol, sağ tık sağ direkt; basılı tutmak
+    // kroşeyi kurar, tuttukça güçlenir, bırakınca savurur; tekerlek aparkat. V tekme, elde silah varken de çalışır. FirstPersonView tarafından kendiliğinden eklenir. Vuruşun değip değmediğine, ekranda görünen yumruğun geçtiği yola bakarak
     // karar verir; yumruk nereye değiyorsa hasar oraya gider.
     [DisallowMultipleComponent]
     public class PlayerMelee : MonoBehaviour
@@ -25,13 +25,20 @@ namespace DotGalacticos.Melee
         // Tekerleğin durmadan dönmesi tek vuruştur; bu kadar susunca yenisi sayılır (saniye)
         private const float WheelPause = 0.14f;
 
-        // C tıklamadan hemen önce bırakılsa da kroşe çıkar (saniye)
-        private const float HookGrace = 0.12f;
+        // Tuş bırakılınca direkt en az bu kadar sürede değer; daha hızlısı kopuk görünür (saniye)
+        private const float ShortestStraight = 0.075f;
+
+        // Kolun kroşe için geriye kurulması (saniye)
+        private const float CoilTime = 0.11f;
 
         private struct Order
         {
             public StrikeKind Kind;
             public bool IsRight;
+
+            // Tuşa basılan an ve bırakılana kadar geçen süre; basılıyken eksi
+            public float PressedAt;
+            public float Held;
         }
 
         private MeleeSettings settings;
@@ -73,7 +80,11 @@ namespace DotGalacticos.Melee
 
         private bool isBuffered;
         private Order buffered;
-        private float hookKeyTime = float.NegativeInfinity;
+        private Order current;
+        private bool isCoiled;
+        private float coilClock;
+        private float charge;
+        private float contactIn;
         private float wheelTime = float.NegativeInfinity;
         private bool wasUnarmed;
         private float bufferedUntil;
@@ -147,6 +158,9 @@ namespace DotGalacticos.Melee
             ReadKeys(isUnarmed);
             switch (fighter.State)
             {
+                case FighterState.Windup:
+                    WindUp();
+                    break;
                 case FighterState.Strike:
                     Strike();
                     break;
@@ -180,9 +194,6 @@ namespace DotGalacticos.Melee
 
         private void ReadKeys(bool isUnarmed)
         {
-            if (Input.GetKey(KeyCode.C))
-                hookKeyTime = Time.time;
-
             // Tekerlek her durumda dinlenir ki uzun bir çevirme ortasından vuruş başlatmasın
             bool isWheelFlicked = false;
             if (Input.mouseScrollDelta.y != 0f)
@@ -199,14 +210,18 @@ namespace DotGalacticos.Melee
                 bool right = rightAction.WasPressedThisFrame();
                 // İkisine aynı anda basılırsa sıradaki el vurur
                 if (left || right)
-                    Buffer(
-                        Time.time - hookKeyTime <= HookGrace ? StrikeKind.Hook : StrikeKind.Straight,
-                        left && right ? !lastHandRight : right
-                    );
+                    Buffer(StrikeKind.Straight, left && right ? !lastHandRight : right);
                 if (isWheelFlicked)
                     Buffer(StrikeKind.Uppercut, NextHand());
             }
 
+            // Bekleyen vuruşun tuşu hâlâ basılıysa unutulmaz; sırası gelince kroşe olarak kurulur
+            if (isBuffered && buffered.Held < 0f)
+            {
+                bufferedUntil = Time.time + settings.InputBuffer;
+                if (!IsKeyDown(buffered))
+                    buffered.Held = Time.time - buffered.PressedAt;
+            }
             if (isBuffered && Time.time > bufferedUntil)
                 isBuffered = false;
         }
@@ -214,9 +229,17 @@ namespace DotGalacticos.Melee
         private void Buffer(StrikeKind kind, bool right)
         {
             isBuffered = true;
-            buffered = new Order { Kind = kind, IsRight = right };
+            buffered = new Order
+            {
+                Kind = kind,
+                IsRight = right,
+                PressedAt = Time.time,
+                Held = kind == StrikeKind.Straight ? -1f : 0f,
+            };
             bufferedUntil = Time.time + settings.InputBuffer;
         }
+
+        private bool IsKeyDown(Order order) => (order.IsRight ? rightAction : leftAction).IsPressed();
 
         // Aparkatın eli son vuranın tersidir; seri dışında sağ
         private bool NextHand()
@@ -235,6 +258,9 @@ namespace DotGalacticos.Melee
         {
             if (fighter.State == FighterState.Ready)
                 return true;
+            // Kroşe kurulurken aparkat ya da tekme araya girebilir
+            if (fighter.State == FighterState.Windup)
+                return order.Kind != StrikeKind.Straight;
             // Öteki kol, ilki daha geri dönerken çıkar; aynı kol önce yerine gelmek zorunda
             return fighter.State == FighterState.Recovery
                 && clock >= (IsSameLimb(order) ? 0.85f : move.ChainAt);
@@ -242,6 +268,16 @@ namespace DotGalacticos.Melee
 
         private void Begin(Order order)
         {
+            // Sırasını beklerken bırakılan uzun basış da kroşedir
+            if (order.Kind == StrikeKind.Straight && order.Held >= settings.HookHold)
+            {
+                order.Kind = StrikeKind.Hook;
+                charge = ChargeFrom(order.Held);
+            }
+            else
+                charge = 0f;
+            current = order;
+            isCoiled = false;
             MeleeMove next = settings.Get(order.Kind, order.IsRight);
             // Seri: isabet eden vuruşun ardından başka bir kol ya da bacak gelirse vuruşlar gittikçe hızlanır
             bool isInChain = fighter.State == FighterState.Recovery || Time.time < chainUntil;
@@ -265,7 +301,8 @@ namespace DotGalacticos.Melee
             hasLastFist = false;
             hasWhooshed = false;
             guardUntil = Time.time + settings.GuardTime;
-            fighter.State = FighterState.Strike;
+            contactIn = move.ContactTime * slowdown / settings.Speed;
+            fighter.State = order.Held < 0f ? FighterState.Windup : FighterState.Strike;
             target = FindTarget(Mathf.Max(SearchRadius, move.Reach + settings.Lunge + 0.7f), SearchAngle);
 
             usesArms = guns.IsUnarmed;
@@ -274,9 +311,64 @@ namespace DotGalacticos.Melee
             if (move.IsKick)
                 leg.Begin(move);
             // Tuşa basıldığı an omuzla birlikte bakış da kıpırdar, vuruş gecikmiş hissettirmez
+            arms.CameraLean = Vector3.zero;
+            arms.CameraReturn = move.CameraReturn;
             arms.PushCamera(Mirror(move.CameraStart) * settings.Camera);
-            Strike();
+            if (fighter.State == FighterState.Windup)
+                WindUp();
+            else
+                Strike();
         }
+
+        private float ChargeFrom(float held)
+        {
+            return Mathf.Clamp01((held - settings.HookHold) / Mathf.Max(0.05f, settings.ChargeTime));
+        }
+
+        // Tuş basılı. Kısa basış direkttir; eşiği geçince kol kroşe için geriye kurulur ve bırakılana kadar dolar.
+        private void WindUp()
+        {
+            float held = Time.time - current.PressedAt;
+            bool isReleased = !IsKeyDown(current);
+            guardUntil = Time.time + settings.GuardTime;
+            if (!isCoiled && held < settings.HookHold)
+            {
+                contactIn -= Time.deltaTime;
+                clock = Mathf.Min(move.WindupShare, clock + Time.deltaTime * settings.Speed / (move.ContactTime * slowdown));
+                arms.Drive(clock);
+                if (!isReleased)
+                    return;
+                contactIn = Mathf.Max(contactIn, ShortestStraight);
+                fighter.State = FighterState.Strike;
+                return;
+            }
+
+            if (!isCoiled)
+            {
+                isCoiled = true;
+                coilClock = 0f;
+                move = settings.Hook;
+                // Aynı elle direkt atmak yavaşlatır ama kroşe zaten kurulurken beklemiştir
+                slowdown = Mathf.Min(slowdown, 1f);
+                arms.Begin(move, isRight);
+                arms.CameraReturn = move.CameraReturn;
+            }
+            coilClock = Mathf.Min(1f, coilClock + Time.deltaTime / CoilTime);
+            charge = ChargeFrom(held);
+            arms.Coil(coilClock, charge);
+            arms.CameraLean = Mirror(move.CameraCoil) * ((0.35f + 0.65f * charge) * settings.Camera);
+            if (!isReleased || coilClock < 1f)
+                return;
+
+            clock = move.WindupShare;
+            contactIn = move.ContactTime * (1f - move.WindupShare) * slowdown / settings.Speed;
+            target = FindTarget(SearchRadius, SearchAngle);
+            arms.CameraLean = Vector3.zero;
+            fighter.State = FighterState.Strike;
+        }
+
+        // Doluluğun kattığı güç; 1 dolmamış vuruş
+        private float Power => 1f + move.ChargePower * charge;
 
         // Sağ ele göre yazılmış açıyı vuran ele çevirir
         private Vector3 Mirror(Vector3 angles)
@@ -289,9 +381,11 @@ namespace DotGalacticos.Melee
 
         private void Strike()
         {
-            float duration = move.ContactTime * slowdown / settings.Speed;
-            clock = Mathf.Min(1f, clock + Time.deltaTime / duration);
-            Chase((1f - clock) * duration);
+            clock = Mathf.Min(1f, clock + (1f - clock) * Time.deltaTime / Mathf.Max(contactIn, 0.0001f));
+            contactIn = Mathf.Max(0f, contactIn - Time.deltaTime);
+            if (contactIn <= 0f)
+                clock = 1f;
+            Chase(contactIn);
             if (usesArms)
                 arms.Drive(clock);
             if (move.IsKick)
@@ -300,7 +394,8 @@ namespace DotGalacticos.Melee
             if (!hasWhooshed && clock > move.WindupShare)
             {
                 hasWhooshed = true;
-                Play(settings.Whoosh, 0.35f + 0.15f * move.Weight, 1.05f - 0.1f * move.Weight);
+                float swing = move.Weight * Power;
+                Play(settings.Whoosh, Mathf.Min(1f, 0.35f + 0.2f * swing), Mathf.Max(0.7f, 1.05f - 0.12f * swing));
             }
         }
 
@@ -551,8 +646,10 @@ namespace DotGalacticos.Melee
                 return;
             }
 
-            freezeLeft = move.Freeze * settings.Freeze;
-            arms.PushCamera(Mirror(move.CameraKick) * settings.Camera);
+            float power = Power;
+            float weight = move.Weight * Mathf.Sqrt(power);
+            freezeLeft = move.Freeze * Mathf.Sqrt(power) * settings.Freeze;
+            arms.PushCamera(Mirror(move.CameraKick) * (Mathf.Sqrt(power) * settings.Camera));
 
             hasLanded = true;
             Vector3 way = move.Direction.normalized;
@@ -562,23 +659,27 @@ namespace DotGalacticos.Melee
             bool isHead = enemy.TakeBlow(
                 new Blow
                 {
-                    Damage = move.Damage,
-                    Balance = move.Balance,
-                    Weight = move.Weight,
-                    Impulse = move.Impulse,
-                    Knockback = move.Knockback,
+                    Damage = Mathf.RoundToInt(move.Damage * power),
+                    Balance = move.Balance * power,
+                    Weight = weight,
+                    Impulse = move.Impulse * power,
+                    Knockback = move.Knockback * power,
+                    Stumble = Mathf.Min(move.Stumble * power, 16f),
+                    Throw = move.Throw * power,
                     Freeze = freezeLeft,
                     Point = point,
                     Direction = Quaternion.Euler(look) * way,
-                    IsShove = move.IsKick,
                     Collider = struck,
                 }
             );
 
-            Play(settings.Flesh, 0.75f + 0.25f * move.Weight, 1.06f - 0.12f * move.Weight);
-            Play(settings.Thud, 0.45f + 0.35f * move.Weight, 0.85f - 0.1f * move.Weight);
+            Play(settings.Flesh, Mathf.Min(1f, 0.75f + 0.25f * weight), Mathf.Max(0.75f, 1.06f - 0.12f * weight));
+            Play(settings.Thud, Mathf.Min(1f, 0.45f + 0.35f * weight), Mathf.Max(0.6f, 0.85f - 0.1f * weight));
             if (isHead)
-                Play(settings.Bone, 0.45f * move.Weight, 1.1f - 0.15f * move.Weight);
+                Play(settings.Bone, Mathf.Min(1f, 0.45f * weight), Mathf.Max(0.75f, 1.1f - 0.15f * weight));
+            // Ağır vuruşun altına iyice kalın bir tok ses daha biner
+            if (weight > 1.4f)
+                Play(settings.Thud, 0.9f, 0.48f);
         }
 
         // Vuruş donmuşken kamera kıpırdasa da yumruk ya da ayak değdiği yerde kalır
@@ -602,22 +703,22 @@ namespace DotGalacticos.Melee
                 HoldLimb();
                 return;
             }
-            StartRecovery(1f);
+            StartRecovery(1f, hasLanded ? 1f : 0f);
         }
 
         private void Miss()
         {
             body.Lunge = Vector3.zero;
-            StartRecovery(settings.MissRecovery);
+            StartRecovery(settings.MissRecovery, 1.3f);
         }
 
-        private void StartRecovery(float factor)
+        private void StartRecovery(float factor, float through)
         {
             fighter.State = FighterState.Recovery;
             slowdown = Mathf.Max(slowdown, factor);
             clock = 0f;
             if (usesArms)
-                arms.BeginRecovery();
+                arms.BeginRecovery(through);
             if (move.IsKick)
                 leg.BeginRecovery();
         }

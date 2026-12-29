@@ -13,16 +13,21 @@ MonoBehaviour:
   m_Name: Uppercut
   m_EditorClassIdentifier: 
   ContactTime: 0.26
-  RecoveryTime: 0.4
+  RecoveryTime: 0.48
   ChainAt: 0.45
-  Damage: 15
-  Balance: 32
-  Weight: 1.5
-  Impulse: 20
-  Knockback: 0.1
-  Direction: {x: -0.12, y: 1, z: 0.42}
-  Freeze: 0.11
-  CameraKick: {x: -2.6, y: -0.6, z: 0.5}
+  Damage: 17
+  Balance: 42
+  Weight: 2.1
+  Impulse: 30
+  Knockback: 0.14
+  Stumble: 14
+  Throw: 100
+  CameraReturn: 13
+  Follow: {x: -0.015, y: 0.17, z: -0.05}
+  FollowYaw: 12
+  Direction: {x: -0.12, y: 1, z: 0.55}
+  Freeze: 0.15
+  CameraKick: {x: -4.8, y: -0.9, z: 1}
   WindupShare: 0.42
   Windup:
     Wrist: {x: 0.15, y: -0.33, z: 0.27}
@@ -38,5 +43,5 @@ MonoBehaviour:
   BodyYaw: 30
   BodyPush: {x: 0.03, y: 0.02, z: 0.16}
   Reach: 0.47
-  CameraStart: {x: 1.5, y: 0.3, z: -0.3}
+  CameraStart: {x: 2.6, y: 0.5, z: -0.8}
   HitFrom: 0.72

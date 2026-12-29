@@ -5,6 +5,7 @@ namespace DotGalacticos.Melee
     public enum FighterState
     {
         Ready,
+        Windup,
         Strike,
         Contact,
         Recovery,
@@ -58,9 +59,8 @@ namespace DotGalacticos.Melee
         public float Impulse;
         public float Knockback;
         public float Freeze;
-
-        // Tekme: düşmanı geriye iter, dengesi biterse yere serer
-        public bool IsShove;
+        public float Stumble;
+        public float Throw;
         public Vector3 Point;
         public Vector3 Direction;
         public Collider Collider;

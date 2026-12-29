@@ -62,6 +62,12 @@ namespace DotGalacticos.Melee
         [Tooltip("Erken basılan tuşun beklediği süre (saniye)")]
         public float InputBuffer = 0.2f;
 
+        [Tooltip("Tuş bundan uzun basılı kalırsa direkt yerine kroşe kurulur (saniye)")]
+        public float HookHold = 0.15f;
+
+        [Tooltip("Kroşenin sonuna kadar dolması için geçen süre (saniye)")]
+        public float ChargeTime = 0.45f;
+
         [Tooltip("Aynı elle üst üste vuruşun yavaşlaması")]
         public float SameHandSlowdown = 1.3f;
 

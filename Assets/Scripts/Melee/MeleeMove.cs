@@ -98,6 +98,16 @@ namespace DotGalacticos.Melee
         [Tooltip("Düşmanın geriye kaydığı mesafe (metre)")]
         public float Knockback = 0.1f;
 
+        [Tooltip("Düşmanı adım adım geriletme gücü (N·s). 0 sendeletmez, 18'in üstü düşürür. "
+            + "0'dan büyükse dengesi biten düşman yere serilir.")]
+        public float Stumble;
+
+        [Tooltip("Yere serilen ya da ölen düşmanın gövdesini savuran itme (N·s)")]
+        public float Throw = 25f;
+
+        [Tooltip("Sonuna kadar doldurulan vuruşun kazandığı güç payı; sadece basılı tutulan vuruşta")]
+        public float ChargePower;
+
         [Tooltip("Yumruğun gittiği yön (kamera uzayı, sağ ele göre)")]
         public Vector3 Direction = new Vector3(-0.3f, 0.05f, 1f);
 
@@ -107,6 +117,12 @@ namespace DotGalacticos.Melee
 
         [Tooltip("Temasta kameranın itildiği açı (derece; x aşağı, y sağa, z yana yatma)")]
         public Vector3 CameraKick = new Vector3(-0.5f, -1f, 0.6f);
+
+        [Tooltip("Kameranın toplanma hızı; küçüldükçe sarsıntı ağır ve uzun olur")]
+        public float CameraReturn = 21f;
+
+        [Tooltip("Vuruş dolarken bakışın yaslandığı açı (derece)")]
+        public Vector3 CameraCoil;
 
         [Tooltip("Tuşa basıldığı an kameranın kıpırdadığı açı (derece)")]
         public Vector3 CameraStart = new Vector3(0.25f, -0.45f, 0.5f);
@@ -124,6 +140,15 @@ namespace DotGalacticos.Melee
 
         [Tooltip("Hazırlıktan temasa giderken yolun ortasında eklenen sapma; kroşenin yayı")]
         public Vector3 Arc;
+
+        [Tooltip("Vuruş dolarken elin hazırlık duruşundan geriye kayması (metre)")]
+        public Vector3 CoilBack;
+
+        [Tooltip("Değdikten sonra yumruğun savurup geçtiği yol (metre)")]
+        public Vector3 Follow;
+
+        [Tooltip("Değdikten sonra gövdenin dönmeye devam etmesi (derece)")]
+        public float FollowYaw;
 
         [Tooltip("Gövdenin vuruşa dönüşü (derece)")]
         public float BodyYaw = 25f;

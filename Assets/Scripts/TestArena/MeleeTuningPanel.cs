@@ -24,6 +24,8 @@ public class MeleeTuningPanel : MonoBehaviour
         new Row { Name = "Hedefe çekme", Get = s => s.Pull, Set = (s, v) => s.Pull = v, Step = 0.1f, Max = 1f, Default = 0.6f },
         new Row { Name = "Düşman tepkisi", Get = s => s.Reaction, Set = (s, v) => s.Reaction = v, Step = 0.1f, Max = 3f, Default = 1f },
         new Row { Name = "Atılma (metre)", Get = s => s.Lunge, Set = (s, v) => s.Lunge = v, Step = 0.1f, Max = 2f, Default = 0.9f },
+        new Row { Name = "Kroşe eşiği (saniye)", Get = s => s.HookHold, Set = (s, v) => s.HookHold = Mathf.Max(0.05f, v), Step = 0.01f, Max = 0.4f, Default = 0.15f },
+        new Row { Name = "Kroşenin dolması (saniye)", Get = s => s.ChargeTime, Set = (s, v) => s.ChargeTime = Mathf.Max(0.1f, v), Step = 0.05f, Max = 1.5f, Default = 0.45f },
         new Row { Name = "Vuruş sesi", Get = s => s.Volume, Set = (s, v) => s.Volume = v, Step = 0.05f, Max = 1f, Default = 0.9f },
     };
 

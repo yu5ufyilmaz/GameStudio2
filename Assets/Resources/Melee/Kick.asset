@@ -20,6 +20,9 @@ MonoBehaviour:
   Weight: 1.7
   Impulse: 42
   Knockback: 0.35
+  Stumble: 16
+  Throw: 80
+  CameraReturn: 17
   Direction: {x: 0, y: 0.06, z: 1}
   Freeze: 0.1
   CameraKick: {x: -1.6, y: 0.5, z: -0.8}

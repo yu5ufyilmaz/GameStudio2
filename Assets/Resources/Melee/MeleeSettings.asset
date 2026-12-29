@@ -52,6 +52,8 @@ MonoBehaviour:
   Lunge: 0.9
   Volume: 0.9
   InputBuffer: 0.2
+  HookHold: 0.15
+  ChargeTime: 0.45
   SameHandSlowdown: 1.3
   SameHandOtherMove: 1.12
   ChainSpeedup: 0.07
