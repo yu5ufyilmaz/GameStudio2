@@ -159,6 +159,7 @@ namespace DotGalacticos
         private int _animIDJump;
         private int _animIDFreeFall;
         private int _animIDMotionSpeed;
+        private float _nextFootstepTime;
 
         //Door Interaction
         [Tooltip("Kapıya bu kadar yakından bakınca E ile açılır (metre)")]
@@ -390,7 +391,13 @@ namespace DotGalacticos
             );
         }
 
-        private float _speedSmoothVelocity; // Hız yumuşatma için değişken
+        // Hızlanma ve durma süreleri (saniye)
+        private const float StartSmoothTime = 0.12f;
+        private const float StopSmoothTime = 0.09f;
+
+        private Vector2 _planarVelocity;
+        private Vector2 _planarAcceleration;
+        private Vector2 _animationVelocity;
 
         private void Move()
         {
@@ -401,31 +408,59 @@ namespace DotGalacticos
             // Input miktarını hesapla
             float inputMagnitude = _input.analogMovement ? _input.move.magnitude : 1f;
 
-            // Hız yumuşatma
-            _speed = Mathf.SmoothDamp(
-                _speed,
-                targetSpeed * inputMagnitude,
-                ref _speedSmoothVelocity,
-                SpeedChangeRate * Time.deltaTime
-            );
-
             // Hareket yönü: W ileri, S geri, A ve D yana. Vücut zaten bakış yönüne dönük.
-            Vector3 inputDirection = new Vector3(_input.move.x, 0.0f, _input.move.y).normalized;
-            Vector3 moveDirection = transform.rotation * inputDirection;
+            // Hız ve yön birlikte yumuşar: tuş bırakılınca ya da yön değişince hareket kesilmez.
+            Vector2 targetVelocity = _input.move.normalized * (targetSpeed * inputMagnitude);
+            _planarVelocity = Vector2.SmoothDamp(
+                _planarVelocity,
+                targetVelocity,
+                ref _planarAcceleration,
+                targetSpeed > 0f ? StartSmoothTime : StopSmoothTime
+            );
+            _speed = _planarVelocity.magnitude;
 
+            Vector3 moveVelocity =
+                transform.rotation * new Vector3(_planarVelocity.x, 0f, _planarVelocity.y);
             _controller.Move(
-                moveDirection * (_speed * Time.deltaTime)
-                    + new Vector3(0.0f, _verticalVelocity, 0.0f) * Time.deltaTime
+                (moveVelocity + new Vector3(0.0f, _verticalVelocity, 0.0f)) * Time.deltaTime
             );
 
-            // Animator güncelleme
-            if (_hasAnimator)
+            // Animasyon gerçek hıza uyar; duvara dayanınca bacaklar yerinde koşmaz.
+            if (_hasAnimator && Time.deltaTime > 0f)
             {
-                bool isMoving = inputDirection != Vector3.zero;
-                _animator.SetFloat(_animIDSpeedX, inputDirection.x * _speed);
-                _animator.SetFloat(_animIDSpeedZ, inputDirection.z * _speed);
-                _animator.SetFloat(_animIDMotionSpeed, isMoving ? inputMagnitude : 0f);
+                Vector3 velocity = transform.InverseTransformDirection(_controller.velocity);
+                _animationVelocity = Vector2.Lerp(
+                    _animationVelocity,
+                    new Vector2(velocity.x, velocity.z),
+                    1f - Mathf.Exp(-14f * Time.deltaTime)
+                );
+                _animator.SetFloat(_animIDSpeedX, _animationVelocity.x);
+                _animator.SetFloat(_animIDSpeedZ, _animationVelocity.y);
+                _animator.SetFloat(_animIDMotionSpeed, StepRate(_animationVelocity));
             }
+        }
+
+        // Ayakların yerde kaymaması için adımların oynatma hızı. Yürüme ağacındaki klipler kendi
+        // doğal hızlarına (m/sn) yerleştirildi; ağaç bu hızlar arasında 1 ile oynar.
+        private static float StepRate(Vector2 velocity)
+        {
+            const float runSpeed = 3.5f;
+            const float idleLength = 5.28f;
+            const float walkLength = 1.1f;
+
+            float speed = velocity.magnitude;
+            if (speed > runSpeed)
+                return speed / runSpeed;
+
+            // Yürümeye başlarken uzun bekleme klibi karışımı yavaşlatır, onu dengele.
+            Vector2 direction = speed > 0.01f ? velocity / speed : Vector2.zero;
+            float walkSpeed = new Vector2(
+                direction.x * 0.47f,
+                direction.y * (direction.y > 0f ? 1.45f : 0.87f)
+            ).magnitude;
+            float walking = walkSpeed > 0f ? Mathf.Clamp01(speed / walkSpeed) : 0f;
+            float balance = Mathf.Lerp(idleLength / walkLength, 1f, walking);
+            return Mathf.Lerp(1f, balance, walking * 5f);
         }
 
         private void UpdateAimRigWeight()
@@ -668,10 +703,12 @@ namespace DotGalacticos
         private void OnFootStep(AnimationEvent animationEvent)
         {
             FootstepAudioVolume = PlayerPrefs.GetFloat("SFXVolume") * 0.5f;
-            if (animationEvent.animatorClipInfo.weight > 0.5f)
+            // Yürüme ve koşma karışırken iki klip de aynı adımı bildirir, bir kez çalsın.
+            if (animationEvent.animatorClipInfo.weight > 0.3f && Time.time > _nextFootstepTime)
             {
                 if (FootstepAudioClips.Length > 0)
                 {
+                    _nextFootstepTime = Time.time + 0.15f;
                     var index = Random.Range(0, FootstepAudioClips.Length);
                     AudioSource.PlayClipAtPoint(
                         FootstepAudioClips[index],

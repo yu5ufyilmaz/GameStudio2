@@ -45,6 +45,22 @@ namespace DotGalacticos
             public float Kick;
         }
 
+        // Görünen bir bacak. Ayak yere bastığı anda orada kalır, kalkınca animasyona geri döner.
+        private class Leg
+        {
+            public Transform Thigh;
+            public Transform Calf;
+            public Transform Foot;
+            public Transform Toe;
+            public bool IsPlanted;
+            public Vector3 PlantPoint;
+            public float PlantYaw;
+
+            // Animasyondaki ayağa göre kayma ve dönme
+            public Vector3 Offset;
+            public float Yaw;
+        }
+
         [SerializeField]
         private Transform CameraRoot;
 
@@ -142,8 +158,8 @@ namespace DotGalacticos
         // bakınca yakanın içi değil, göğsün önü, bacaklar ve ayaklar görünür. Tam aşağı bakışta
         // yaka görüşe gireceği için gövde biraz daha geri çekilir.
         private const float CameraForward = 0.1f;
-        private const float BodyBehindCamera = 0.12f;
-        private const float BodyBehindLookingDown = 0.3f;
+        private const float BodyBehindCamera = 0.2f;
+        private const float BodyBehindLookingDown = 0.34f;
 
         // Paltonun etekleri bacakları kapatmasın diye geriye ve yana açılır (derece).
         private const string CoatName = "palto";
@@ -157,7 +173,7 @@ namespace DotGalacticos
             HipPosition = new Vector3(0f, -0.25f, 0.3f),
             Length = 0.5f,
         };
-        private static readonly Vector3 UnarmedWrist = new Vector3(0.2f, -0.215f, 0.34f);
+        private static readonly Vector3 UnarmedWrist = new Vector3(0.235f, -0.215f, 0.36f);
         private static readonly Vector3 UnarmedFingers = new Vector3(-0.25f, 0.15f, 1f);
         private static readonly Vector3 UnarmedPalm = new Vector3(-0.6f, -0.8f, 0f);
 
@@ -229,6 +245,9 @@ namespace DotGalacticos
         private Transform rightToe;
         private readonly List<KeyValuePair<Transform, Transform>> followedBones =
             new List<KeyValuePair<Transform, Transform>>();
+        private float bodyDrop;
+        private float toeRestHeight;
+        private Leg[] legs;
         private readonly Transform[] coatThighs = new Transform[2];
         private readonly Quaternion[] coatRotations = new Quaternion[2];
 
@@ -334,14 +353,31 @@ namespace DotGalacticos
             armRootPosition = armRoot.localPosition;
             armRootRotation = armRoot.localRotation;
 
-            // Kafa kameranın içinde kalmasın.
-            bones[Prefix + "Head"].localScale = Vector3.one * 0.0001f;
+            // Bu kopyada sadece kollar görünür. Gövde, boyun ve bacaklar kameranın arkasındaki tek
+            // noktaya toplanır, yoksa aşağı bakınca görünen gövdenin üstüne binerler.
+            Transform hidden = new GameObject("Hidden").transform;
+            hidden.SetParent(viewModel, false);
+            hidden.localPosition = new Vector3(0f, -0.35f, -0.45f);
+            hidden.localScale = Vector3.one * 0.0001f;
+
+            var armBones = new Dictionary<string, Transform>();
+            foreach (string bone in bones.Keys)
+                armBones[bone] = hidden;
+            foreach (string side in new[] { "L_", "R_" })
+                KeepBones(bones[Prefix + side + "Upperarm"], armBones);
 
             foreach (SkinnedMeshRenderer source in Renderers)
             {
-                CopyRenderer(source, viewModel, bones);
+                CopyRenderer(source, viewModel, armBones);
                 source.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
             }
+        }
+
+        private static void KeepBones(Transform bone, Dictionary<string, Transform> visible)
+        {
+            visible[bone.name] = bone;
+            foreach (Transform child in bone)
+                KeepBones(child, visible);
         }
 
         private static Transform CopyBone(
@@ -403,6 +439,17 @@ namespace DotGalacticos
             leftToe = sources[Prefix + "L_ToeBase"];
             rightToe = sources[Prefix + "R_ToeBase"];
             bodyHip = copies[Prefix + "Hip"];
+            toeRestHeight = copies[Prefix + "L_ToeBase"].position.y;
+            legs = Array.ConvertAll(
+                new[] { "L_", "R_" },
+                side => new Leg
+                {
+                    Thigh = copies[Prefix + side + "Thigh"],
+                    Calf = copies[Prefix + side + "Calf"],
+                    Foot = copies[Prefix + side + "Foot"],
+                    Toe = copies[Prefix + side + "ToeBase"],
+                }
+            );
 
             // Belden yukarısı nişan animasyonuyla öne eğilmesin, yoksa bacakların önünü kapatır.
             bodyWaist = copies[Prefix + "Waist"];
@@ -475,7 +522,7 @@ namespace DotGalacticos
                 Mathf.InverseLerp(45f, 68f, pitch)
             );
             Skeleton.position += transform.TransformVector(
-                new Vector3(-hipAverage.x, 0f, CameraForward - behind - hipAverage.z)
+                new Vector3(-hipAverage.x, bodyDrop, CameraForward - behind - hipAverage.z)
             );
 
             body.SetPositionAndRotation(transform.position, transform.rotation);
@@ -487,6 +534,114 @@ namespace DotGalacticos
             bodyWaist.rotation = body.rotation * waistRotation;
             for (int i = 0; i < 2; i++)
                 coatThighs[i].rotation = body.rotation * coatRotations[i];
+
+            foreach (Leg leg in legs)
+                PlantFoot(leg, Time.deltaTime);
+        }
+
+        private void PlantFoot(Leg leg, float deltaTime)
+        {
+            const float maxSlide = 0.16f;
+            const float maxTurn = 40f;
+
+            Vector3 toe = leg.Toe.position;
+            float height = toe.y - transform.position.y - toeRestHeight;
+            bool isTouching = player.Grounded && height < (leg.IsPlanted ? 0.045f : 0.025f);
+            float yaw = body.eulerAngles.y;
+
+            if (leg.IsPlanted)
+            {
+                Vector3 slide = leg.PlantPoint - toe;
+                slide.y = 0f;
+                float turn = Mathf.DeltaAngle(yaw, leg.PlantYaw);
+                leg.IsPlanted =
+                    isTouching && slide.magnitude < maxSlide && Mathf.Abs(turn) < maxTurn;
+            }
+            else if (
+                isTouching
+                && new Vector2(leg.Offset.x, leg.Offset.z).magnitude < 0.03f
+                && Mathf.Abs(leg.Yaw) < 6f
+            )
+            {
+                leg.IsPlanted = true;
+                leg.PlantPoint = toe + leg.Offset;
+                leg.PlantPoint.y = GroundHeight(leg.PlantPoint) + toeRestHeight;
+                leg.PlantYaw = yaw + leg.Yaw;
+            }
+
+            float lift = 0f;
+            if (leg.IsPlanted)
+            {
+                Vector3 target = leg.PlantPoint - toe;
+                target.y = Mathf.Lerp(leg.Offset.y, target.y, 1f - Mathf.Exp(-18f * deltaTime));
+                leg.Offset = target;
+                leg.Yaw = Mathf.DeltaAngle(yaw, leg.PlantYaw);
+            }
+            else
+            {
+                float fade = Mathf.Exp(-11f * deltaTime);
+                leg.Offset *= fade;
+                leg.Yaw *= fade;
+
+                // Dururken dönünce ayak yerde sürünmez, küçük bir adım atar.
+                if (isTouching)
+                    lift =
+                        0.35f * new Vector2(leg.Offset.x, leg.Offset.z).magnitude
+                        + 0.0012f * Mathf.Abs(leg.Yaw);
+            }
+
+            Quaternion rotation = Quaternion.AngleAxis(leg.Yaw, Vector3.up);
+            Vector3 ankle =
+                toe + leg.Offset + Vector3.up * lift + rotation * (leg.Foot.position - toe);
+            Quaternion footRotation = rotation * leg.Foot.rotation;
+            BendLeg(leg, ankle);
+            leg.Foot.rotation = footRotation;
+        }
+
+        private float GroundHeight(Vector3 point)
+        {
+            const float range = 0.3f;
+            float ground = transform.position.y;
+            bool isFound = Physics.Raycast(
+                new Vector3(point.x, ground + range, point.z),
+                Vector3.down,
+                out RaycastHit hit,
+                range * 2f,
+                player.GroundLayers,
+                QueryTriggerInteraction.Ignore
+            );
+            return isFound ? ground + range - hit.distance : ground;
+        }
+
+        private void BendLeg(Leg leg, Vector3 ankle)
+        {
+            Vector3 hip = leg.Thigh.position;
+            Vector3 knee = leg.Calf.position;
+            float upper = Vector3.Distance(hip, knee);
+            float lower = Vector3.Distance(knee, leg.Foot.position);
+
+            Vector3 direction = (ankle - hip).normalized;
+            float distance = Mathf.Min(Vector3.Distance(hip, ankle), (upper + lower) * 0.999f);
+
+            // Diz animasyondaki yönde bükülür; bacak dümdüzse öne.
+            Vector3 bend = Vector3
+                .ProjectOnPlane(knee - hip + body.forward * 0.02f, direction)
+                .normalized;
+            float cos = Mathf.Clamp(
+                (upper * upper + distance * distance - lower * lower) / (2f * upper * distance),
+                -1f,
+                1f
+            );
+            Vector3 newKnee =
+                hip + direction * (upper * cos) + bend * (upper * Mathf.Sqrt(1f - cos * cos));
+
+            leg.Thigh.rotation =
+                Quaternion.FromToRotation(knee - hip, newKnee - hip) * leg.Thigh.rotation;
+            leg.Calf.rotation =
+                Quaternion.FromToRotation(
+                    leg.Foot.position - leg.Calf.position,
+                    hip + direction * distance - leg.Calf.position
+                ) * leg.Calf.rotation;
         }
 
         // Adımların yüksekliğini ve kolların salınımını animasyondaki ayaklardan okur.
@@ -506,6 +661,16 @@ namespace DotGalacticos
             stepHeightAverage = Approach(stepHeightAverage, stepHeight, 2f, deltaTime);
 
             float speed = Mathf.Clamp01(HorizontalSpeed / player.MoveSpeed);
+
+            // Animasyon kalçayı sabit yükseklikte tutuyor; gövde, basan ayak yere değecek kadar iner.
+            bodyDrop = Approach(
+                bodyDrop,
+                player.Grounded
+                    ? Mathf.Clamp(toeRestHeight - Mathf.Min(left.y, right.y), -0.12f, 0.08f)
+                    : 0f,
+                20f,
+                deltaTime
+            );
 
             // Kalça, basan ayağın üzerinde yükselir ve o ayağa doğru kayar.
             var target = new Vector2(
@@ -986,8 +1151,8 @@ namespace DotGalacticos
             Vector3 offset = new Vector3(handBob.x * 1.2f, handBob.y * 0.8f, 0f) * steady;
 
             // Aşağı bakınca silah gövdenin içine girmesin, öne uzansın.
-            float lookDown = Mathf.InverseLerp(-0.6f, -1f, CameraRoot.forward.y);
-            offset += Vector3.up * (0.06f * lookDown * (1f - aim));
+            float lookDown = Mathf.InverseLerp(-0.4f, -0.95f, CameraRoot.forward.y);
+            offset += Vector3.up * (0.14f * lookDown * (1f - aim));
             offset += new Vector3(-sway.x, sway.y, 0f) * (0.006f * steady);
             offset += Vector3.back * (pose.Kick * kick);
 
