@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b26c0f8984afedba37e8d81073a9c5d, type: 3}
+  m_Name: Kick
+  m_EditorClassIdentifier: 
+  ContactTime: 0.3
+  RecoveryTime: 0.5
+  ChainAt: 0.6
+  Damage: 10
+  Balance: 35
+  Weight: 1.7
+  Impulse: 42
+  Knockback: 0.35
+  Direction: {x: 0, y: 0.06, z: 1}
+  Freeze: 0.1
+  CameraKick: {x: -1.6, y: 0.5, z: -0.8}
+  WindupShare: 0.45
+  Windup:
+    Wrist: {x: 0.165, y: -0.185, z: 0.29}
+    Fingers: {x: -0.24, y: 0.74, z: 0.62}
+    Palm: {x: -0.62, y: -0.5, z: 0.36}
+    Elbow: {x: 0.5, y: -1, z: -0.1}
+  Contact:
+    Wrist: {x: 0.165, y: -0.185, z: 0.29}
+    Fingers: {x: -0.24, y: 0.74, z: 0.62}
+    Palm: {x: -0.62, y: -0.5, z: 0.36}
+    Elbow: {x: 0.5, y: -1, z: -0.1}
+  Arc: {x: 0, y: 0, z: 0}
+  BodyYaw: -6
+  BodyPush: {x: 0, y: -0.02, z: -0.03}
+  Reach: 0.82
+  CameraStart: {x: 0.8, y: 0.2, z: 0.4}
+  HitFrom: 0.5
+  IsKick: 1
+  KneeUp:
+    Ankle: {x: 0.1, y: -0.68, z: 0.33}
+    Toes: {x: 0.05, y: 0.35, z: 1}
+    Sole: {x: 0, y: -1, z: 0.35}
+    Knee: {x: 0.05, y: 0.6, z: 1}
+    Hips: {x: 0, y: 0.02, z: 0.12}
+    Lean: 10
+    LookDown: 6
+  KickOut:
+    Ankle: {x: 0.06, y: -0.46, z: 0.75}
+    Toes: {x: 0.08, y: 1, z: 0.12}
+    Sole: {x: 0, y: -0.12, z: 1}
+    Knee: {x: 0.15, y: 1, z: 0.2}
+    Hips: {x: 0, y: 0.05, z: 0.36}
+    Lean: 28
+    LookDown: 11

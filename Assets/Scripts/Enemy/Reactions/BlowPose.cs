@@ -54,6 +54,8 @@ public class BlowPose : MonoBehaviour
 
         // Üst taraf darbenin yönüne devrilir; yandan gelen kısım başı döndürür
         Vector3 tilt = Vector3.Cross(Vector3.up, way);
+        // Alttan gelen vuruş çeneyi kaldırır, baş arkaya devrilir
+        tilt += Vector3.left * (Mathf.Max(0f, way.y) * 1.25f);
         float twist = Mathf.Clamp(Vector3.Cross(arm, way).y / 0.09f, -1f, 1f) - way.x * way.z * 0.8f;
 
         if (height > 0.75f)

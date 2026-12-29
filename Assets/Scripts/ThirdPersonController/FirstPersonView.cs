@@ -60,6 +60,12 @@ namespace DotGalacticos
             public Transform Calf;
             public Transform Foot;
             public Transform Toe;
+
+            // Asıl iskeletteki aynı kemikler; tekmenin gölgesi de düşsün
+            public Transform[] Sources;
+
+            // Ayağın, ucu ileri tabanı aşağı bakarkenki dönüşüne göre kendi dönüşü
+            public Quaternion FootRest;
             public bool IsPlanted;
             public Vector3 PlantPoint;
             public float PlantYaw;
@@ -290,6 +296,8 @@ namespace DotGalacticos
         private Leg[] legs;
         private readonly Transform[] coatThighs = new Transform[2];
         private readonly Quaternion[] coatRotations = new Quaternion[2];
+        private Vector3 hipBeforeKick;
+        private readonly Quaternion[] legsBeforeKick = new Quaternion[6];
 
         // Adımlar: asıl iskeletin ayaklarından okunur, kamera ve eller bunlarla sallanır.
         private Vector3 hipAverage;
@@ -321,8 +329,11 @@ namespace DotGalacticos
         // Gard ve vuruşların kol hareketi; zamanını PlayerMelee ilerletir
         public MeleeArms Melee { get; } = new MeleeArms();
 
-        // Boş eller bu karedeki yerine kondu; PlayerMelee yumruğun değip değmediğine burada bakar
-        public event Action HandsPlaced;
+        // Tekmenin bacak hareketi; elde silah varken de çalışır
+        public MeleeLeg Kick { get; } = new MeleeLeg();
+
+        // Eller ve bacaklar bu karedeki yerine kondu; PlayerMelee vuruşun değip değmediğine burada bakar
+        public event Action LimbsPlaced;
 
         private Quaternion[] looseHand;
         private Quaternion[] fistHand;
@@ -347,6 +358,28 @@ namespace DotGalacticos
         {
             return bones[Prefix + (right ? "R" : "L") + "_Mid1"].position + FistDirection(right) * 0.02f;
         }
+
+        // Tekme uzayı: başlangıcı göz, yönü gövdenin baktığı yer
+        private Vector3 KickOrigin => transform.TransformPoint(new Vector3(0f, eyeHeight, CameraForward));
+
+        public Vector3 ToKickSpace(Vector3 point) => Quaternion.Inverse(transform.rotation) * (point - KickOrigin);
+
+        public Vector3 AnklePoint => legs[1].Foot.position;
+
+        public Vector3 SoleDirection =>
+            legs[1].Foot.rotation * Quaternion.Inverse(legs[1].FootRest) * Vector3.down;
+
+        // Verilen duruşta bilekten taban noktasına (tekme uzayı, metre)
+        public Vector3 SoleFromAnkle(KickPose kickPose)
+        {
+            Quaternion now = legs[1].Foot.rotation * Quaternion.Inverse(legs[1].FootRest);
+            Quaternion then = Quaternion.LookRotation(kickPose.Toes, -kickPose.Sole);
+            return then * (Quaternion.Inverse(now) * (SolePoint - AnklePoint));
+        }
+
+        // Tabanın ön yarısı
+        public Vector3 SolePoint =>
+            Vector3.Lerp(legs[1].Foot.position, legs[1].Toe.position, 0.6f) + SoleDirection * 0.045f;
 
         // Yumruk bir yüzeyde durdurulunca elleri aynı karede yeni yerine koyar
         public void PlaceHandsAgain()
@@ -532,8 +565,21 @@ namespace DotGalacticos
                     Calf = copies[Prefix + side + "Calf"],
                     Foot = copies[Prefix + side + "Foot"],
                     Toe = copies[Prefix + side + "ToeBase"],
+                    Sources = new[]
+                    {
+                        sources[Prefix + side + "Thigh"],
+                        sources[Prefix + side + "Calf"],
+                        sources[Prefix + side + "Foot"],
+                    },
                 }
             );
+            foreach (Leg leg in legs)
+            {
+                Vector3 toes = leg.Toe.position - leg.Foot.position;
+                toes.y = 0f;
+                leg.FootRest =
+                    Quaternion.Inverse(Quaternion.LookRotation(toes, Vector3.up)) * leg.Foot.rotation;
+            }
 
             // Belden yukarısı nişan animasyonuyla öne eğilmesin, yoksa bacakların önünü kapatır.
             bodyWaist = copies[Prefix + "Waist"];
@@ -621,6 +667,65 @@ namespace DotGalacticos
 
             foreach (Leg leg in legs)
                 PlantFoot(leg, Time.deltaTime);
+
+            if (Kick.Weight > 0f)
+            {
+                hipBeforeKick = bodyHip.localPosition;
+                for (int i = 0; i < 2; i++)
+                {
+                    legsBeforeKick[i * 3] = legs[i].Thigh.localRotation;
+                    legsBeforeKick[i * 3 + 1] = legs[i].Calf.localRotation;
+                    legsBeforeKick[i * 3 + 2] = legs[i].Foot.localRotation;
+                }
+                PlaceKick();
+            }
+        }
+
+        // Sağ bacağı tekmeye, gövdeyi geriye koyar; sol ayak bastığı yerde kalır. Aynı karede yeniden çağrılabilir.
+        public void PlaceKick()
+        {
+            float weight = Kick.Weight;
+            KickPose kickPose = Kick.Pose;
+            Quaternion facing = body.rotation;
+
+            bodyHip.localPosition = hipBeforeKick;
+            for (int i = 0; i < 2; i++)
+            {
+                legs[i].Thigh.localRotation = legsBeforeKick[i * 3];
+                legs[i].Calf.localRotation = legsBeforeKick[i * 3 + 1];
+                legs[i].Foot.localRotation = legsBeforeKick[i * 3 + 2];
+            }
+
+            Leg support = legs[0];
+            Leg leg = legs[1];
+            Vector3 supportAnkle = support.Foot.position;
+            Quaternion supportRotation = support.Foot.rotation;
+            Vector3 ankle = Vector3.Lerp(leg.Foot.position, KickOrigin + facing * kickPose.Ankle, weight);
+            Quaternion foot = Quaternion.Slerp(
+                leg.Foot.rotation,
+                facing * Quaternion.LookRotation(kickPose.Toes, -kickPose.Sole) * leg.FootRest,
+                weight
+            );
+
+            bodyHip.position += facing * kickPose.Hips * weight;
+            bodyWaist.rotation =
+                facing * Quaternion.AngleAxis(-kickPose.Lean * weight, Vector3.right) * waistRotation;
+            BendLeg(support, supportAnkle, body.forward);
+            support.Foot.rotation = supportRotation;
+            BendLeg(leg, ankle, facing * kickPose.Knee);
+            leg.Foot.rotation = foot;
+
+            // Kalkan ayak yere yeniden basınca eski yerini aramasın
+            leg.IsPlanted = false;
+            leg.Offset = Vector3.zero;
+            leg.Yaw = 0f;
+
+            foreach (Leg shown in legs)
+            {
+                shown.Sources[0].rotation = shown.Thigh.rotation;
+                shown.Sources[1].rotation = shown.Calf.rotation;
+                shown.Sources[2].rotation = shown.Foot.rotation;
+            }
         }
 
         private void PlantFoot(Leg leg, float deltaTime)
@@ -678,7 +783,8 @@ namespace DotGalacticos
             Vector3 ankle =
                 toe + leg.Offset + Vector3.up * lift + rotation * (leg.Foot.position - toe);
             Quaternion footRotation = rotation * leg.Foot.rotation;
-            BendLeg(leg, ankle);
+            // Diz animasyondaki yönde bükülür; bacak dümdüzse öne.
+            BendLeg(leg, ankle, leg.Calf.position - leg.Thigh.position + body.forward * 0.02f);
             leg.Foot.rotation = footRotation;
         }
 
@@ -697,7 +803,7 @@ namespace DotGalacticos
             return isFound ? ground + range - hit.distance : ground;
         }
 
-        private void BendLeg(Leg leg, Vector3 ankle)
+        private void BendLeg(Leg leg, Vector3 ankle, Vector3 kneeDirection)
         {
             Vector3 hip = leg.Thigh.position;
             Vector3 knee = leg.Calf.position;
@@ -707,10 +813,7 @@ namespace DotGalacticos
             Vector3 direction = (ankle - hip).normalized;
             float distance = Mathf.Min(Vector3.Distance(hip, ankle), (upper + lower) * 0.999f);
 
-            // Diz animasyondaki yönde bükülür; bacak dümdüzse öne.
-            Vector3 bend = Vector3
-                .ProjectOnPlane(knee - hip + body.forward * 0.02f, direction)
-                .normalized;
+            Vector3 bend = Vector3.ProjectOnPlane(kneeDirection, direction).normalized;
             float cos = Mathf.Clamp(
                 (upper * upper + distance * distance - lower * lower) / (2f * upper * distance),
                 -1f,
@@ -794,7 +897,7 @@ namespace DotGalacticos
             viewRotation =
                 CameraRoot.rotation
                 * Quaternion.Euler(0f, 0f, (strafeRoll - bob.x * 25f) * amount)
-                * Quaternion.Euler(Melee.CameraAngles);
+                * Quaternion.Euler(Melee.CameraAngles + Vector3.right * (Kick.Pose.LookDown * Kick.Weight));
         }
 
         #endregion
@@ -1242,9 +1345,8 @@ namespace DotGalacticos
                 else
                     PlaceEmptyHands();
                 PlaceViewModel();
-                if (gun == null)
-                    HandsPlaced?.Invoke();
             }
+            LimbsPlaced?.Invoke();
         }
 
         private void UpdateMotion(float deltaTime)

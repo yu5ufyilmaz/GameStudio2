@@ -12,6 +12,9 @@ namespace DotGalacticos.Melee
         // Vuruşun sona doğru hızlanması; büyüdükçe yumruk geç ve sert çıkar
         private const float Acceleration = 1.7f;
 
+        // Tekmede iki el de gardda kalır, dengelenmek için biraz açılır ve iner
+        private static readonly Vector3 KickCover = new Vector3(0.085f, -0.055f, -0.04f);
+
         private struct Hand
         {
             public HandPose Pose; // dövüş duruşu
@@ -61,7 +64,7 @@ namespace DotGalacticos.Melee
         public void Begin(MeleeMove newMove, bool right)
         {
             move = newMove;
-            striker = right ? 1 : 0;
+            striker = move.IsKick ? -1 : right ? 1 : 0;
             IsStriking = true;
             AimOffset = Vector3.zero;
             for (int i = 0; i < 2; i++)
@@ -74,6 +77,20 @@ namespace DotGalacticos.Melee
         // t: 0 tuşa basıldı, 1 temas
         public void Drive(float t)
         {
+            if (striker < 0)
+            {
+                float s = Mathf.SmoothStep(0f, 1f, t);
+                for (int i = 0; i < 2; i++)
+                {
+                    HandPose open = Guard(i);
+                    open.Wrist += KickCover;
+                    hands[i].Pose = HandPose.Lerp(hands[i].From, open, s);
+                }
+                yaw = Mathf.Lerp(yawFrom, move.BodyYaw, s);
+                push = Vector3.Lerp(pushFrom, move.BodyPush, s);
+                return;
+            }
+
             float windup = Mathf.Max(0.01f, move.WindupShare);
             float fullYaw = -Side(striker) * move.BodyYaw;
             HandPose pose;
@@ -122,7 +139,8 @@ namespace DotGalacticos.Melee
             float s = 1f - Mathf.Pow(1f - Mathf.Clamp01(t), 2.4f);
             for (int i = 0; i < 2; i++)
                 hands[i].Pose = HandPose.Lerp(hands[i].From, Guard(i), s);
-            hands[striker].Pose.Wrist += new Vector3(0.015f, -0.035f, 0f) * Mathf.Sin(Mathf.PI * s);
+            if (striker >= 0)
+                hands[striker].Pose.Wrist += new Vector3(0.015f, -0.035f, 0f) * Mathf.Sin(Mathf.PI * s);
             yaw = Mathf.Lerp(yawFrom, 0f, s);
             push = Vector3.Lerp(pushFrom, Vector3.zero, s);
         }

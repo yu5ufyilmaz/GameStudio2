@@ -2,6 +2,14 @@ using UnityEngine;
 
 namespace DotGalacticos.Melee
 {
+    public enum StrikeKind
+    {
+        Straight,
+        Hook,
+        Uppercut,
+        Kick,
+    }
+
     // Yakın dövüşün ortak ayarları. Resources/Melee/MeleeSettings.asset dosyasından okunur; test sahnesindeki
     // ayar paneli de oyun sırasında bu dosyayı değiştirir.
     [CreateAssetMenu(fileName = "MeleeSettings", menuName = "Dövüş/Ayarlar")]
@@ -10,6 +18,9 @@ namespace DotGalacticos.Melee
         [Header("Hamleler")]
         public MeleeMove LeftStraight;
         public MeleeMove RightStraight;
+        public MeleeMove Hook;
+        public MeleeMove Uppercut;
+        public MeleeMove Kick;
 
         [Header("Gard (kamera uzayı, sağ ele göre)")]
         public HandPose LeftGuard;
@@ -54,6 +65,15 @@ namespace DotGalacticos.Melee
         [Tooltip("Aynı elle üst üste vuruşun yavaşlaması")]
         public float SameHandSlowdown = 1.3f;
 
+        [Tooltip("Aynı elle ama başka bir vuruşa geçerken yavaşlama (sol direkt, sol kroşe)")]
+        public float SameHandOtherMove = 1.12f;
+
+        [Tooltip("Seride kol değiştikçe her vuruşun hızlanması; en çok üç vuruş birikir")]
+        public float ChainSpeedup = 0.07f;
+
+        [Tooltip("Vuruş bittikten sonra serinin açık kaldığı süre (saniye)")]
+        public float ChainTime = 0.3f;
+
         [Tooltip("Boşa giden vuruşun toparlanma katı")]
         public float MissRecovery = 1.35f;
 
@@ -77,6 +97,21 @@ namespace DotGalacticos.Melee
         public AudioClip[] Whoosh;
 
         private static MeleeSettings current;
+
+        public MeleeMove Get(StrikeKind kind, bool right)
+        {
+            switch (kind)
+            {
+                case StrikeKind.Hook:
+                    return Hook;
+                case StrikeKind.Uppercut:
+                    return Uppercut;
+                case StrikeKind.Kick:
+                    return Kick;
+                default:
+                    return right ? RightStraight : LeftStraight;
+            }
+        }
 
         public static MeleeSettings Current
         {
