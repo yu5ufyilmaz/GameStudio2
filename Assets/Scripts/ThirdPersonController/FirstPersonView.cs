@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Cinemachine;
 using DotGalacticos.Guns;
 using DotGalacticos.Guns.Demo;
+using DotGalacticos.Melee;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -315,6 +316,47 @@ namespace DotGalacticos
         // Göz arpacığın arkasına geçti; ortadaki nişangaha artık gerek yok.
         public bool IsLookingThroughSights => frontSight != null && aimBlend > 0.5f;
 
+        #region Yakın dövüş
+
+        // Gard ve vuruşların kol hareketi; zamanını PlayerMelee ilerletir
+        public MeleeArms Melee { get; } = new MeleeArms();
+
+        // Boş eller bu karedeki yerine kondu; PlayerMelee yumruğun değip değmediğine burada bakar
+        public event Action HandsPlaced;
+
+        private Quaternion[] looseHand;
+        private Quaternion[] fistHand;
+        private Transform[] fingerJoints;
+
+        public Vector3 EyePosition => CameraRoot.position;
+        public Vector3 EyeAngles => CameraRoot.eulerAngles;
+
+        // Dünyadaki bir noktanın, ellerin yazıldığı kamera uzayındaki yeri
+        public Vector3 ToCamera(Vector3 point) => viewModel.InverseTransformPoint(point);
+
+        public Vector3 WristPoint(bool right) => bones[Prefix + (right ? "R" : "L") + "_Hand"].position;
+
+        // Yumruğun önü: parmak köklerinin biraz ilerisi
+        public Vector3 FistDirection(bool right)
+        {
+            string side = Prefix + (right ? "R" : "L");
+            return (bones[side + "_Mid1"].position - bones[side + "_Hand"].position).normalized;
+        }
+
+        public Vector3 FistPoint(bool right)
+        {
+            return bones[Prefix + (right ? "R" : "L") + "_Mid1"].position + FistDirection(right) * 0.02f;
+        }
+
+        // Yumruk bir yüzeyde durdurulunca elleri aynı karede yeni yerine koyar
+        public void PlaceHandsAgain()
+        {
+            PlaceEmptyHands();
+            PlaceViewModel();
+        }
+
+        #endregion
+
         // Merminin gideceği yön: nişan alırken arpacığın gösterdiği yer, almazken ekranın ortası.
         public Ray GetAimRay(Transform view)
         {
@@ -363,6 +405,9 @@ namespace DotGalacticos
             gunSelector.GunHolstered += OnGunHolstered;
             gunSelector.SetGunParent(bones["GunSpawnPoint"]);
             health.OnDeath += OnDeath;
+
+            if (!TryGetComponent(out PlayerMelee _))
+                gameObject.AddComponent<PlayerMelee>();
         }
 
         private void OnDestroy()
@@ -748,7 +793,8 @@ namespace DotGalacticos
             );
             viewRotation =
                 CameraRoot.rotation
-                * Quaternion.Euler(0f, 0f, (strafeRoll - bob.x * 25f) * amount);
+                * Quaternion.Euler(0f, 0f, (strafeRoll - bob.x * 25f) * amount)
+                * Quaternion.Euler(Melee.CameraAngles);
         }
 
         #endregion
@@ -780,12 +826,25 @@ namespace DotGalacticos
             equipTime = 0f;
             kick = 0f;
             pose = UnarmedPose;
+            Melee.Clear();
+
+            // Gevşek parmaklar ile yumruk bir kez hesaplanır, sonra aralarında geçilir
+            ResetHands();
+            fingerJoints = FindFingers();
+            Vector3[] fist = MeleeSettings.Current != null ? MeleeSettings.Current.Fist : null;
+            if (HasFingers(fist))
+            {
+                SetFingers("R", fist);
+                SetFingers("L", Array.ConvertAll(fist, a => new Vector3(a.x, -a.y, -a.z)));
+            }
+            fistHand = LocalRotations(fingerJoints);
 
             ResetHands();
             CurlFingers("R", 48f, 55f, 34f, 45f, 0f, 0f);
             CurlFingers("L", 48f, 55f, 34f, 45f, 0f, 0f);
             WrapThumb("R", 15f, 35f, 20f);
             WrapThumb("L", 15f, 35f, 20f);
+            looseHand = LocalRotations(fingerJoints);
             PlaceShoulders();
         }
 
@@ -827,22 +886,39 @@ namespace DotGalacticos
         // Kolların bağlı olduğu gövdeyi, gözü kameraya gelecek şekilde yerleştirir.
         private Quaternion PlaceShoulders()
         {
-            Quaternion bodyRotation = Quaternion.Euler(0f, pose.BodyYaw, 0f);
+            return PlaceShoulders(pose.BodyYaw, pose.BodyOffset);
+        }
+
+        private Quaternion PlaceShoulders(float yaw, Vector3 offset)
+        {
+            Quaternion bodyRotation = Quaternion.Euler(0f, yaw, 0f);
             armRoot.localRotation = bodyRotation * armRootRotation;
-            armRoot.localPosition = pose.BodyOffset + bodyRotation * (armRootPosition - EyePoint);
+            armRoot.localPosition = offset + bodyRotation * (armRootPosition - EyePoint);
             return bodyRotation;
         }
 
-        // Silahsızken iki kol da her karede adımlara göre salınır.
+        // Silahsızken iki kol da her karede adımlara göre salınır; dövüşte gard ve vuruş duruşuna geçer.
         private void PlaceEmptyHands()
         {
             viewModel.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-            PlaceEmptyHand("R", rightArm, Vector3.right, armSwing);
-            PlaceEmptyHand("L", leftArm, Vector3.left, -armSwing);
+            Quaternion bodyRotation = PlaceShoulders(
+                pose.BodyYaw + Melee.BodyYaw,
+                pose.BodyOffset + Melee.BodyPush
+            );
+            PlaceEmptyHand("R", rightArm, Vector3.right, armSwing, bodyRotation);
+            PlaceEmptyHand("L", leftArm, Vector3.left, -armSwing, bodyRotation);
+            for (int i = 0; i < fingerJoints.Length; i++)
+                fingerJoints[i].localRotation = Quaternion.Slerp(looseHand[i], fistHand[i], Melee.Fist);
         }
 
         // swing: 1 kol önde, -1 arkada (karşı ayakla birlikte)
-        private void PlaceEmptyHand(string side, Transform[] arm, Vector3 outward, float swing)
+        private void PlaceEmptyHand(
+            string side,
+            Transform[] arm,
+            Vector3 outward,
+            float swing,
+            Quaternion bodyRotation
+        )
         {
             foreach (Transform bone in arm)
                 bone.localRotation = restRotations[bone];
@@ -854,20 +930,30 @@ namespace DotGalacticos
             wrist += new Vector3(0f, 0.04f, 0.02f) * sprintBlend;
 
             Vector3 fingers = UnarmedFingers + Vector3.up * (0.15f * swing + 0.4f * sprintBlend);
+            HandPose hand = Melee.Show(
+                side == "R",
+                new HandPose
+                {
+                    Wrist = wrist,
+                    Fingers = fingers,
+                    Palm = UnarmedPalm,
+                    Elbow = Vector3.Scale(side == "R" ? RightElbowHint : LeftElbowHint, mirror),
+                }
+            );
             Quaternion handRotation =
                 Quaternion.LookRotation(
-                    Vector3.Scale(fingers, mirror),
-                    Vector3.Scale(UnarmedPalm, mirror)
+                    Vector3.Scale(hand.Fingers, mirror),
+                    Vector3.Scale(hand.Palm, mirror)
                 )
-                * Quaternion.Inverse(Quaternion.LookRotation(outward, Vector3.down))
+                * Quaternion.Inverse(Quaternion.LookRotation(bodyRotation * outward, Vector3.down))
                 * bones[Prefix + side + "_Hand"].rotation;
 
             BendArm(
                 side,
-                Vector3.Scale(wrist, mirror),
+                Vector3.Scale(hand.Wrist, mirror),
                 handRotation,
-                side == "R" ? RightElbowHint : LeftElbowHint,
-                Quaternion.identity
+                Vector3.Scale(hand.Elbow, mirror),
+                bodyRotation
             );
         }
 
@@ -1000,6 +1086,16 @@ namespace DotGalacticos
         }
 
         private static readonly string[] FingerNames = { "Thumb", "Index", "Mid", "Ring", "Pinky" };
+
+        private Transform[] FindFingers()
+        {
+            var joints = new List<Transform>();
+            foreach (string side in new[] { "R", "L" })
+                foreach (string finger in FingerNames)
+                    for (int i = 1; i <= 3; i++)
+                        joints.Add(bones[$"{Prefix}{side}_{finger}{i}"]);
+            return joints.ToArray();
+        }
 
         private static bool HasFingers(Vector3[] angles)
         {
@@ -1146,6 +1242,8 @@ namespace DotGalacticos
                 else
                     PlaceEmptyHands();
                 PlaceViewModel();
+                if (gun == null)
+                    HandsPlaced?.Invoke();
             }
         }
 

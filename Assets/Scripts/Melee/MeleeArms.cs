@@ -1,0 +1,179 @@
+using UnityEngine;
+
+namespace DotGalacticos.Melee
+{
+    // Birinci şahıs kollarının dövüş hareketi: gard, vuruşun yolu, temas ve toparlanma, kamera itmesi.
+    // Sadece hesap yapar; elleri yerine FirstPersonView koyar, zamanı PlayerMelee ilerletir.
+    public class MeleeArms
+    {
+        // Kameranın itilmeden sonra toplanma hızı
+        private const float CameraReturn = 21f;
+
+        // Vuruşun sona doğru hızlanması; büyüdükçe yumruk geç ve sert çıkar
+        private const float Acceleration = 1.7f;
+
+        private struct Hand
+        {
+            public HandPose Pose; // dövüş duruşu
+            public HandPose Shown; // ekranda en son görünen duruş
+            public HandPose From;
+        }
+
+        private readonly Hand[] hands = new Hand[2]; // 0 sol, 1 sağ
+        private MeleeMove move;
+        private int striker;
+        private float yaw;
+        private Vector3 push;
+        private float yawFrom;
+        private Vector3 pushFrom;
+        private Vector3 cameraVelocity;
+
+        // 0 gevşek eller, 1 gard
+        public float Weight { get; private set; }
+
+        // Parmakların yumruk olma oranı
+        public float Fist { get; private set; }
+
+        // Vuran yumruğun hedefe doğru kayması (sağ ele göre, metre)
+        public Vector3 AimOffset { get; set; }
+
+        public float BodyYaw => yaw * Weight;
+        public Vector3 BodyPush => push * Weight;
+        public Vector3 CameraAngles { get; private set; }
+        public bool IsStriking { get; private set; }
+
+        private static HandPose Guard(int hand)
+        {
+            MeleeSettings settings = MeleeSettings.Current;
+            return hand == 1 ? settings.RightGuard : settings.LeftGuard;
+        }
+
+        private static float Side(int hand) => hand == 1 ? 1f : -1f;
+
+        // FirstPersonView her karede gevşek duruşu verir, gösterilecek duruşu alır
+        public HandPose Show(bool right, HandPose relaxed)
+        {
+            int i = right ? 1 : 0;
+            hands[i].Shown = HandPose.Lerp(relaxed, hands[i].Pose, Mathf.SmoothStep(0f, 1f, Weight));
+            return hands[i].Shown;
+        }
+
+        public void Begin(MeleeMove newMove, bool right)
+        {
+            move = newMove;
+            striker = right ? 1 : 0;
+            IsStriking = true;
+            AimOffset = Vector3.zero;
+            for (int i = 0; i < 2; i++)
+                hands[i].From = hands[i].Pose = hands[i].Shown;
+            yawFrom = BodyYaw;
+            pushFrom = BodyPush;
+            Weight = 1f;
+        }
+
+        // t: 0 tuşa basıldı, 1 temas
+        public void Drive(float t)
+        {
+            float windup = Mathf.Max(0.01f, move.WindupShare);
+            float fullYaw = -Side(striker) * move.BodyYaw;
+            HandPose pose;
+            if (t < windup)
+            {
+                float s = Mathf.SmoothStep(0f, 1f, t / windup);
+                pose = HandPose.Lerp(hands[striker].From, move.Windup, s);
+                yaw = Mathf.Lerp(yawFrom, -0.2f * fullYaw, s);
+                push = Vector3.Lerp(pushFrom, move.BodyPush * -0.15f, s);
+            }
+            else
+            {
+                float s = Mathf.Pow((t - windup) / (1f - windup), Acceleration);
+                HandPose contact = move.Contact;
+                contact.Wrist += AimOffset;
+                pose = HandPose.Lerp(move.Windup, contact, s);
+                pose.Wrist += move.Arc * Mathf.Sin(Mathf.PI * s);
+                yaw = Mathf.Lerp(-0.2f * fullYaw, fullYaw, s);
+                push = Vector3.Lerp(move.BodyPush * -0.15f, move.BodyPush, s);
+            }
+            hands[striker].Pose = pose;
+
+            int other = 1 - striker;
+            HandPose cover = Guard(other);
+            cover.Wrist += MeleeSettings.Current.CoverOffset;
+            hands[other].Pose = HandPose.Lerp(hands[other].From, cover, Mathf.SmoothStep(0f, 1f, t));
+        }
+
+        // Yumruk yüzeyde durur. wrist: sağ ele göre kamera uzayı
+        public void Hold(Vector3 wrist)
+        {
+            hands[striker].Pose.Wrist = wrist;
+        }
+
+        public void BeginRecovery()
+        {
+            for (int i = 0; i < 2; i++)
+                hands[i].From = hands[i].Pose;
+            yawFrom = yaw;
+            pushFrom = push;
+        }
+
+        // t: 0 temas, 1 gard. Önce hızla geri çekilir, sonra yerine oturur.
+        public void Recover(float t)
+        {
+            float s = 1f - Mathf.Pow(1f - Mathf.Clamp01(t), 2.4f);
+            for (int i = 0; i < 2; i++)
+                hands[i].Pose = HandPose.Lerp(hands[i].From, Guard(i), s);
+            hands[striker].Pose.Wrist += new Vector3(0.015f, -0.035f, 0f) * Mathf.Sin(Mathf.PI * s);
+            yaw = Mathf.Lerp(yawFrom, 0f, s);
+            push = Vector3.Lerp(pushFrom, Vector3.zero, s);
+        }
+
+        public void EndStrike()
+        {
+            IsStriking = false;
+        }
+
+        // peak: itmenin ulaşacağı en büyük açı (derece)
+        public void PushCamera(Vector3 peak)
+        {
+            cameraVelocity += peak * (CameraReturn * 2.718f);
+        }
+
+        public void Tick(float deltaTime, bool isGuardUp)
+        {
+            Weight = Mathf.MoveTowards(Weight, isGuardUp || IsStriking ? 1f : 0f, deltaTime / (isGuardUp ? 0.22f : 0.45f));
+            Fist = Mathf.MoveTowards(Fist, Weight > 0.3f ? 1f : 0f, deltaTime / (IsStriking ? 0.05f : 0.18f));
+
+            if (!IsStriking)
+            {
+                // Gardda nefes: eller tamamen kıpırtısız durursa kopya gibi görünür
+                for (int i = 0; i < 2; i++)
+                {
+                    HandPose guard = Guard(i);
+                    float breath = Time.time * 2.1f + i * 0.9f;
+                    guard.Wrist += new Vector3(Mathf.Sin(breath * 0.5f) * 0.003f, Mathf.Sin(breath) * 0.005f, 0f);
+                    hands[i].Pose = guard;
+                }
+            }
+
+            // Kritik sönümlü yay: iter ve salınmadan geri gelir
+            int steps = Mathf.Max(1, Mathf.CeilToInt(deltaTime / 0.004f));
+            float step = deltaTime / steps;
+            for (int i = 0; i < steps; i++)
+            {
+                cameraVelocity +=
+                    (CameraAngles * (-CameraReturn * CameraReturn) - cameraVelocity * (2f * CameraReturn)) * step;
+                CameraAngles += cameraVelocity * step;
+            }
+        }
+
+        // Silah çekildi ya da vuruş yarıda kaldı
+        public void Clear()
+        {
+            IsStriking = false;
+            Weight = 0f;
+            Fist = 0f;
+            yaw = 0f;
+            push = Vector3.zero;
+        }
+    }
+}

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using DotGalacticos;
+using DotGalacticos.Melee;
 using Gelibolu.Actors;
 using Gelibolu.Combat;
 using UnityEngine;
@@ -162,6 +163,13 @@ public class EnemyReactions : MonoBehaviour
         controller.Aim = aim;
         gore = gameObject.AddComponent<EnemyGore>();
         gore.Initialize(animator);
+        fighter = gameObject.AddComponent<Fighter>();
+        blowPose = gameObject.AddComponent<BlowPose>();
+        blowPose.Initialize(animator);
+        head = animator.GetBoneTransform(HumanBodyBones.Head);
+        chest = animator.GetBoneTransform(HumanBodyBones.UpperChest)
+            ?? animator.GetBoneTransform(HumanBodyBones.Chest)
+            ?? animator.GetBoneTransform(HumanBodyBones.Spine);
 
         animator.cullingMode = normalCulling;
         lastNavPosition = transform.position;
@@ -281,6 +289,137 @@ public class EnemyReactions : MonoBehaviour
         }
     }
 
+    #region Yumruk ve tekme
+
+    // Düşmanı ayakta sendeleten darbenin gücü; tepki sistemi bunda düşürmez, dengesini bozar
+    private const float StaggerStrength = 30f;
+
+    private Fighter fighter;
+    private BlowPose blowPose;
+    private Transform head;
+    private Transform chest;
+    private Blow blow;
+    private bool isBlowPending;
+    private float freezeUntil;
+    private float staggerUntil;
+    private Vector3 knockback;
+
+    public bool IsStanding => IsReady && health.CurrentHealth > 0 && !rig.IsPhysical;
+
+    // Kafa kemiği boynun üstündedir; yüz biraz yukarıda
+    public Vector3 HeadPoint => head.position + Vector3.up * 0.07f;
+    public Vector3 ChestPoint => chest.position;
+    public Vector3 BellyPoint => Vector3.Lerp(hips.position, chest.position, 0.4f);
+
+    // Silahsız darbe. Merminin aksine delik açmaz, uzuv koparmaz, kafaya gelince hemen öldürmez.
+    // Düşman önce Freeze süresi kadar olduğu yerde donar, hasar ve savrulma donma bitince gelir.
+    // Kafaya geldiyse true döner.
+    public bool TakeBlow(Blow newBlow)
+    {
+        if (!IsReady)
+        {
+            health.TakeDamage(newBlow.Damage, newBlow.Point);
+            return false;
+        }
+
+        // Önceki darbe hâlâ donmuş bekliyorsa kaybolmasın
+        if (isBlowPending)
+            LandBlow();
+
+        blow = newBlow;
+        BodyRegion region = BlowRegion(blow.Collider);
+        bool isHead = region == BodyRegion.Head;
+        if (!IsStanding)
+        {
+            receiver.ReceiveHit(new DamageHit(0f, blow.Impulse, blow.Point, blow.Direction, null, blow.Collider));
+            return isHead;
+        }
+
+        isBlowPending = true;
+        freezeUntil = Time.time + blow.Freeze;
+        staggerUntil = freezeUntil + 0.3f + 0.15f * blow.Weight;
+        controller.HoldFire(0.9f);
+        blowPose.Strike(
+            blow.Point,
+            blow.Direction,
+            isHead ? 1f : region.IsLowerTrunk() ? 0f : 0.5f,
+            blow.Weight * MeleeSettings.Current.Reaction
+        );
+
+        // Burun ve ağız: ağır vuruşta hemen, hafif vuruşta yüz biraz dağıldıktan sonra kanar
+        if (isHead && (blow.Weight > 0.9f || health.CurrentHealth < health.MaxHealth * 0.75f))
+        {
+            CombatEffects.BloodSpit(blow.Point, blow.Direction, blow.Weight);
+            bleedUntil = Time.time + 6f;
+        }
+        return isHead;
+    }
+
+    private BodyRegion BlowRegion(Collider part)
+    {
+        return receiver.ResolveRegion(
+            new DamageHit(blow.Damage, blow.Impulse, blow.Point, blow.Direction, null, part),
+            part.GetComponentInParent<DamageHitbox>()
+        );
+    }
+
+    private void LandBlow()
+    {
+        isBlowPending = false;
+        blowPose.Release();
+        if (health.CurrentHealth <= 0)
+            return;
+
+        MeleeSettings settings = MeleeSettings.Current;
+        BodyRegion region = BlowRegion(blow.Collider);
+        float multiplier =
+            region == BodyRegion.Head ? settings.HeadMultiplier
+            : region.IsArm() || region.IsLeg() ? settings.LimbMultiplier
+            : settings.BodyMultiplier;
+        int dealt = Mathf.Max(1, Mathf.RoundToInt(blow.Damage * multiplier));
+        bool isFinal = dealt >= health.CurrentHealth;
+        bool isBalanceBroken = fighter.LoseBalance(blow.Balance * multiplier);
+
+        Vector3 way = blow.Direction;
+        way.y = 0f;
+        knockback = way.normalized * (blow.Knockback * settings.Reaction * KnockbackDrag);
+
+        // Son yumruk bayıltır: can çekişme yok, gövde darbenin yönüne hemen yığılır
+        if (isFinal)
+            hitRegion = BodyRegion.Head;
+        health.TakeDamage(dealt, blow.Point);
+        hitRegion = BodyRegion.Torso;
+        HitLanded?.Invoke(this, region, dealt, health.CurrentHealth);
+
+        if (isFinal)
+            receiver.ReceiveHit(new DamageHit(0f, blow.Impulse, blow.Point, blow.Direction, null, blow.Collider));
+        else if (isBalanceBroken && CanBeKnockedDown)
+            receiver.ReceiveHit(
+                new DamageHit(
+                    StaggerStrength / Mathf.Max(0.1f, Injuries.GetRule(region).DamageMultiplier),
+                    3f,
+                    blow.Point,
+                    blow.Direction,
+                    null,
+                    blow.Collider
+                )
+            );
+    }
+
+    // Geriye kayma bu hızla söner (1/sn)
+    private const float KnockbackDrag = 9f;
+
+    private void SlideBack()
+    {
+        if (knockback.sqrMagnitude < 0.0025f || rig.IsPhysical || isBlowPending)
+            return;
+        if (TryGetComponent(out CharacterController root) && root.enabled)
+            root.Move((knockback + Vector3.down * 0.5f) * Time.deltaTime);
+        knockback *= Mathf.Exp(-KnockbackDrag * Time.deltaTime);
+    }
+
+    #endregion
+
     private bool Severs(BodyRegion limb, bool isLethal)
     {
         if (SeverBurst <= 0f || !CanBeKnockedDown || !(limb == BodyRegion.Head || limb.IsArm() || limb.IsLeg()))
@@ -368,9 +507,12 @@ public class EnemyReactions : MonoBehaviour
             return;
 
         Bleed();
+        if (isBlowPending && Time.time >= freezeUntil)
+            LandBlow();
 
         bool reacting =
-            reactions.IsStumbling
+            Time.time < staggerUntil
+            || reactions.IsStumbling
             || reactions.IsHurt && reactions.ProtectiveWeight > 0.6f
             || rig.IsPhysical
             || locomotion.IsRecovering
@@ -386,6 +528,9 @@ public class EnemyReactions : MonoBehaviour
         if (isReacting)
         {
             StandStill();
+            SlideBack();
+            if (animator.enabled)
+                animator.speed = isBlowPending ? 0f : 1f;
             if (rig.IsPhysical && !receiver.IsDead && !receiver.IsDying)
             {
                 if (IsLeftLegBroken && IsRightLegBroken || reactions.IsIncapacitated)
@@ -422,6 +567,7 @@ public class EnemyReactions : MonoBehaviour
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         animator.speed = 1f;
         aim.Lower();
+        fighter.State = FighterState.Staggered;
     }
 
     // Sendelerken altta yürüme ya da ateş animasyonu oynamasın; adımları denge sistemi atar
@@ -462,6 +608,7 @@ public class EnemyReactions : MonoBehaviour
             }
         }
         isReacting = false;
+        fighter.State = FighterState.Ready;
         animator.cullingMode = normalCulling;
         controller.IsReacting = false;
         controller.ResumeAfterReaction();

@@ -338,6 +338,10 @@ namespace DotGalacticos.Guns.Demo
 
         private void OnAimPerformed(InputAction.CallbackContext context)
         {
+            // Eller boşken sağ tık nişan değil sağ yumruk (PlayerMelee)
+            if (GunSelector.IsUnarmed)
+                return;
+
             isAiming = true;
             if (thirdPersonController != null)
             {

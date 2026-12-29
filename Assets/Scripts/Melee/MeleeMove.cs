@@ -1,0 +1,89 @@
+using System;
+using UnityEngine;
+
+namespace DotGalacticos.Melee
+{
+    // Bir elin kamera uzayındaki duruşu (metre; x dışa, y yukarı, z ileri). Hep sağ ele göre yazılır,
+    // sol elde x ekseni aynalanır.
+    [Serializable]
+    public struct HandPose
+    {
+        public Vector3 Wrist;
+
+        [Tooltip("Parmak köklerinin baktığı yön (yumruğun önü)")]
+        public Vector3 Fingers;
+
+        [Tooltip("Avucun baktığı yön")]
+        public Vector3 Palm;
+
+        [Tooltip("Dirseğin kaçtığı yön")]
+        public Vector3 Elbow;
+
+        public static HandPose Lerp(HandPose a, HandPose b, float t)
+        {
+            return new HandPose
+            {
+                Wrist = Vector3.Lerp(a.Wrist, b.Wrist, t),
+                Fingers = Vector3.Slerp(a.Fingers.normalized, b.Fingers.normalized, t),
+                Palm = Vector3.Slerp(a.Palm.normalized, b.Palm.normalized, t),
+                Elbow = Vector3.Slerp(a.Elbow.normalized, b.Elbow.normalized, t),
+            };
+        }
+    }
+
+    // Tek bir vuruşun bütün verisi. Yeni vuruş eklemek için bu dosyadan bir tane daha oluşturmak yeterli.
+    [CreateAssetMenu(fileName = "Hamle", menuName = "Dövüş/Hamle")]
+    public class MeleeMove : ScriptableObject
+    {
+        [Header("Süreler (saniye)")]
+        [Tooltip("Tuşa basıldıktan sonra yumruğun değdiği an")]
+        public float ContactTime = 0.12f;
+        public float RecoveryTime = 0.22f;
+
+        [Tooltip("Toparlanmanın bu kadarı geçince öteki el vurabilir (0-1)")]
+        [Range(0f, 1f)]
+        public float ChainAt = 0.35f;
+
+        [Header("Etki")]
+        public int Damage = 6;
+        public float Balance = 10f;
+
+        [Tooltip("Ağırlık: darbe tepkisi, kan ve sesin gücü. 1 sağ direkt.")]
+        public float Weight = 1f;
+
+        [Tooltip("Öldüren vuruşta gövdeye verilen itme (N·s)")]
+        public float Impulse = 12f;
+
+        [Tooltip("Düşmanın geriye kaydığı mesafe (metre)")]
+        public float Knockback = 0.1f;
+
+        [Tooltip("Yumruğun gittiği yön (kamera uzayı, sağ ele göre)")]
+        public Vector3 Direction = new Vector3(-0.3f, 0.05f, 1f);
+
+        [Header("Vuruş hissi")]
+        [Tooltip("Temasta kolun ve düşmanın donduğu süre (saniye)")]
+        public float Freeze = 0.06f;
+
+        [Tooltip("Temasta kameranın itildiği açı (derece; x aşağı, y sağa, z yana yatma)")]
+        public Vector3 CameraKick = new Vector3(-0.5f, -1f, 0.6f);
+
+        [Header("Kolun yolu (kamera uzayı, sağ ele göre)")]
+        [Tooltip("Hazırlığın temas süresindeki payı (0-1)")]
+        [Range(0f, 0.9f)]
+        public float WindupShare = 0.3f;
+        public HandPose Windup;
+        public HandPose Contact;
+
+        [Tooltip("Hazırlıktan temasa giderken yolun ortasında eklenen sapma; kroşenin yayı")]
+        public Vector3 Arc;
+
+        [Tooltip("Gövdenin vuruşa dönüşü (derece)")]
+        public float BodyYaw = 25f;
+
+        [Tooltip("Omzun vuruşa sürülmesi (metre)")]
+        public Vector3 BodyPush = new Vector3(0f, 0f, 0.1f);
+
+        [Tooltip("Yumruğun gözden uzanabildiği mesafe; hedef daha uzaktaysa oyuncu aradaki farkı atılır (metre)")]
+        public float Reach = 0.64f;
+    }
+}

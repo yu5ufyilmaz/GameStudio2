@@ -1,0 +1,90 @@
+using System;
+using DotGalacticos.Melee;
+using UnityEngine;
+
+// Yumruk hissini oyun durmadan ayarlama paneli. F2 açar kapatır; fare vuruşlara kaldığı için sadece klavye kullanılır.
+// Editörde yapılan değişiklik MeleeSettings.asset dosyasına yazılır, oyundan çıkınca kaybolmaz.
+public class MeleeTuningPanel : MonoBehaviour
+{
+    private class Row
+    {
+        public string Name;
+        public Func<MeleeSettings, float> Get;
+        public Action<MeleeSettings, float> Set;
+        public float Step;
+        public float Max;
+        public float Default;
+    }
+
+    private static readonly Row[] Rows =
+    {
+        new Row { Name = "Vuruş hızı", Get = s => s.Speed, Set = (s, v) => s.Speed = Mathf.Max(0.5f, v), Step = 0.05f, Max = 2f, Default = 1f },
+        new Row { Name = "Temasta donma", Get = s => s.Freeze, Set = (s, v) => s.Freeze = v, Step = 0.1f, Max = 3f, Default = 1f },
+        new Row { Name = "Kamera itmesi", Get = s => s.Camera, Set = (s, v) => s.Camera = v, Step = 0.1f, Max = 3f, Default = 1f },
+        new Row { Name = "Hedefe çekme", Get = s => s.Pull, Set = (s, v) => s.Pull = v, Step = 0.1f, Max = 1f, Default = 0.6f },
+        new Row { Name = "Düşman tepkisi", Get = s => s.Reaction, Set = (s, v) => s.Reaction = v, Step = 0.1f, Max = 3f, Default = 1f },
+        new Row { Name = "Atılma (metre)", Get = s => s.Lunge, Set = (s, v) => s.Lunge = v, Step = 0.1f, Max = 2f, Default = 0.9f },
+        new Row { Name = "Vuruş sesi", Get = s => s.Volume, Set = (s, v) => s.Volume = v, Step = 0.05f, Max = 1f, Default = 0.9f },
+    };
+
+    private bool isOpen;
+    private int selected;
+    private GUIStyle textStyle;
+
+    public bool IsTargetTough { get; private set; }
+
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.F2))
+            isOpen = !isOpen;
+        MeleeSettings settings = MeleeSettings.Current;
+        if (!isOpen || settings == null)
+            return;
+
+        if (Input.GetKeyDown(KeyCode.F3))
+            selected = (selected + 1) % Rows.Length;
+        if (Input.GetKeyDown(KeyCode.F4))
+            Change(settings, Rows[selected].Get(settings) - Rows[selected].Step);
+        if (Input.GetKeyDown(KeyCode.F5))
+            Change(settings, Rows[selected].Get(settings) + Rows[selected].Step);
+        if (Input.GetKeyDown(KeyCode.F6))
+            Change(settings, Rows[selected].Default);
+        if (Input.GetKeyDown(KeyCode.F7))
+            IsTargetTough = !IsTargetTough;
+    }
+
+    private void Change(MeleeSettings settings, float value)
+    {
+        Row row = Rows[selected];
+        row.Set(settings, Mathf.Round(Mathf.Clamp(value, 0f, row.Max) * 100f) / 100f);
+#if UNITY_EDITOR
+        UnityEditor.EditorUtility.SetDirty(settings);
+#endif
+    }
+
+    private void OnGUI()
+    {
+        MeleeSettings settings = MeleeSettings.Current;
+        if (!isOpen || settings == null)
+            return;
+        if (textStyle == null)
+            textStyle = new GUIStyle(GUI.skin.label) { richText = true };
+        textStyle.fontSize = Mathf.Max(12, Screen.height / 60);
+        float line = textStyle.fontSize * 1.5f;
+
+        string text = "F3: sıradaki ayar    F4 / F5: azalt / artır    F6: eski değeri\n";
+        for (int i = 0; i < Rows.Length; i++)
+        {
+            string row = $"{Rows[i].Name}: {Rows[i].Get(settings):0.00}";
+            text += i == selected ? $"<color=#ffb060><b>> {row}</b></color>\n" : $"   {row}\n";
+        }
+        text += $"F7: yumruk hedefi {(IsTargetTough ? "yıkılmıyor" : "5-6 vuruşta yıkılıyor")}";
+
+        float width = textStyle.fontSize * 28f;
+        var area = new Rect(Screen.width - width - line, Screen.height * 0.28f, width, line * (Rows.Length + 2.6f));
+        GUI.color = new Color(0f, 0f, 0f, 0.55f);
+        GUI.DrawTexture(area, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        GUI.Label(new Rect(area.x + 8f, area.y + 4f, area.width - 16f, area.height), text, textStyle);
+    }
+}
