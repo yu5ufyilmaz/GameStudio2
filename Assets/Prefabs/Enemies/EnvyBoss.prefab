@@ -2452,8 +2452,10 @@ MonoBehaviour:
   speedChangeRate: 10
   pistolModel: {fileID: 919132149155446097, guid: b69d44de1361d314cb8db0b09966872d,
     type: 3}
-  walkClipSpeed: 0
-  runClipSpeed: 2.5
+  gaits:
+  - {x: 2.4, y: 2.1}
+  - {x: 5, y: 3.18}
+  - {x: 8, y: 6.2}
   dropChanceOverall: 50
   ammoDrops: []
   patrolPoints: []
