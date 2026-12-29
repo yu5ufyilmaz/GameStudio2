@@ -8,6 +8,12 @@ namespace DotGalacticos.Melee
         Hook,
         Uppercut,
         Kick,
+
+        // İki elle göğüsten itme
+        Shove,
+
+        // Yakadan yakalama; sadece düşman kullanır, oyuncununki PlayerMelee.Grab
+        Grab,
     }
 
     // Yakın dövüşün ortak ayarları. Resources/Melee/MeleeSettings.asset dosyasından okunur; test sahnesindeki
@@ -28,6 +34,15 @@ namespace DotGalacticos.Melee
         [Tooltip("Yerdekini ezme")]
         public MeleeMove Stomp;
 
+        [Tooltip("İki elle itme; yukarı tekerlek")]
+        public MeleeMove Shove;
+
+        [Tooltip("Koşarken sıçrayıp inen yumruk")]
+        public MeleeMove LeapPunch;
+
+        [Tooltip("Koşarken uçan tekme")]
+        public MeleeMove LeapKick;
+
         [Header("Gard (kamera uzayı, sağ ele göre)")]
         public HandPose LeftGuard;
         public HandPose RightGuard;
@@ -43,6 +58,9 @@ namespace DotGalacticos.Melee
 
         [Tooltip("Denge bitince düşen eller")]
         public HandPose Broken;
+
+        [Tooltip("Düşman yakaladığında onun bileklerine yapışan eller")]
+        public HandPose Clutch;
 
         [Tooltip("Yaka tutan el; yeri her karede yakaya göre bulunur")]
         public HandPose Grip;
@@ -120,13 +138,16 @@ namespace DotGalacticos.Melee
         [Tooltip("Savuşturulan düşmanın açık kaldığı süre (saniye)")]
         public float ParryStagger = 1f;
 
-        [Tooltip("Doğru bloktan geçen hasar payı")]
+        [Tooltip("Sadece Boşluk basılıyken bloktan geçen hasar payı. Doğru yanı fareyle seçince hiç geçmez")]
         [Range(0f, 1f)]
         public float BlockedDamage = 0.12f;
 
         [Tooltip("Yanlış yöne tutulan bloktan geçen hasar payı")]
         [Range(0f, 1f)]
         public float WrongBlockDamage = 0.5f;
+
+        [Tooltip("Vuruşun geleceği yan ekranın kenarında belirsin")]
+        public bool ShowThreat = true;
 
         [Header("Düşman")]
         [Tooltip("Düşman vuruşlarının hasar katı")]
@@ -176,6 +197,9 @@ namespace DotGalacticos.Melee
                     return Uppercut;
                 case StrikeKind.Kick:
                     return Kick;
+                case StrikeKind.Shove:
+                case StrikeKind.Grab:
+                    return Shove;
                 default:
                     return right ? RightStraight : LeftStraight;
             }

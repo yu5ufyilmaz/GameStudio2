@@ -55,6 +55,9 @@ namespace DotGalacticos.Melee
         // Yumruğun gerçek hedefe gitme payı: 0 yazılan yer, 1 oyuncunun vurulacağı nokta
         public float Reach;
 
+        // İki elin birden oyuncunun yakasına ya da göğsüne gitme payı
+        public float Clinch;
+
         // Sağ bacak tekmede mi, ayak bileği nerede (metre, düşmanın ayaklarının ortasından)
         public float Kick;
         public Vector3 Ankle;
@@ -86,6 +89,7 @@ namespace DotGalacticos.Melee
                 HeadPitch = Mathf.Lerp(a.HeadPitch, b.HeadPitch, t),
                 Hips = Vector3.Lerp(a.Hips, b.Hips, t),
                 Reach = Mathf.Lerp(a.Reach, b.Reach, t),
+                Clinch = Mathf.Lerp(a.Clinch, b.Clinch, t),
                 Kick = Mathf.Lerp(a.Kick, b.Kick, t),
                 // Tekme duruşu olmayan taraf bacağın yolunu bozmasın
                 Ankle = a.Kick <= 0f ? b.Ankle : b.Kick <= 0f ? a.Ankle : Vector3.Lerp(a.Ankle, b.Ankle, t),
@@ -185,6 +189,62 @@ namespace DotGalacticos.Melee
             Right = new FightArm(V(0.30f, -0.22f, -0.02f), V(-0.8f, -0.3f, 0f), V(0.7f, -0.6f, -0.6f)),
             Yaw = -34f, Lean = -12f, Tilt = -20f, HeadYaw = 28f, HeadPitch = 6f, Hips = V(-0.05f, 0f, 0.10f), Reach = 1f,
             Kick = 1f, Ankle = V(0.16f, 0.98f, 0.72f), Toes = V(-0.75f, 0.05f, 0.65f), Knee = V(0.9f, 0.5f, 0.1f),
+        };
+
+        // Yakalamadan önce: kollar iki yana açılır, gövde çöker; uzaktan okunsun diye abartılıdır
+        public static readonly FightPose GrabWindup = new FightPose
+        {
+            Left = new FightArm(V(-0.43f, 0.09f, 0.25f), V(0.6f, 0.25f, 0.75f), V(-1f, -0.55f, -0.3f)),
+            Right = new FightArm(V(0.45f, 0.12f, 0.22f), V(-0.6f, 0.25f, 0.75f), V(1f, -0.55f, -0.3f)),
+            Yaw = 6f, Lean = 20f, HeadYaw = -6f, HeadPitch = -4f, Hips = V(0f, -0.13f, -0.10f),
+        };
+        public static readonly FightPose GrabHit = new FightPose
+        {
+            Left = new FightArm(V(-0.09f, 0f, 0.46f), V(0.7f, -0.5f, 0.3f), V(-0.8f, -0.7f, 0f)),
+            Right = new FightArm(V(0.09f, 0f, 0.46f), V(-0.7f, -0.5f, 0.3f), V(0.8f, -0.7f, 0f)),
+            Yaw = 0f, Lean = 18f, HeadPitch = 2f, Hips = V(0f, -0.08f, 0.14f), Clinch = 1f,
+        };
+
+        // Boşa kapanan kollar, öne düşen gövde
+        public static readonly FightPose GrabMiss = new FightPose
+        {
+            Left = new FightArm(V(0.06f, -0.08f, 0.30f), V(0.7f, -0.3f, -0.4f), V(-0.9f, -0.5f, 0f)),
+            Right = new FightArm(V(-0.04f, -0.02f, 0.33f), V(-0.7f, -0.3f, -0.4f), V(0.9f, -0.5f, 0f)),
+            Yaw = -8f, Lean = 30f, HeadPitch = 8f, Hips = V(0f, -0.12f, 0.12f),
+        };
+
+        // Yakayı kavramış, yüz yüze
+        public static readonly FightPose Gripping = new FightPose
+        {
+            Left = new FightArm(V(-0.08f, -0.04f, 0.34f), V(0.7f, -0.5f, 0.3f), V(-1f, -0.7f, 0f)),
+            Right = new FightArm(V(0.08f, -0.04f, 0.34f), V(-0.7f, -0.5f, 0.3f), V(1f, -0.7f, 0f)),
+            Yaw = 0f, Lean = 12f, HeadPitch = 4f, Hips = V(0f, -0.07f, 0.02f), Clinch = 1f,
+        };
+        public static readonly FightPose GripKnee = new FightPose
+        {
+            Left = Gripping.Left, Right = Gripping.Right,
+            Yaw = 14f, Lean = -6f, HeadYaw = -12f, HeadPitch = 12f, Hips = V(-0.04f, 0f, 0.10f), Clinch = 1f,
+            Kick = 1f, Ankle = V(0.09f, 0.62f, 0.10f), Toes = V(0f, -0.95f, 0.3f), Knee = V(0.05f, 0.6f, 1f),
+        };
+        public static readonly FightPose GripPull = new FightPose
+        {
+            Left = new FightArm(V(-0.09f, -0.06f, 0.26f), V(0.6f, -0.4f, 0.5f), V(-1f, -0.6f, -0.3f)),
+            Right = new FightArm(V(0.09f, -0.06f, 0.26f), V(-0.6f, -0.4f, 0.5f), V(1f, -0.6f, -0.3f)),
+            Yaw = 0f, Lean = 2f, HeadPitch = 6f, Hips = V(0f, -0.12f, -0.10f), Clinch = 1f,
+        };
+
+        // İki elle itme
+        public static readonly FightPose ShoveWindup = new FightPose
+        {
+            Left = new FightArm(V(-0.13f, -0.08f, 0.13f), V(0.15f, 0.1f, 1f), V(-0.8f, -0.8f, -0.6f)),
+            Right = new FightArm(V(0.13f, -0.08f, 0.13f), V(-0.15f, 0.1f, 1f), V(0.8f, -0.8f, -0.6f)),
+            Yaw = 0f, Lean = 6f, HeadPitch = 4f, Hips = V(0f, -0.13f, -0.12f),
+        };
+        public static readonly FightPose ShoveHit = new FightPose
+        {
+            Left = new FightArm(V(-0.10f, 0.0f, 0.50f), V(0.1f, 0.1f, 1f), V(-0.8f, -0.8f, 0f)),
+            Right = new FightArm(V(0.10f, 0.0f, 0.50f), V(-0.1f, 0.1f, 1f), V(0.8f, -0.8f, 0f)),
+            Yaw = 0f, Lean = 24f, HeadPitch = 0f, Hips = V(0f, -0.07f, 0.16f), Clinch = 0.7f,
         };
 
         // Yumruğu savuşturulmuş: vuran kol yana savrulur, göğüs açık kalır

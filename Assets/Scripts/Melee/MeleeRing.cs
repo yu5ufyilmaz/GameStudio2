@@ -20,6 +20,9 @@ namespace DotGalacticos.Melee
         // Yakında dövüş sürüyor mu? Uzaktakiler bu sırada daha seyrek ateş eder
         public static bool IsBusy => Time.time - lastFight < 1.5f;
 
+        // Vurma sırası kimde
+        public static EnemyMelee Attacker => holder;
+
         public static bool HasTurn(EnemyMelee enemy) => holder == enemy && Time.time >= quietUntil;
 
         public static void Touch()

@@ -33,6 +33,9 @@ public class EnemyMelee : MonoBehaviour
         Strike,
         Contact,
         Recover,
+
+        // Oyuncunun yakasına yapıştı
+        Grip,
     }
 
     // Bir düşman tipinin dövüş karakteri
@@ -99,18 +102,31 @@ public class EnemyMelee : MonoBehaviour
         ExtraWindup = 0.1f, Strike = 0.17f, Recover = 0.62f, Range = 1.5f, Aim = new Vector3(0.16f, -0.62f, 0.2f),
     };
 
+    private static readonly Swing Shove = new Swing
+    {
+        Windup = FightPose.ShoveWindup, Contact = FightPose.ShoveHit, Through = FightPose.ShoveHit,
+        Strike = 0.13f, Recover = 0.5f, Range = 1.3f, Aim = new Vector3(0f, -0.33f, 0.16f),
+    };
+    private static readonly Swing Grab = new Swing
+    {
+        Windup = FightPose.GrabWindup, Contact = FightPose.GrabHit, Through = FightPose.GrabMiss,
+        ExtraWindup = 0.12f, Strike = 0.17f, Recover = 0.75f, Range = 1.25f, Aim = new Vector3(0f, -0.27f, 0.12f),
+    };
+
     private static readonly Hit LS = new Hit(StrikeKind.Straight, false);
     private static readonly Hit RS = new Hit(StrikeKind.Straight, true);
     private static readonly Hit LH = new Hit(StrikeKind.Hook, false);
     private static readonly Hit RH = new Hit(StrikeKind.Hook, true);
     private static readonly Hit UC = new Hit(StrikeKind.Uppercut, true);
     private static readonly Hit KK = new Hit(StrikeKind.Kick, true);
+    private static readonly Hit SV = new Hit(StrikeKind.Shove, true);
+    private static readonly Hit GR = new Hit(StrikeKind.Grab, true);
 
     private static readonly Character Rookie = new Character
     {
         Windup = 0.55f, RestMin = 1.5f, RestMax = 2.7f, Block = 0.16f, Parry = 0f, Damage = 0.8f,
         Balance = 85f, Health = 1f, Speed = 1.5f,
-        Combos = new[] { new[] { LS }, new[] { RS }, new[] { RH }, new[] { LS, RS } },
+        Combos = new[] { new[] { LS }, new[] { RS }, new[] { RH }, new[] { LS, RS }, new[] { SV } },
     };
     private static readonly Character Brawler = new Character
     {
@@ -119,13 +135,14 @@ public class EnemyMelee : MonoBehaviour
         Combos = new[]
         {
             new[] { LS, RS, LH }, new[] { RH, LH }, new[] { LS, KK }, new[] { LS, UC }, new[] { RS, LH, KK }, new[] { LS, RS },
+            new[] { LS, GR }, new[] { GR }, new[] { LS, SV, KK },
         },
     };
     private static readonly Character Heavy = new Character
     {
         Windup = 0.62f, RestMin = 1.1f, RestMax = 2f, Block = 0.28f, Parry = 0f, Damage = 1.25f,
         Balance = 170f, Health = 1.5f, Speed = 1.35f,
-        Combos = new[] { new[] { RH }, new[] { KK }, new[] { UC }, new[] { LH, RH }, new[] { RS, UC } },
+        Combos = new[] { new[] { RH }, new[] { KK }, new[] { UC }, new[] { LH, RH }, new[] { RS, UC }, new[] { GR }, new[] { SV, RH } },
     };
 
     private const float EngageRange = 2.8f;
@@ -134,6 +151,15 @@ public class EnemyMelee : MonoBehaviour
     private const float AttackDistance = 1.2f;
     private const float WaitDistance = 2.3f;
     private const float ClosestDistance = 0.92f;
+
+    // Yakaladığı oyuncuyu tuttuğu mesafe (metre), diz attığı ve ittiği an (saniye)
+    private const float GripDistance = 0.8f;
+    private const float GripKneeAt = 0.55f;
+    private const float GripShoveAt = 1.15f;
+    private const float GripWindup = 0.2f;
+
+    // Bloğun arkasına saklanan oyuncuyu yakalamayı ya da itmeyi deneme olasılığı
+    private const float OpenGuard = 0.55f;
 
     // Blok kolu bu kadar sürede yerine gelir; daha geç kalırsa vuruş geçer (saniye)
     private const float BlockRaise = 0.06f;
@@ -160,6 +186,10 @@ public class EnemyMelee : MonoBehaviour
     private Swing swing;
     private BlowResult lastResult;
     private float nextAttack;
+    private float gripSince;
+    private bool isKneeing;
+    private bool hasKneed;
+    private bool isPushing;
     private float engageAgain;
     private float retreatUntil;
     private float circleSide = 1f;
@@ -178,6 +208,21 @@ public class EnemyMelee : MonoBehaviour
     public MeleeStyle Style { get; private set; }
     public bool IsEngaged { get; private set; }
     public bool HasGun => aim != null && aim.Gun != null;
+    public bool IsGripping => phase == Phase.Grip && IsEngaged && isActiveAndEnabled;
+
+    // Oyuncunun kurtulmak için Q'ya kaç kez basması gerekir
+    public int GripStrength => Style == MeleeStyle.Heavy ? 5 : 3;
+    public Vector3 FacePoint => reactions.HeadPoint;
+
+    // Bir vuruş yolda mı? isOnRight: oyuncunun sağına geliyor, timeLeft: değmesine kalan süre (saniye)
+    public bool IsStriking(out StrikeKind kind, out bool isOnRight, out float timeLeft)
+    {
+        kind = hit.Kind;
+        isOnRight = !hit.IsRight;
+        timeLeft = phaseEnd - Time.time + (phase == Phase.Windup ? swing.Strike : 0f);
+        return IsEngaged && IsAttacking;
+    }
+
     private bool IsAttacking => phase == Phase.Windup || phase == Phase.Strike;
     private MeleeSettings Settings => MeleeSettings.Current;
 
@@ -285,6 +330,9 @@ public class EnemyMelee : MonoBehaviour
                 if (Time.time >= phaseEnd)
                     NextHit();
                 break;
+            case Phase.Grip:
+                Grip();
+                break;
         }
         return true;
     }
@@ -295,7 +343,10 @@ public class EnemyMelee : MonoBehaviour
             return;
         pose.IsOn = (IsEngaged || reactions.IsDazed || reactions.IsHeld) && reactions.CanPose;
         pose.Unsteady = Mathf.MoveTowards(pose.Unsteady, reactions.IsDazed ? 1f : reactions.IsHeld ? 0.6f : 0f, 3f * Time.deltaTime);
-        aim.Fists = Mathf.MoveTowards(aim.Fists, pose.IsOn && !reactions.IsDazed ? 1f : 0f, 5f * Time.deltaTime);
+        // Tutan ve iten el yumruk değildir
+        bool isOpenHanded = (IsAttacking || phase == Phase.Contact) && IsTwoHanded(hit.Kind);
+        float fists = !pose.IsOn || reactions.IsDazed || isOpenHanded && phase != Phase.Grip ? 0f : phase == Phase.Grip ? 0.75f : 1f;
+        aim.Fists = Mathf.MoveTowards(aim.Fists, fists, 7f * Time.deltaTime);
         if (opponent != null)
             pose.LookPoint = opponent.EyePosition;
         else
@@ -389,10 +440,15 @@ public class EnemyMelee : MonoBehaviour
         if (hasTurn && block == BlockSide.None && gap < 0.2f && Vector3.Angle(transform.forward, forward) < 25f && !opponent.IsUntouchable)
         {
             combo = character.Combos[Random.Range(0, character.Combos.Length)];
+            if (opponent.IsBlocking && Style != MeleeStyle.Rookie && Random.value < OpenGuard)
+                combo = Random.value < 0.6f ? GuardGrab : GuardShove;
             comboIndex = 0;
             BeginHit();
         }
     }
+
+    private static readonly Hit[] GuardGrab = { GR };
+    private static readonly Hit[] GuardShove = { SV, RS };
 
     private static readonly Collider[] near = new Collider[16];
 
@@ -416,10 +472,16 @@ public class EnemyMelee : MonoBehaviour
 
     #region Vuruş
 
+    private static bool IsTwoHanded(StrikeKind kind) => kind == StrikeKind.Shove || kind == StrikeKind.Grab;
+
     private static Swing SwingOf(StrikeKind kind)
     {
         switch (kind)
         {
+            case StrikeKind.Shove:
+                return Shove;
+            case StrikeKind.Grab:
+                return Grab;
             case StrikeKind.Hook:
                 return Hook;
             case StrikeKind.Uppercut:
@@ -491,7 +553,7 @@ public class EnemyMelee : MonoBehaviour
         // Düşmanın sağı oyuncuya göre soldur; ikisi de aynı dünya yönü
         Vector3 side = transform.right * (hit.IsRight ? 1f : -1f);
         // Blokta yumruk kollarda durur, yüze girmez
-        float cover = opponent.IsBlocking ? 0.14f : 0f;
+        float cover = opponent.IsBlocking && !IsTwoHanded(hit.Kind) ? 0.14f : 0f;
         pose.StrikePoint = opponent.EyePosition + side * swing.Aim.x + Vector3.up * swing.Aim.y + back * (swing.Aim.z + cover);
     }
 
@@ -501,7 +563,17 @@ public class EnemyMelee : MonoBehaviour
         bool isInReach = way.magnitude <= swing.Range && Vector3.Angle(transform.forward, way) < 42f && CanSee();
         lastResult = BlowResult.Missed;
         MeleeMove move = Settings.Get(hit.Kind, hit.IsRight);
-        if (isInReach)
+        if (hit.Kind == StrikeKind.Grab)
+        {
+            if (isInReach)
+                lastResult = opponent.ReceiveGrab(this);
+            if (lastResult == BlowResult.Body)
+            {
+                BeginGrip();
+                return;
+            }
+        }
+        else if (isInReach)
         {
             Vector3 side = transform.right * (hit.IsRight ? 1f : -1f);
             Vector3 direction =
@@ -518,7 +590,7 @@ public class EnemyMelee : MonoBehaviour
                     Damage = move.Damage * character.Damage * Settings.EnemyDamage,
                     Direction = direction.normalized,
                     Point = pose.StrikePoint,
-                    IsGun = HasGun && hit.IsRight && hit.Kind != StrikeKind.Kick,
+                    IsGun = HasGun && hit.IsRight && hit.Kind != StrikeKind.Kick && !IsTwoHanded(hit.Kind),
                     Attacker = this,
                 }
             );
@@ -580,7 +652,7 @@ public class EnemyMelee : MonoBehaviour
     {
         StopAttack();
         pose.StrikesRight = hit.IsRight;
-        pose.MoveTo(hit.Kind == StrikeKind.Kick ? FightPose.Deflected : Side(FightPose.Deflected), 0.12f, 0.5f);
+        pose.MoveTo(hit.Kind == StrikeKind.Kick || IsTwoHanded(hit.Kind) ? FightPose.Deflected : Side(FightPose.Deflected), 0.12f, 0.5f);
         if (HasGun && hit.IsRight && hit.Kind != StrikeKind.Kick && Random.value < 0.5f)
             aim.LoseGun(transform.right * 2.2f + Vector3.up * 1.6f);
         if (fighter.LoseBalance(Settings.ParryBalance))
@@ -588,6 +660,76 @@ public class EnemyMelee : MonoBehaviour
         else
             reactions.Stagger(Settings.ParryStagger);
     }
+
+    #region Yakalama
+
+    private void BeginGrip()
+    {
+        phase = Phase.Grip;
+        fighter.State = FighterState.Grabbing;
+        gripSince = Time.time;
+        isKneeing = hasKneed = isPushing = false;
+        moving = Vector3.zero;
+        pose.MoveTo(FightPose.Gripping, 0.14f, 0.6f);
+    }
+
+    // Sarsar, karnına diz atar, sonra iki eliyle geriye fırlatır. Oyuncu kurtulursa LoseGrip çağrılır.
+    private void Grip()
+    {
+        if (!opponent.IsGrabbedBy(this))
+        {
+            StopAttack();
+            ReturnToGuard(0.25f);
+            return;
+        }
+        float time = Time.time - gripSince;
+        Face(420f);
+        float gap = ToPlayer.magnitude - GripDistance;
+        agent.Move(ToPlayer.normalized * (gap * Mathf.Min(1f, 14f * Time.deltaTime)));
+        pose.StrikePoint = opponent.CollarPoint;
+
+        if (!hasKneed && time >= GripKneeAt - GripWindup && !isKneeing)
+        {
+            isKneeing = true;
+            pose.MoveTo(FightPose.GripKnee, GripWindup, 1.7f);
+        }
+        if (!hasKneed && time >= GripKneeAt)
+        {
+            hasKneed = true;
+            opponent.TakeGripKnee(Mathf.RoundToInt(8f * character.Damage * Settings.EnemyDamage), opponent.CollarPoint + Vector3.down * 0.35f);
+            pose.MoveTo(FightPose.Gripping, 0.3f, 0.7f);
+        }
+        if (!isPushing && time >= GripShoveAt - GripWindup)
+        {
+            // İtmeden önce kendine çeker
+            isPushing = true;
+            pose.MoveTo(FightPose.GripPull, GripWindup, 0.7f);
+        }
+        if (time < GripShoveAt)
+            return;
+        opponent.ThrowBack(transform.forward, Style == MeleeStyle.Heavy ? 8f : 6.4f, 0.55f);
+        phase = Phase.Recover;
+        fighter.State = FighterState.Recovery;
+        // Yakaladıktan sonra seriyi sürdürmez, oyuncu toparlanır
+        comboIndex = combo.Length;
+        phaseEnd = Time.time + 0.45f;
+        pose.MoveTo(FightPose.ShoveHit, 0.09f, 0.6f);
+        Play(Settings.Whoosh, 0.7f, 0.8f);
+    }
+
+    // Oyuncu kollarını açıp kurtuldu
+    public void LoseGrip()
+    {
+        StopAttack();
+        pose.StrikesRight = true;
+        pose.MoveTo(FightPose.Deflected, 0.12f, 0.5f);
+        if (fighter.LoseBalance(30f))
+            reactions.Daze();
+        else
+            reactions.Stagger(0.95f);
+    }
+
+    #endregion
 
     // Savrulma ya da yakalanma saldırıyı keser
     public void StopAttack()
@@ -617,14 +759,14 @@ public class EnemyMelee : MonoBehaviour
         lastSeenKind = kind;
         lastSeenRight = isRight;
 
-        if (!IsEngaged || IsAttacking || phase == Phase.Contact || reactions.IsDazed || reactions.IsHeld || !reactions.CanPose)
+        if (!IsEngaged || IsAttacking || phase == Phase.Contact || phase == Phase.Grip || reactions.IsDazed || reactions.IsHeld || !reactions.CanPose)
             return;
         // Üst üste darbe yerken ancak birkaç vuruş sonra kendini toplar
         if (controller.IsReacting && hitsInRow < 2)
             return;
         float chance = character.Block + 0.17f * repeats + (hitsInRow >= 3 ? 0.2f : 0f);
         chance = Mathf.Min(chance * Settings.EnemyBlock, 0.88f);
-        if (kind == StrikeKind.Kick || Random.value > chance)
+        if (kind == StrikeKind.Kick || kind == StrikeKind.Shove || Random.value > chance)
             return;
 
         // Oyuncunun sağ kroşesi düşmanın soluna gelir
@@ -673,16 +815,15 @@ public class EnemyMelee : MonoBehaviour
         return Style == MeleeStyle.Heavy && IsAttacking && weight < 1.3f;
     }
 
-    // Oyuncu yakasına uzandı. Kroşe savururken yakalanır ama direkt atarken yakalanmaz.
+    // Oyuncu yakasına uzandı. Direkt ya da tekme atarken yakalanmaz; kroşe savururken, bloklarken, kendisi
+    // yakalamaya uzanırken ve boş dururken yakalanır. İri, dengesi yarıya inmeden sıyrılır.
     public bool SlipsGrab()
     {
         if (reactions.IsDazed || controller.IsReacting || block != BlockSide.None)
             return false;
         if (Style == MeleeStyle.Heavy && fighter.Share > 0.45f)
             return true;
-        if (IsAttacking)
-            return hit.Kind != StrikeKind.Hook;
-        return IsEngaged && Style == MeleeStyle.Brawler && phase == Phase.Stalk && Random.value < 0.3f;
+        return IsAttacking && hit.Kind != StrikeKind.Hook && !IsTwoHanded(hit.Kind);
     }
 
     #endregion

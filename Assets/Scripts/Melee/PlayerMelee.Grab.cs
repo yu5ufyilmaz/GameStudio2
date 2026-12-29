@@ -3,13 +3,18 @@ using UnityEngine;
 
 namespace DotGalacticos.Melee
 {
-    // Yakalama: Q ile yakaya yapışır; sol el tutar, sağ el vurur, V diz atar, yeniden Q fırlatır.
+    // Yakalama: Q ile yakaya yapışır; sol el tutar, sağ el vurur, V diz atar, yeniden Q fırlatır, tekerlek iter.
+    // İki işe yarar: bloğu boşa çıkarır, sersemleyeni kaçamadan dövdürür.
     public partial class PlayerMelee
     {
         private const float GrabReach = 1.75f;
         private const float GrabTime = 0.13f;
         private const float HoldDistance = 0.74f;
         private const int HoldStrikes = 3;
+
+        // Sersemken yakalanan kaçamaz: daha uzun tutulur, daha çok vurulur, infazı hemen açılır
+        private const int SureStrikes = 5;
+        private const float SureTime = 1.8f;
         private const float ThrowForce = 190f;
 
         // Yerdekine uzanma mesafesi (metre) ve bakıştan en çok sapma (derece)
@@ -19,12 +24,13 @@ namespace DotGalacticos.Melee
         private EnemyReactions held;
         private float holdUntil;
         private int holdHits;
+        private bool isSure;
         private bool isFolded;
         private float foldUntil;
         private Coroutine routine;
 
         // Eller doluyken silah değiştirilemez
-        public bool HasBusyHands => held != null || fighter != null && (fighter.State == FighterState.Grabbing || fighter.State == FighterState.Finishing);
+        public bool HasBusyHands => held != null || fighter != null && (fighter.State == FighterState.Grabbing || fighter.State == FighterState.Finishing || fighter.State == FighterState.Grabbed);
 
         private void StopRoutine()
         {
@@ -88,7 +94,7 @@ namespace DotGalacticos.Melee
         {
             DropStrike();
             isBuffered = false;
-            side = BlockSide.None;
+            side = picked = BlockSide.None;
             fighter.State = FighterState.Grabbing;
             guardUntil = Time.time + settings.GuardTime;
             EnemyReactions aimed = FindTarget(GrabReach + settings.Lunge, SearchAngle);
@@ -117,8 +123,15 @@ namespace DotGalacticos.Melee
             bool isClose = aimed != null
                 && Vector3.Distance(Vector3.Scale(aimed.transform.position, new Vector3(1f, 0f, 1f)),
                     Vector3.Scale(transform.position, new Vector3(1f, 0f, 1f))) < 1.35f;
+            bool wasDazed = aimed != null && aimed.IsDazed;
             if (!isClose || !aimed.TryHold())
             {
+                if (isClose && aimed.IsStanding)
+                {
+                    // Düşman uzanan eli tokatlar
+                    arms.PushCamera(new Vector3(0.6f, -2f, 1.4f) * settings.Camera);
+                    Play(settings.Thud, 0.8f, 1.3f);
+                }
                 // Boşa uzandı: kol geri dönene kadar açık kalır
                 for (float time = 0f; time < 0.34f; time += Time.deltaTime)
                 {
@@ -132,7 +145,9 @@ namespace DotGalacticos.Melee
             }
 
             held = aimed;
-            holdUntil = Time.time + settings.HoldTime * (IsEnraged ? 2f : 1f);
+            isSure = wasDazed;
+            holdUntil = Time.time + settings.HoldTime * (IsEnraged ? 2f : 1f) * (isSure ? SureTime : 1f);
+            holdsDone++;
             holdHits = 0;
             isFolded = false;
             arms.GripWeight = 1f;
@@ -210,7 +225,8 @@ namespace DotGalacticos.Melee
             float wild = Mathf.Lerp(0.004f, 0.016f, 1f - (holdUntil - Time.time) / settings.HoldTime);
             grip.Wrist += new Vector3(Mathf.Sin(Time.time * 19f), Mathf.Sin(Time.time * 23f), Mathf.Sin(Time.time * 15f)) * wild;
             arms.Grip = grip;
-            arms.GripWeight = 1f;
+            // İterek bırakırken sol el de yakadan çıkıp avuç olur
+            arms.GripWeight = move != null && move.IsTwoHanded && fighter.State == FighterState.Strike ? 1f - clock : 1f;
 
             if (isFolded && Time.time >= foldUntil)
             {
@@ -219,7 +235,7 @@ namespace DotGalacticos.Melee
             }
 
             bool isIdle = fighter.State == FighterState.Ready || fighter.State == FighterState.Recovery;
-            if (holdHits >= HoldStrikes && isIdle)
+            if (holdHits >= (isSure ? SureStrikes : HoldStrikes) && isIdle)
             {
                 // Üç vuruş yetti: göğsünden itip bırakır
                 EnemyReactions pushed = held;

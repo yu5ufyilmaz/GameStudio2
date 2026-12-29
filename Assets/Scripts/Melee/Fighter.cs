@@ -13,6 +13,9 @@ namespace DotGalacticos.Melee
         Blocking,
         Grabbing,
         Finishing,
+
+        // Düşman yakasından tuttu
+        Grabbed,
     }
 
     // Kendi sağına ya da soluna göre; Front direktleri ve aparkatı, yanlar kroşe ile tekmeyi durdurur
@@ -111,6 +114,12 @@ namespace DotGalacticos.Melee
 
         // Sonuna kadar dolan kroşe bloğu ezer
         public bool BreaksGuard;
+
+        // Sersemleyeni yere serer: dolu kroşe, tekme, sıçrayarak vuruş. Ötekiler ayakta sallar
+        public bool Drops;
+
+        // Dengesi yeni bitmiş olanı da yere serer
+        public bool Topples;
         public int Damage;
         public float Balance;
         public float Weight;

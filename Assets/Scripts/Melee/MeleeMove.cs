@@ -29,6 +29,16 @@ namespace DotGalacticos.Melee
                 Elbow = Vector3.Slerp(a.Elbow.normalized, b.Elbow.normalized, t),
             };
         }
+
+        // El yola çıktıktan sonra döner: bilek yumruğu ancak sonuna doğru çevirip kilitler
+        public static HandPose Snap(HandPose a, HandPose b, float t)
+        {
+            HandPose pose = Lerp(a, b, t);
+            float turn = t * t;
+            pose.Fingers = Vector3.Slerp(a.Fingers.normalized, b.Fingers.normalized, Mathf.Lerp(t, turn, 0.5f));
+            pose.Palm = Vector3.Slerp(a.Palm.normalized, b.Palm.normalized, turn);
+            return pose;
+        }
     }
 
     // Tekmede bacağın bir andaki duruşu. Yerler gözden ölçülür (metre; x sağa, y yukarı, z ileri),
@@ -98,8 +108,7 @@ namespace DotGalacticos.Melee
         [Tooltip("Düşmanın geriye kaydığı mesafe (metre)")]
         public float Knockback = 0.1f;
 
-        [Tooltip("Düşmanı adım adım geriletme gücü (N·s). 0 sendeletmez, 18'in üstü düşürür. "
-            + "0'dan büyükse dengesi biten düşman yere serilir.")]
+        [Tooltip("Düşmanı adım adım geriletme gücü (N·s). 0 sendeletmez, 18'in üstü düşürür.")]
         public float Stumble;
 
         [Tooltip("Yere serilen ya da ölen düşmanın gövdesini savuran itme (N·s)")]
@@ -158,6 +167,12 @@ namespace DotGalacticos.Melee
 
         [Tooltip("Yumruğun gözden uzanabildiği mesafe; hedef daha uzaktaysa oyuncu aradaki farkı atılır (metre)")]
         public float Reach = 0.64f;
+
+        [Tooltip("Açıksa iki el birlikte, açık avuçla iter")]
+        public bool IsTwoHanded;
+
+        [Tooltip("Koşarak vuruşta sıçrama yüksekliği (metre); 0 yerde kalır")]
+        public float Leap;
 
         [Header("Tekme (sağ ayak)")]
         [Tooltip("Açıksa kol yerine bacak vurur")]

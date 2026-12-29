@@ -2,7 +2,9 @@ using UnityEngine;
 
 namespace DotGalacticos.Melee
 {
-    // Oyuncunun savunması: üç yönlü blok, savuşturma, darbe yeme ve öfke.
+    // Oyuncunun savunması: blok, savuşturma, darbe yeme ve öfke.
+    // Boşluk tek başına yeter: kollar vuruşun geldiği yana kendiliğinden döner. Fareyle doğru yanı seçmek
+    // bloğu kusursuz yapar (hasar geçmez), vuruştan hemen önce basmak ise savuşturur.
     public partial class PlayerMelee
     {
         // Blok bu kadar tutulunca denge erimeye başlar (saniye, saniyede kayıp)
@@ -15,8 +17,16 @@ namespace DotGalacticos.Melee
 
         private const float BreakTime = 0.95f;
 
+        // Kendiliğinden dönen blok, vuruşa bu kadar kala o yana geçer (saniye)
+        private const float AutoTurn = 0.34f;
+
+        // Fareyle yan seçen, savuşturmak için bu kadar fazla süre kazanır (saniye)
+        private const float PickBonus = 0.06f;
+
         private BlockSide side;
-        private float sideSince;
+        // Fareyle seçilen yan; seçilmediyse None
+        private BlockSide picked;
+        private float parryFrom;
         private float blockSince;
         private float parryWindowStart;
         private int parryTries;
@@ -46,45 +56,66 @@ namespace DotGalacticos.Melee
 
         private void ReadDefence(bool isUnarmed)
         {
-            BlockSide want = BlockSide.None;
-            if (isUnarmed && held == null && Input.GetKey(KeyCode.Space))
-            {
-                bool left = leftAction.IsPressed();
-                bool right = rightAction.IsPressed();
-                want = left && !right ? BlockSide.Left : right && !left ? BlockSide.Right : BlockSide.Front;
-            }
-
-            if (want == BlockSide.None)
+            bool wants = isUnarmed && held == null && Input.GetKey(KeyCode.Space);
+            if (!wants)
             {
                 if (fighter.State == FighterState.Blocking)
+                {
                     fighter.State = FighterState.Ready;
-                side = BlockSide.None;
+                    arms.PushCamera(new Vector3(-0.35f, 0f, 0f) * settings.Camera);
+                }
+                side = picked = BlockSide.None;
                 return;
             }
-            if (fighter.State != FighterState.Blocking && !CanRaiseBlock())
-                return;
+            bool left = leftAction.IsPressed();
+            bool right = rightAction.IsPressed();
+            BlockSide pick = left && !right ? BlockSide.Left : right && !left ? BlockSide.Right : BlockSide.None;
 
             if (fighter.State != FighterState.Blocking)
             {
+                if (!CanRaiseBlock())
+                    return;
                 DropStrike();
                 fighter.State = FighterState.Blocking;
-                blockSince = Time.time;
+                blockSince = parryFrom = Time.time;
+                picked = pick;
                 isBuffered = false;
+                CountTry();
+                // Omuzlar kalkar, baş içeri çekilir
+                arms.CameraReturn = 19f;
+                arms.PushCamera(new Vector3(0.9f, 0f, 0f) * settings.Camera);
+                Play(settings.Whoosh, 0.3f, 0.7f);
             }
-            if (want == side)
-                return;
-            // Boşluğa basınca önce karşı blok açılır; tıkla yan seçmek yeni bir deneme sayılmaz
-            bool isChoice = side == BlockSide.Front && Time.time - blockSince < 0.25f;
-            side = want;
-            sideSince = Time.time;
-            if (isChoice)
-                return;
+            else if (pick != picked)
+            {
+                // Boşluktan hemen sonra yan seçmek yeni bir deneme sayılmaz
+                if (pick != BlockSide.None && Time.time - blockSince >= 0.25f)
+                {
+                    parryFrom = Time.time;
+                    CountTry();
+                }
+                picked = pick;
+            }
+            side = picked != BlockSide.None ? picked : IncomingSide();
+        }
+
+        private void CountTry()
+        {
             if (Time.time - parryWindowStart > ParrySpam)
             {
                 parryWindowStart = Time.time;
                 parryTries = 0;
             }
             parryTries++;
+        }
+
+        // Vurmak üzere olan düşmanın geldiği yan
+        private BlockSide IncomingSide()
+        {
+            EnemyMelee attacker = MeleeRing.Attacker;
+            if (attacker == null || !attacker.IsStriking(out StrikeKind kind, out bool isOnRight, out float timeLeft) || timeLeft > AutoTurn)
+                return BlockSide.Front;
+            return Fighter.Needed(kind, isOnRight);
         }
 
         private bool CanRaiseBlock()
@@ -120,33 +151,52 @@ namespace DotGalacticos.Melee
         {
             if (!IsAlive || IsUntouchable)
                 return BlowResult.Missed;
+            // Biri yakasından tutarken ötekinin yumruğu bedavaya gelmesin
+            if (fighter.State == FighterState.Grabbed)
+                return BlowResult.Missed;
 
             guardUntil = Time.time + settings.GuardTime;
-            bool isUp = fighter.State == FighterState.Blocking && side != BlockSide.None;
-            bool isRightSide = isUp && side == Fighter.Needed(blow.Kind, blow.IsOnRight);
+            bool isUp = fighter.State == FighterState.Blocking;
+            bool isPicked = isUp && picked != BlockSide.None;
+            bool isRightSide = isUp && (!isPicked || picked == Fighter.Needed(blow.Kind, blow.IsOnRight));
             float weight = blow.Move.Weight;
             // Darbenin geldiği yan (kamera uzayı): sağdan gelen başı sola iter
             float from = blow.Kind == StrikeKind.Straight ? 0f : blow.IsOnRight ? 1f : -1f;
 
-            if (isRightSide && Time.time - sideSince <= settings.ParryWindow && parryTries <= ParryTries)
+            if (isRightSide && CanParry(isPicked))
             {
-                Parry(blow, from);
+                Parry(from);
                 return BlowResult.Parried;
+            }
+
+            // İtme bloğun üstünden de iter: hasarı az, dengeyi ve gardı bozar
+            if (blow.Kind == StrikeKind.Shove)
+            {
+                health.TakeDamage(2, blow.Point);
+                ThrowBack(blow.Direction, 4.6f, 0.38f);
+                return BlowResult.Body;
             }
 
             if (isRightSide)
             {
-                // Kuru, sert ses; kollar içeri çöker
-                arms.CameraReturn = 21f;
-                arms.PushCamera(new Vector3(-0.7f, -1.1f * from, 0.8f * from) * (weight * settings.Camera));
-                arms.Jolt(new Vector3(-0.035f * from, 0.01f, -0.075f) * weight);
-                Play(settings.Thud, 0.9f, 1.25f);
-                Play(settings.Flesh, 0.35f, 0.8f);
-                int leaked = Mathf.RoundToInt(blow.Damage * settings.BlockedDamage);
+                // Darbe kollarda bir an asılı kalır, bütün gövde yutar, sonra kollar geri iter
+                float hard = Mathf.Sqrt(weight);
+                float hold = blow.Move.Freeze * settings.Freeze;
+                arms.CameraReturn = 17f;
+                arms.PushCamera(new Vector3(-1.5f - 0.5f * weight, -2.4f * from, 2f * from) * (hard * settings.Camera));
+                arms.Brace(new Vector3(-0.05f * from, isPicked ? 0f : -0.012f, isPicked ? -0.05f : -0.085f) * hard, hold);
+                Play(settings.Thud, 1f, Mathf.Max(0.65f, 1.05f - 0.16f * weight));
+                Play(settings.Flesh, 0.6f, 0.68f);
+                if (weight > 1.3f)
+                    Play(settings.Thud, 0.8f, 0.5f);
+                // Doğru yanı kendi seçen hiç yara almaz
+                int leaked = isPicked ? 0 : Mathf.RoundToInt(blow.Damage * settings.BlockedDamage);
                 if (leaked > 0)
                     health.TakeDamage(leaked, blow.Point);
-                shove += Flat(blow.Direction) * (0.9f * weight);
-                if (fighter.LoseBalance(blow.Move.Balance * 0.75f))
+                shove += Flat(blow.Direction) * ((isPicked ? 0.6f : 1.2f) * weight);
+                blocksDone++;
+                AddRage(isPicked ? 6f : 3f);
+                if (fighter.LoseBalance(blow.Move.Balance * (isPicked ? 0.4f : 0.75f)))
                     BreakGuard();
                 return BlowResult.Blocked;
             }
@@ -185,12 +235,25 @@ namespace DotGalacticos.Melee
             return blow.Kind == StrikeKind.Kick ? BlowResult.Body : BlowResult.Head;
         }
 
-        private void Parry(IncomingBlow blow, float from)
+        private bool CanParry(bool isPicked)
         {
+            return Time.time - parryFrom <= settings.ParryWindow + (isPicked ? PickBonus : 0f) && parryTries <= ParryTries;
+        }
+
+        private float sweepUntil;
+        private float sweepSide;
+
+        private void Parry(float from)
+        {
+            // Bloklayan kol, gelen kolu dışarı süpürür
+            sweepUntil = Time.time + 0.2f;
+            sweepSide = from != 0f ? from : 1f;
+            parriesDone++;
             // Keskin ses, bloklayan kol darbeyi dışarı iter
             arms.CameraReturn = 26f;
             arms.PushCamera(new Vector3(-1.2f, 1.6f * from, -1.4f * from) * settings.Camera);
-            arms.Jolt(new Vector3(0.09f * from, 0.03f, 0.13f));
+            arms.Brace(new Vector3(0f, 0.012f, 0.05f), 0.06f * settings.Freeze);
+            Play(settings.Thud, 1f, 0.6f);
             Play(settings.Bone, 1f, 1.55f);
             Play(settings.Thud, 0.8f, 1.6f);
             Play(settings.Whoosh, 0.8f, 1.4f);
@@ -217,9 +280,10 @@ namespace DotGalacticos.Melee
         {
             if (fighter.State == FighterState.Grabbing || fighter.State == FighterState.Finishing)
                 return;
+            grabber = null;
             DropStrike();
             isBuffered = false;
-            side = BlockSide.None;
+            side = picked = BlockSide.None;
             staggeredUntil = Mathf.Max(staggeredUntil, Time.time + seconds);
             fighter.State = FighterState.Staggered;
         }
@@ -259,11 +323,17 @@ namespace DotGalacticos.Melee
             PlaceStance(isBroken);
 
             body.Pace =
-                fighter.State == FighterState.Finishing ? 0f
+                fighter.State == FighterState.Finishing || fighter.State == FighterState.Grabbed || IsLeaping ? 0f
+                : flung != Vector3.zero ? 0.2f
                 : isBroken ? 0.35f
                 : held != null ? 0.5f
                 : fighter.State == FighterState.Blocking ? 0.6f
                 : 1f;
+
+            arms.Loose = Mathf.MoveTowards(arms.Loose, fighter.State == FighterState.Ready ? 1f : 0f, 6f * deltaTime);
+            // Yakasından tutulunca düşmanın bileklerini kavrar
+            arms.Curl = fighter.State == FighterState.Grabbed ? 0.55f : 1f;
+            TendFlung(deltaTime);
 
             // Darbenin ittiği kadar kayar. Vuruşun kendi atılması sürerken onu bozmaz.
             if (shove.sqrMagnitude > 0.0025f)
@@ -281,7 +351,7 @@ namespace DotGalacticos.Melee
 
             if (isBroken)
                 arms.CameraLean = new Vector3(3f + 2f * Mathf.Sin(Time.time * 3.1f), 2.5f * Mathf.Sin(Time.time * 2.3f), 5f * Mathf.Sin(Time.time * 2.7f));
-            else if (fighter.State == FighterState.Staggered || fighter.State == FighterState.Ready)
+            else if (fighter.State == FighterState.Staggered || fighter.State == FighterState.Ready || fighter.State == FighterState.Blocking)
                 arms.CameraLean = Vector3.zero;
 
             // Yerdekine vururken eğilir, başka her durumda doğrulur
@@ -309,7 +379,8 @@ namespace DotGalacticos.Melee
             }
             else if (fighter.State == FighterState.Blocking)
             {
-                speed = 38f;
+                // Kalkarken çok hızlı, yan değiştirirken gözle görülür bir dönüş
+                speed = Time.time - blockSince < 0.12f ? 38f : 20f;
                 // Denge azaldıkça blok aşağı iner
                 Vector3 sag = Vector3.down * (0.06f * Mathf.InverseLerp(0.6f, 0f, fighter.Share));
                 if (side == BlockSide.Front)
@@ -324,6 +395,22 @@ namespace DotGalacticos.Melee
                 left.Wrist += sag;
                 right.Wrist += sag;
                 lean = new Vector3(0f, -0.02f, 0.02f);
+                // Savuşturan kol dışarı doğru süpürür
+                if (Time.time < sweepUntil)
+                {
+                    speed = 45f;
+                    turn += 16f * sweepSide;
+                    Vector3 sweep = new Vector3(0.13f, 0.01f, 0.09f);
+                    if (sweepSide > 0f)
+                        right.Wrist += sweep;
+                    else
+                        left.Wrist += sweep;
+                }
+            }
+            else if (fighter.State == FighterState.Grabbed)
+            {
+                left = right = settings.Clutch;
+                speed = 18f;
             }
             // Sol el yakadayken sağ yumruk vurmaya hazır, yüzün önünü kapatmadan yanda bekler
             else if (held != null)

@@ -212,16 +212,18 @@ namespace DotGalacticos
         private const float CoatBack = 20f;
         private const float CoatOut = 9f;
 
-        // Silahsız duruş: eller ekranın alt köşelerinde, gevşek. Sağ ele göre; sol el aynası.
+        // Silahsız duruş: gard ve vuruşların omuz yeri
         private static readonly GunPose UnarmedPose = new GunPose
         {
             BodyOffset = new Vector3(0f, -0.05f, 0.1f),
             HipPosition = new Vector3(0f, -0.25f, 0.3f),
             Length = 0.5f,
         };
-        private static readonly Vector3 UnarmedWrist = new Vector3(0.235f, -0.215f, 0.36f);
-        private static readonly Vector3 UnarmedFingers = new Vector3(-0.25f, 0.15f, 1f);
-        private static readonly Vector3 UnarmedPalm = new Vector3(-0.6f, -0.8f, 0f);
+
+        // Dövüşmezken kollar omuzdan sarkar ve adımla salınır. Omuzların göze göre kayması (metre):
+        // yürürken gövdenin gerçek yerine yakın, koşarken eller görüşe girsin diye biraz yukarı ve önde.
+        private static readonly Vector3 WalkShoulders = new Vector3(0f, 0.06f, 0.06f);
+        private static readonly Vector3 RunShoulders = new Vector3(0f, 0.09f, 0.12f);
 
         // Nişan alırken nefesle oluşan hafif oynama (derece)
         private const float BreathAngle = 0.12f;
@@ -305,6 +307,10 @@ namespace DotGalacticos
         private Vector2 bob;
         private Vector2 handBob;
         private float armSwing;
+
+        // 0 kollar gövdeye bağlı sarkar, 1 dövüşte bakışla birlikte döner
+        private float tension;
+        private Quaternion toBody = Quaternion.identity;
         private float strafeRoll;
         private Quaternion viewRotation = Quaternion.identity;
         private Vector2 sway;
@@ -363,6 +369,7 @@ namespace DotGalacticos
         public event Action LimbsPlaced;
 
         private Quaternion[] looseHand;
+        private Quaternion[] openHand;
         private Quaternion[] fistHand;
         private Transform[] fingerJoints;
 
@@ -975,6 +982,13 @@ namespace DotGalacticos
             WrapThumb("R", 15f, 35f, 20f);
             WrapThumb("L", 15f, 35f, 20f);
             looseHand = LocalRotations(fingerJoints);
+
+            ResetHands();
+            CurlFingers("R", 4f, 10f, 0f, 8f, 0f, 0f);
+            CurlFingers("L", 4f, 10f, 0f, 8f, 0f, 0f);
+            WrapThumb("R", -8f, 12f, 8f);
+            WrapThumb("L", -8f, 12f, 8f);
+            openHand = LocalRotations(fingerJoints);
             PlaceShoulders();
         }
 
@@ -1021,7 +1035,11 @@ namespace DotGalacticos
 
         private Quaternion PlaceShoulders(float yaw, Vector3 offset)
         {
-            Quaternion bodyRotation = Quaternion.Euler(0f, yaw, 0f);
+            return PlaceShoulders(Quaternion.Euler(0f, yaw, 0f), offset);
+        }
+
+        private Quaternion PlaceShoulders(Quaternion bodyRotation, Vector3 offset)
+        {
             armRoot.localRotation = bodyRotation * armRootRotation;
             armRoot.localPosition = offset + bodyRotation * (armRootPosition - EyePoint);
             return bodyRotation;
@@ -1031,14 +1049,66 @@ namespace DotGalacticos
         private void PlaceEmptyHands()
         {
             viewModel.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            tension = Mathf.MoveTowards(tension, Mathf.SmoothStep(0f, 1f, Melee.Weight), 9f * Time.deltaTime);
+            // Bakış aşağı inince sarkan kollar kamerayla dönmez, gövdeyle kalır
+            toBody = Quaternion.Inverse(viewRotation) * transform.rotation;
+            // Omuzlar kalçanın tersine döner: öne giden kolun omzu da öne gelir
+            float swingYaw = -armSwing * Mathf.Lerp(5f, 11f, sprintBlend);
             Quaternion bodyRotation = PlaceShoulders(
-                pose.BodyYaw + Melee.BodyYaw,
-                pose.BodyOffset + Melee.BodyPush
+                Quaternion.Slerp(toBody * Quaternion.Euler(0f, swingYaw, 0f), Quaternion.Euler(0f, pose.BodyYaw + Melee.BodyYaw, 0f), tension),
+                Vector3.Lerp(toBody * Vector3.Lerp(WalkShoulders, RunShoulders, sprintBlend), pose.BodyOffset + Melee.BodyPush, tension)
             );
             PlaceEmptyHand("R", rightArm, Vector3.right, armSwing, bodyRotation);
             PlaceEmptyHand("L", leftArm, Vector3.left, -armSwing, bodyRotation);
+            // Koşarken eller yarı kapanır
+            float fist = Mathf.Max(Melee.Fist, 0.6f * sprintBlend * (1f - Melee.Weight));
             for (int i = 0; i < fingerJoints.Length; i++)
-                fingerJoints[i].localRotation = Quaternion.Slerp(looseHand[i], fistHand[i], Melee.Fist);
+                fingerJoints[i].localRotation = Quaternion.Slerp(
+                    Quaternion.Slerp(looseHand[i], fistHand[i], fist), openHand[i], Melee.Palm);
+        }
+
+        // Omuzdan sarkan kol: üst kol ve dirsek açılarından bileğin yeri çıkar. Sağ ele göre, kamera uzayı.
+        private HandPose HangingArm(string side, float swing, Vector3 mirror)
+        {
+            Vector3 shoulder = bones[Prefix + side + "_Upperarm"].position;
+            Vector3 elbow = bones[Prefix + side + "_Forearm"].position;
+            float upperLength = Vector3.Distance(shoulder, elbow);
+            float lowerLength = Vector3.Distance(elbow, bones[Prefix + side + "_Hand"].position);
+
+            float ahead = Mathf.Max(0f, swing);
+            float breath = Mathf.Sin(Time.time * 1.7f);
+            // Yürürken dirsek yalnızca öne gelirken bükülür, koşarken hep dik açıya yakındır
+            float shoulderAngle = Mathf.Lerp(5f + 30f * swing + breath * 0.7f, -6f + 44f * swing, sprintBlend);
+            float elbowAngle = Mathf.Lerp(17f + 47f * ahead * ahead + breath, 92f + 14f * swing, sprintBlend);
+            // El, kolun biraz arkasından gelir
+            float handAngle = shoulderAngle + elbowAngle + Mathf.Lerp(6f - 9f * swing, 4f, sprintBlend);
+
+            // Koşarken eller öne geldikçe göğsün ortasına yaklaşır
+            float inward = Mathf.Lerp(0.04f, 0.16f + 0.22f * ahead, sprintBlend);
+            Vector3 upper = Along(shoulderAngle, Mathf.Lerp(0.13f, 0.2f, sprintBlend));
+            Vector3 lower = Along(shoulderAngle + elbowAngle, -inward);
+            Vector3 hand = Along(handAngle, -inward - 0.05f);
+
+            return new HandPose
+            {
+                Wrist = Vector3.Scale(shoulder, mirror) + ToBody(upper * upperLength + lower * lowerLength, mirror),
+                Fingers = ToBody(hand, mirror),
+                // Avuç uyluğa, koşarken biraz da yere bakar
+                Palm = ToBody(Vector3.Lerp(new Vector3(-1f, -0.1f, -0.28f), new Vector3(-0.75f, -0.75f, -0.1f), sprintBlend), mirror),
+                Elbow = ToBody(new Vector3(0.35f, -0.25f, -1f), mirror),
+            };
+        }
+
+        // Aşağıdan öne doğru açı (derece) ve dışa açıklık
+        private static Vector3 Along(float angle, float outward)
+        {
+            float radians = angle * Mathf.Deg2Rad;
+            return new Vector3(outward, -Mathf.Cos(radians), Mathf.Sin(radians)).normalized;
+        }
+
+        private Vector3 ToBody(Vector3 direction, Vector3 mirror)
+        {
+            return Vector3.Scale(toBody * Vector3.Scale(direction, mirror), mirror);
         }
 
         // swing: 1 kol önde, -1 arkada (karşı ayakla birlikte)
@@ -1054,22 +1124,7 @@ namespace DotGalacticos
                 bone.localRotation = restRotations[bone];
 
             Vector3 mirror = new Vector3(outward.x, 1f, 1f);
-            float reach = Mathf.Lerp(0.04f, 0.075f, sprintBlend);
-            Vector3 wrist = UnarmedWrist;
-            wrist += new Vector3(-0.03f, 0.35f, 1f) * (swing * reach);
-            wrist += new Vector3(0f, 0.04f, 0.02f) * sprintBlend;
-
-            Vector3 fingers = UnarmedFingers + Vector3.up * (0.15f * swing + 0.4f * sprintBlend);
-            HandPose hand = Melee.Show(
-                side == "R",
-                new HandPose
-                {
-                    Wrist = wrist,
-                    Fingers = fingers,
-                    Palm = UnarmedPalm,
-                    Elbow = Vector3.Scale(side == "R" ? RightElbowHint : LeftElbowHint, mirror),
-                }
-            );
+            HandPose hand = Melee.Show(side == "R", HangingArm(side, Mathf.Clamp(swing, -1f, 1f), mirror));
             Quaternion handRotation =
                 Quaternion.LookRotation(
                     Vector3.Scale(hand.Fingers, mirror),
@@ -1439,7 +1494,10 @@ namespace DotGalacticos
             Vector3 offset = new Vector3(handBob.x * 1.2f, handBob.y * 0.8f, 0f) * steady;
 
             // Aşağı bakınca silah gövdenin içine girmesin, öne uzansın.
-            float lookDown = Mathf.InverseLerp(-0.4f, -0.95f, CameraRoot.forward.y);
+            // Sarkan boş kollar ise ne kalkar ne duvardan kaçar.
+            float held = gun != null ? 1f : tension;
+            float wall = wallBlend * held;
+            float lookDown = Mathf.InverseLerp(-0.4f, -0.95f, CameraRoot.forward.y) * held;
             offset += Vector3.up * (0.14f * lookDown * (1f - aim));
             offset += new Vector3(-sway.x, sway.y, 0f) * (0.006f * steady);
             offset += Vector3.back * (pose.Kick * kick);
@@ -1453,13 +1511,13 @@ namespace DotGalacticos
             offset += new Vector3(0.02f, -0.05f, -0.03f) * sprint;
             offset += new Vector3(-0.01f, 0.01f, 0.04f) * workBlend;
 
-            offset += new Vector3(0f, -0.25f * wallBlend, -0.7f * wallBlend);
+            offset += new Vector3(0f, -0.25f * wall, -0.7f * wall);
 
             Quaternion tilt = Quaternion.Euler(
                 35f * lower
                     - 4f * workBlend
                     + 12f * sprint
-                    + 25f * wallBlend
+                    + 25f * wall
                     - kick * pose.Kick * 60f * Mathf.Lerp(1f, 0.6f, aim)
                     - sway.y * steady
                     + Mathf.Sin(Time.time * 1.3f) * BreathAngle * aim,

@@ -321,7 +321,9 @@ public class EnemyReactions : MonoBehaviour
     private bool isBlowPending;
     private float freezeUntil;
     private float staggerUntil;
+    private float dazedSince;
     private float dazedUntil;
+    private bool isShoved;
     private float keepDownUntil;
     private EnemyMelee melee;
     private EnemyFightPose fightPose;
@@ -452,11 +454,20 @@ public class EnemyReactions : MonoBehaviour
         staggerUntil = Mathf.Max(staggerUntil, Time.time + seconds);
     }
 
-    // Dengesi bitti: kolları düşer, sallanır; infaz edilebilir
+    // Sersemken yenen vuruş süreyi biraz uzatır; toplamı sınırlıdır, yoksa hiç toparlanamaz
+    private void StayDazed()
+    {
+        dazedUntil = Mathf.Min(Mathf.Max(dazedUntil, Time.time + 1.1f), dazedSince + MeleeSettings.Current.DazeTime * 1.6f);
+        Stagger(dazedUntil - Time.time);
+        fightPose.MoveTo(DotGalacticos.Melee.FightPose.Dazed, 0.4f);
+    }
+
+    // Dengesi bitti: kolları düşer, sallanır; yakalanabilir, infaz edilebilir
     public void Daze()
     {
         if (!CanBeKnockedDown || !IsStanding)
             return;
+        dazedSince = Time.time;
         dazedUntil = Time.time + MeleeSettings.Current.DazeTime;
         Stagger(MeleeSettings.Current.DazeTime);
         if (melee != null)
@@ -473,13 +484,15 @@ public class EnemyReactions : MonoBehaviour
     public Vector3 CollarPoint => Vector3.Lerp(chest.position, head.position, 0.45f) + transform.forward * 0.1f;
 
     // Dizin vuracağı gövde parçası
-    public Collider BellyCollider
+    public Collider BellyCollider => ColliderOf(BodyRegion.Abdomen, BellyPoint);
+
+    // İki elle itmenin değdiği yer
+    public Collider ChestCollider => ColliderOf(BodyRegion.Torso, ChestPoint);
+
+    private Collider ColliderOf(BodyRegion region, Vector3 point)
     {
-        get
-        {
-            Rigidbody belly = rig.FindBody(BodyRegion.Abdomen, BellyPoint);
-            return belly != null ? belly.GetComponentInChildren<Collider>() : null;
-        }
+        Rigidbody part = rig.FindBody(region, point);
+        return part != null ? part.GetComponentInChildren<Collider>() : null;
     }
 
     public Vector3 Forward => transform.forward;
@@ -591,7 +604,7 @@ public class EnemyReactions : MonoBehaviour
                     new Blow
                     {
                         Kind = StrikeKind.Kick, Damage = 6, Balance = 60f, Weight = 1.5f, Impulse = 24f, Knockback = 0.4f,
-                        Stumble = 15f, Throw = 70f, Freeze = 0.03f, Point = other.ChestPoint, Direction = direction, Collider = struck[i],
+                        Stumble = 15f, Throw = 70f, Freeze = 0.03f, Topples = true, Drops = true, Point = other.ChestPoint, Direction = direction, Collider = struck[i],
                     }
                 );
             }
@@ -682,7 +695,6 @@ public class EnemyReactions : MonoBehaviour
         hitRegion = BodyRegion.Torso;
         HitLanded?.Invoke(this, region, dealt, health.CurrentHealth);
 
-        isBalanceBroken |= IsDazed && blow.Stumble > 0f;
         // Yakası oyuncunun elindeyken savrulmaz
         if (wasHeld && !isFinal)
         {
@@ -691,7 +703,10 @@ public class EnemyReactions : MonoBehaviour
             return;
         }
 
-        bool isThrown = isFinal || blow.Stumble > 0f && isBalanceBroken && CanBeKnockedDown;
+        // Dengesi biten düşman hemen düşmez, ayakta sersemler: yakalamak, infaz etmek ya da sağlam bir vuruşla
+        // yere sermek oyuncunun seçimidir. Sersemken gelen hafif vuruşlar onu sallar ama yıkmaz.
+        bool wasDazed = IsDazed;
+        bool isThrown = isFinal || CanBeKnockedDown && (wasDazed && blow.Drops || isBalanceBroken && blow.Topples);
         if (isThrown)
         {
             // Ayakları yerden kesilir; vurulan yer ve gövde darbenin yönüne savrulur
@@ -700,8 +715,10 @@ public class EnemyReactions : MonoBehaviour
             receiver.ReceiveHit(new DamageHit(0f, blow.Impulse, blow.Point, blow.Direction, null, blow.Collider));
             rig.ApplyImpulse(rig.FindBody(BodyRegion.Torso, ChestPoint), blow.Direction * blow.Throw, ChestPoint);
         }
-        else if (isBalanceBroken)
+        else if (isBalanceBroken && !wasDazed)
             Daze();
+        else if (wasDazed && blow.Kind != StrikeKind.Shove)
+            StayDazed();
         else if (blow.Stumble > 0f && CanBeKnockedDown && (melee == null || !melee.ShrugsOff(blow.Weight)))
             receiver.ReceiveHit(
                 new DamageHit(
@@ -716,6 +733,7 @@ public class EnemyReactions : MonoBehaviour
 
         shoveWay = way.normalized;
         shoveUntil = !isThrown && blow.Stumble >= SlamStumble ? Time.time + 0.7f : 0f;
+        isShoved = blow.Kind == StrikeKind.Shove;
     }
 
     // Savrulan düşmanın sırtı duvara çarparsa ek hasar ve denge kaybı
@@ -723,6 +741,8 @@ public class EnemyReactions : MonoBehaviour
     {
         if (Time.time >= shoveUntil || isBlowPending || rig.IsPhysical || health.CurrentHealth <= 0)
             return;
+        if (isShoved)
+            BumpOthers();
         if (
             !Physics.Raycast(
                 ChestPoint,
@@ -755,8 +775,31 @@ public class EnemyReactions : MonoBehaviour
         health.TakeDamage(SlamDamage, wall.point);
         hitRegion = BodyRegion.Torso;
         HitLanded?.Invoke(this, BodyRegion.Torso, SlamDamage, health.CurrentHealth);
-        if (!isFinal && fighter.LoseBalance(SlamBalance) && CanBeKnockedDown)
+        if (isFinal || !CanBeKnockedDown)
+            return;
+        if (IsDazed)
             reactions.KnockDown();
+        else if (fighter.LoseBalance(SlamBalance))
+            Daze();
+    }
+
+    // İtilen düşman arkasındakine çarpar, o da sendeler
+    private void BumpOthers()
+    {
+        int count = Physics.OverlapSphereNonAlloc(ChestPoint + shoveWay * 0.25f, 0.35f, struck, 1 << BoneLayer, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            EnemyReactions other = struck[i].GetComponentInParent<EnemyReactions>();
+            if (other == null || other == this || !other.IsStanding || other.IsHeld)
+                continue;
+            isShoved = false;
+            other.Stagger(0.7f);
+            other.Push(shoveWay, 0.45f);
+            other.blowPose.Strike(other.ChestPoint, shoveWay, 0.5f, 0.9f * MeleeSettings.Current.Reaction);
+            other.blowPose.Release();
+            MeleeSettings.PlayAt(MeleeSettings.Current.Thud, other.ChestPoint, 0.8f, 0.75f);
+            return;
+        }
     }
 
     // Geriye kayma bu hızla söner (1/sn)
