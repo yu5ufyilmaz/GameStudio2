@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2c8bbc1050d52c8ea64c4eae2f59cdf, type: 3}
+  m_Name: MeleeSettings
+  m_EditorClassIdentifier: 
+  LeftStraight: {fileID: 11400000, guid: 627c00122d9dc8972f7e23e6242a369f, type: 2}
+  RightStraight: {fileID: 11400000, guid: 31800a287395c3b78cca2d105fa4b575, type: 2}
+  LeftGuard:
+    Wrist: {x: 0.14, y: -0.165, z: 0.36}
+    Fingers: {x: -0.2, y: 0.72, z: 0.66}
+    Palm: {x: -0.62, y: -0.5, z: 0.36}
+    Elbow: {x: 0.45, y: -1, z: -0.1}
+  RightGuard:
+    Wrist: {x: 0.165, y: -0.185, z: 0.29}
+    Fingers: {x: -0.24, y: 0.74, z: 0.62}
+    Palm: {x: -0.62, y: -0.5, z: 0.36}
+    Elbow: {x: 0.5, y: -1, z: -0.1}
+  CoverOffset: {x: 0.035, y: -0.02, z: -0.03}
+  Fist:
+  - {x: 42, y: 33, z: -14}
+  - {x: -2, y: -28, z: -13}
+  - {x: 3, y: 48, z: 41}
+  - {x: 10, y: 0, z: -76}
+  - {x: 0, y: 0, z: -114}
+  - {x: 0, y: 0, z: -74}
+  - {x: 3, y: 0, z: -79}
+  - {x: 0, y: 0, z: -114}
+  - {x: 0, y: 0, z: -74}
+  - {x: -5, y: 0, z: -81}
+  - {x: 0, y: 0, z: -114}
+  - {x: 0, y: 0, z: -74}
+  - {x: -14, y: 0, z: -83}
+  - {x: 0, y: 0, z: -112}
+  - {x: 0, y: 0, z: -74}
+  Speed: 1
+  Freeze: 1
+  Camera: 1
+  Pull: 0.6
+  Reaction: 1
+  Lunge: 0.9
+  Volume: 0.9
+  InputBuffer: 0.2
+  SameHandSlowdown: 1.3
+  MissRecovery: 1.35
+  GuardRange: 3.2
+  GuardTime: 3
+  HeadMultiplier: 1.3
+  BodyMultiplier: 1
+  LimbMultiplier: 0.6
+  Flesh:
+  - {fileID: 8300000, guid: 78f240d0761efa6c19d4b238b389da0c, type: 3}
+  - {fileID: 8300000, guid: 79a5e6589da3726ba78ef9bbc17cae99, type: 3}
+  - {fileID: 8300000, guid: 17a0f494556165da99f79850727e65a2, type: 3}
+  - {fileID: 8300000, guid: 23ad74d9dacf79935c6d6fbf5a95aeb9, type: 3}
+  Thud:
+  - {fileID: 8300000, guid: bb8351244229a244fe0c72c09f83e60c, type: 3}
+  - {fileID: 8300000, guid: f4228c16e6976afe7fd67533ff4f7654, type: 3}
+  - {fileID: 8300000, guid: e5e27ee92f56792adfa5986e094d7851, type: 3}
+  Bone:
+  - {fileID: 8300000, guid: 834e1c3ab1b31e8935f20f652838948f, type: 3}
+  - {fileID: 8300000, guid: 82dc55291f3f8b641340020cb00d98af, type: 3}
+  - {fileID: 8300000, guid: 9d1058b391bc762a03f65dc79bffe210, type: 3}
+  Whoosh:
+  - {fileID: 8300000, guid: 373e7422df3061912ecc0d3eea5680aa, type: 3}
+  - {fileID: 8300000, guid: 268ef6b1a7d25b002a047e5ab06a6621, type: 3}
+  - {fileID: 8300000, guid: 7c19d2d326d2b30c146795d801626b49, type: 3}

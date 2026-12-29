@@ -395,6 +395,16 @@ namespace DotGalacticos
         private const float StartSmoothTime = 0.12f;
         private const float StopSmoothTime = 0.09f;
 
+        // Vuruşta düşmana atılma (dünya uzayı, m/sn); yürüme hızına eklenir
+        public Vector3 Lunge { get; set; }
+
+        // Bakışı hedefe doğru çevirir (derece)
+        public void Turn(float yaw, float pitch)
+        {
+            _cinemachineTargetYaw += yaw;
+            _cinemachineTargetPitch += pitch;
+        }
+
         private Vector2 _planarVelocity;
         private Vector2 _planarAcceleration;
         private Vector2 _animationVelocity;
@@ -422,7 +432,7 @@ namespace DotGalacticos
             Vector3 moveVelocity =
                 transform.rotation * new Vector3(_planarVelocity.x, 0f, _planarVelocity.y);
             _controller.Move(
-                (moveVelocity + new Vector3(0.0f, _verticalVelocity, 0.0f)) * Time.deltaTime
+                (moveVelocity + Lunge + new Vector3(0.0f, _verticalVelocity, 0.0f)) * Time.deltaTime
             );
 
             // Animasyon gerçek hıza uyar; duvara dayanınca bacaklar yerinde koşmaz.

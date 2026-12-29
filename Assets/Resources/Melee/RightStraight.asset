@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b26c0f8984afedba37e8d81073a9c5d, type: 3}
+  m_Name: RightStraight
+  m_EditorClassIdentifier: 
+  ContactTime: 0.18
+  RecoveryTime: 0.3
+  ChainAt: 0.4
+  Damage: 9
+  Balance: 16
+  Weight: 1.1
+  Impulse: 15
+  Knockback: 0.14
+  Direction: {x: -0.38, y: 0.03, z: 1}
+  Freeze: 0.085
+  CameraKick: {x: -0.8, y: -1.5, z: 0.9}
+  WindupShare: 0.32
+  Windup:
+    Wrist: {x: 0.185, y: -0.185, z: 0.23}
+    Fingers: {x: -0.14, y: 0.45, z: 0.88}
+    Palm: {x: -0.62, y: -0.68, z: 0.25}
+    Elbow: {x: 0.75, y: -0.9, z: -0.3}
+  Contact:
+    Wrist: {x: 0.04, y: -0.065, z: 0.53}
+    Fingers: {x: -0.1, y: 0.2, z: 1}
+    Palm: {x: -0.45, y: -0.9, z: 0.1}
+    Elbow: {x: 0.35, y: -1, z: -0.2}
+  Arc: {x: 0.02, y: -0.015, z: 0}
+  BodyYaw: 34
+  BodyPush: {x: 0.04, y: -0.05, z: 0.18}
+  Reach: 0.64

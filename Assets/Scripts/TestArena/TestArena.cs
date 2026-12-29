@@ -65,6 +65,12 @@ public class TestArena : MonoBehaviour
     private int damageTaken;
     private GUIStyle textStyle;
 
+    // Yumruk hedefi: başlangıcın solunda durur, vurulsa da yerinden ayrılmaz, yüzünü oyuncuya döner
+    private static readonly Vector3 PunchPoint = new Vector3(-4f, 0f, 1.5f);
+    private Transform punchPoint;
+    private GameObject punchTarget;
+    private MeleeTuningPanel tuning;
+
     private void Awake()
     {
         // Zemin ve duvarlar bu nesnenin altında
@@ -99,6 +105,12 @@ public class TestArena : MonoBehaviour
     {
         for (int i = 0; i < targets.Length; i++)
             targets[i] = SpawnEnemy(EnemyPrefab, TargetPoints[i], true);
+        punchPoint = new GameObject("Punch Point").transform;
+        punchPoint.SetParent(transform, false);
+        punchPoint.position = PunchPoint;
+        punchPoint.rotation = Quaternion.LookRotation(-PunchPoint);
+        SpawnPunchTarget();
+        tuning = gameObject.AddComponent<MeleeTuningPanel>();
         ResetArena();
     }
 
@@ -119,6 +131,8 @@ public class TestArena : MonoBehaviour
             SpawnBoss();
         if (Input.GetKeyDown(KeyCode.F1))
             showHelp = !showHelp;
+
+        TendPunchTarget();
 
         if (isImmortal && player.CurrentHealth > 0 && player.CurrentHealth < player.MaxHealth)
             player.GainHealth(player.MaxHealth);
@@ -163,6 +177,37 @@ public class TestArena : MonoBehaviour
         controller.SetPatrolPoints(patrol);
         controller.SetPassive(passive);
         return enemy;
+    }
+
+    private void SpawnPunchTarget()
+    {
+        punchTarget = SpawnEnemy(EnemyPrefab, punchPoint, true);
+        punchTarget.GetComponent<EnemyController>().SetPatrolPoints(new[] { punchPoint });
+    }
+
+    private void TendPunchTarget()
+    {
+        if (punchTarget == null || !punchTarget.TryGetComponent(out EnemyReactions reactions) || !reactions.IsStanding)
+            return;
+        // Dayanıklı hedef: can dolar, vuruş hissi uzun uzun denenebilir
+        EnemyHealth health = punchTarget.GetComponent<EnemyHealth>();
+        if (tuning.IsTargetTough && health.CurrentHealth < health.MaxHealth / 2)
+            health.CurrentHealth = health.MaxHealth;
+
+        Vector3 toPlayer = player.transform.position - punchTarget.transform.position;
+        toPlayer.y = 0f;
+        if (toPlayer.sqrMagnitude > 0.01f)
+            punchTarget.transform.rotation = Quaternion.RotateTowards(
+                punchTarget.transform.rotation,
+                Quaternion.LookRotation(toPlayer),
+                160f * Time.deltaTime
+            );
+    }
+
+    private IEnumerator RespawnPunchTarget()
+    {
+        yield return new WaitForSeconds(TargetRespawnTime);
+        SpawnPunchTarget();
     }
 
     private IEnumerator RespawnTarget(int index)
@@ -222,6 +267,8 @@ public class TestArena : MonoBehaviour
         int target = System.Array.IndexOf(targets, enemy.gameObject);
         if (target >= 0 && healthLeft <= 0)
             StartCoroutine(RespawnTarget(target));
+        if (enemy.gameObject == punchTarget && healthLeft <= 0)
+            StartCoroutine(RespawnPunchTarget());
     }
 
     private static string RegionName(BodyRegion region)
@@ -265,6 +312,8 @@ public class TestArena : MonoBehaviour
                 + $"N: ölümsüzlük {(isImmortal ? "açık" : "kapalı")}\n"
                 + "B: sıradaki boss\n"
                 + "1 / 2 / 3 / 5: silah seç (5: M1911)    F: yerdeki silahı al\n"
+                + "4: silahı kaldır    Eller boşken sol / sağ tık: sol / sağ direkt\n"
+                + "F2: yumruk ayarları\n"
                 + "F1: bu listeyi gizle\n\n"
                 + text;
         text += string.Join("\n", hits);

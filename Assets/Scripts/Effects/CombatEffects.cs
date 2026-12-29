@@ -135,6 +135,33 @@ public class CombatEffects : MonoBehaviour
         }
     }
 
+    // Yumrukla patlayan ağız ve burun: birkaç damla vuruşun yönüne sıçrar, yere küçük bir leke düşer.
+    // Mermi yarası gibi bulut çıkarmaz.
+    public static void BloodSpit(Vector3 point, Vector3 direction, float amount)
+    {
+        CombatEffects fx = Get();
+        amount *= fx.settings.BloodAmount;
+        if (amount <= 0f)
+            return;
+        for (int i = Mathf.CeilToInt(Random.Range(6f, 11f) * amount); i > 0; i--)
+        {
+            Emit(
+                fx.drops,
+                point + Random.insideUnitSphere * 0.02f,
+                (direction.normalized + Random.insideUnitSphere * 0.55f) * Random.Range(0.8f, 3.2f)
+                    + Vector3.up * Random.Range(0f, 0.7f),
+                Random.Range(0.005f, 0.015f),
+                Random.Range(0.35f, 0.8f)
+            );
+        }
+        if (Random.value < 0.5f * amount)
+            fx.FloorStain(
+                point + Vector3.ProjectOnPlane(direction, Vector3.up) * Random.Range(0.1f, 0.7f),
+                Random.Range(0.08f, 0.2f),
+                direction
+            );
+    }
+
     // Yaralının yürürken yere bıraktığı damla
     public static void BloodDrip(Vector3 point)
     {
