@@ -1,68 +1,195 @@
 using UnityEngine;
+using UnityEngine.AI;
 
+// Menteşesi etrafında dönen kapı. Oyuncu E ile açıp kapatır, yürüyen düşmanlar yaklaşınca kendiliğinden açılır.
+[RequireComponent(typeof(BoxCollider), typeof(Rigidbody))]
 public class DoorController : MonoBehaviour
 {
-    public Transform door; // Kapının Transform bileşeni
-    public float openAngle = 90f; // Kapının açılacağı açı
-    public float openSpeed = 2f; // Kapının açılma hızı
-    private bool isOpen = false; // Kapının açık mı kapalı mı olduğunu kontrol eder
-    private Quaternion closedRotation; // Kapının kapalı pozisyonu
-    private Quaternion openRotation; // Kapının açık pozisyonu
+    private const float EnemyCheckInterval = 0.25f;
+    private const int EnemyMask = (1 << 9) | (1 << 10); // Enemy, Bones
 
-    public AudioClip openSound; // Kapı açılma sesi
-    private AudioSource audioSource; // AudioSource bileşeni
+    [Tooltip("Menteşenin yeri, kapının kendi uzayında")]
+    [SerializeField]
+    private Vector3 hinge;
+
+    [Tooltip("Çift kanatlı kapıda diğer kanat; ikisi birlikte açılır")]
+    [SerializeField]
+    private DoorController partner;
+
+    [SerializeField]
+    private float openAngle = 85f;
+
+    [Tooltip("Tam açılma süresi (saniye)")]
+    [SerializeField]
+    private float swingTime = 0.55f;
+
+    [Tooltip("Düşman bu kadar yaklaşınca kapı açılır (metre)")]
+    [SerializeField]
+    private float enemyRange = 1.4f;
+
+    [SerializeField]
+    private AudioClip openSound;
+
+    public bool IsOpen { get; private set; }
+
+    private static readonly Collider[] Nearby = new Collider[32];
+
+    private BoxCollider box;
+    private CharacterController player;
+    private AudioSource audioSource;
+
+    private Vector3 closedPosition;
+    private Quaternion closedRotation;
+    private Vector3 hingePoint;
+    private Vector3 closedCenter;
+
+    private float angle;
+    private float startAngle;
+    private float targetAngle;
+    private float swing = 1f; // 0 hareketin başı, 1 sonu
+    private bool ignoringPlayer;
+    private float nextEnemyCheck;
+
+    private void Awake()
+    {
+        box = GetComponent<BoxCollider>();
+        closedPosition = transform.position;
+        closedRotation = transform.rotation;
+        hingePoint = transform.TransformPoint(hinge);
+        closedCenter = transform.TransformPoint(box.center);
+        nextEnemyCheck = Time.time + Random.value * EnemyCheckInterval;
+
+        if (openSound != null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.clip = openSound;
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 1f;
+        }
+    }
 
     private void Start()
     {
-        closedRotation = door.rotation;
-        openRotation = closedRotation * Quaternion.Euler(0, 0, openAngle); // Y ekseninde açılacak
-
-        // AudioSource bileşenini ekle
-        audioSource = gameObject.AddComponent<AudioSource>();
-        audioSource.clip = openSound; // Ses kaynağını ayarla
+        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+        if (playerObject != null)
+            player = playerObject.GetComponent<CharacterController>();
     }
 
     private void Update()
     {
-        // Kapının açılma ve kapanma animasyonu
-        if (isOpen)
+        if (swing < 1f)
+            Swing();
+        else if (ignoringPlayer && !TouchesPlayer())
+            IgnorePlayer(false);
+
+        if (!IsOpen && Time.time >= nextEnemyCheck)
         {
-            door.rotation = Quaternion.Slerp(
-                door.rotation,
-                openRotation,
-                Time.deltaTime * openSpeed
-            );
-        }
-        else
-        {
-            door.rotation = Quaternion.Slerp(
-                door.rotation,
-                closedRotation,
-                Time.deltaTime * openSpeed
-            );
+            nextEnemyCheck = Time.time + EnemyCheckInterval;
+            OpenForEnemies();
         }
     }
 
-    public void ToggleDoor(Vector3 playerPosition)
+    // Kapı her zaman açan kişiden uzağa doğru açılır.
+    public void ToggleDoor(Vector3 userPosition)
     {
-        audioSource.volume = PlayerPrefs.GetFloat("SFXVolume");
-        // Oyuncunun kapının hangi tarafında olduğunu kontrol et
-        Vector3 doorPosition = door.position;
-        if (playerPosition.x < doorPosition.x) // Oyuncu kapının sol tarafındaysa
-        {
-            openRotation = closedRotation * Quaternion.Euler(0, 0, -openAngle); // Kapı sola açılacak
-        }
-        else // Oyuncu kapının sağ tarafındaysa
-        {
-            openRotation = closedRotation * Quaternion.Euler(0, 0, openAngle); // Kapı sağa açılacak
-        }
+        SetOpen(!IsOpen, userPosition);
+    }
 
-        isOpen = !isOpen; // Kapının durumunu değiştir
+    private void SetOpen(bool open, Vector3 userPosition)
+    {
+        Vector3 leaf = Flat(closedCenter - hingePoint);
+        Vector3 normal = Vector3.Cross(Vector3.up, leaf).normalized;
+        Vector3 away = Vector3.Dot(userPosition - closedCenter, normal) > 0f ? -normal : normal;
 
-        // Kapı açıldığında ses çal
-        if (isOpen && openSound != null)
+        Move(open, away);
+        if (partner != null)
+            partner.Move(open, away);
+    }
+
+    private void Move(bool open, Vector3 away)
+    {
+        if (open == IsOpen)
+            return;
+
+        IsOpen = open;
+        startAngle = angle;
+        targetAngle = 0f;
+        if (open)
         {
+            // Pozitif açı kapıyı "up x leaf" yönüne götürür.
+            Vector3 positiveSide = Vector3.Cross(Vector3.up, Flat(closedCenter - hingePoint));
+            targetAngle = Vector3.Dot(positiveSide, away) > 0f ? openAngle : -openAngle;
+        }
+        swing = 0f;
+
+        // Dönen kanat oyuncuyu duvara sıkıştırmasın; oyuncu çekilince tekrar katı olur.
+        IgnorePlayer(true);
+
+        if (open && audioSource != null)
+        {
+            audioSource.volume = PlayerPrefs.GetFloat("SFXVolume");
             audioSource.Play();
         }
+    }
+
+    private void Swing()
+    {
+        swing = Mathf.MoveTowards(swing, 1f, Time.deltaTime / swingTime);
+        angle = Mathf.Lerp(startAngle, targetAngle, Mathf.SmoothStep(0f, 1f, swing));
+
+        Quaternion turn = Quaternion.AngleAxis(angle, Vector3.up);
+        transform.SetPositionAndRotation(
+            hingePoint + turn * (closedPosition - hingePoint),
+            turn * closedRotation
+        );
+    }
+
+    private void OpenForEnemies()
+    {
+        int count = Physics.OverlapSphereNonAlloc(
+            closedCenter,
+            enemyRange,
+            Nearby,
+            EnemyMask,
+            QueryTriggerInteraction.Collide
+        );
+        for (int i = 0; i < count; i++)
+        {
+            NavMeshAgent agent = Nearby[i].GetComponentInParent<NavMeshAgent>();
+            if (agent != null && agent.enabled && agent.velocity.sqrMagnitude > 0.04f)
+            {
+                SetOpen(true, agent.transform.position);
+                return;
+            }
+        }
+    }
+
+    private void IgnorePlayer(bool ignore)
+    {
+        ignoringPlayer = ignore && player != null;
+        if (player != null)
+            Physics.IgnoreCollision(box, player, ignore);
+    }
+
+    private bool TouchesPlayer()
+    {
+        return player != null
+            && player.enabled
+            && Physics.ComputePenetration(
+                box,
+                transform.position,
+                transform.rotation,
+                player,
+                player.transform.position,
+                player.transform.rotation,
+                out _,
+                out _
+            );
+    }
+
+    private static Vector3 Flat(Vector3 vector)
+    {
+        vector.y = 0f;
+        return vector;
     }
 }
