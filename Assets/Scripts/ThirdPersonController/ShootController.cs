@@ -108,6 +108,10 @@ namespace DotGalacticos.Guns.Demo
 
         void Update()
         {
+            // Yükleme ekranı açıkken ateş ve nişan çalışmasın
+            if (LoadingScreen.IsVisible)
+                return;
+
             AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
 
             if (ShouldAutoReload() || ShouldManuelReload())

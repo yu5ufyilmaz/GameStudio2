@@ -53,40 +53,13 @@ public class RoomTransparencyManager : MonoBehaviour
             }
         }
 
-        // Streaming Manager ile entegrasyon
-        if (StreamingManager.Instance != null)
-        {
-            // Streaming events'i dinle (eğer StreamingManager'da public eventler varsa)
-            InvokeRepeating(nameof(CheckForNewRooms), 1f, 2f); // 2 saniyede bir yeni room'ları kontrol et
-        }
-
-        FindRoomsAutomatically();
-    }
-
-    private void CheckForNewRooms()
-    {
-        // Aktif olmayan room'ları temizle
-        rooms.RemoveAll(room =>
-            room.roomCollider == null || !room.roomCollider.gameObject.activeInHierarchy
-        );
-
-        // Yeni room'ları ekle
         FindRoomsAutomatically();
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name == "SinsCity_P_T")
-        {
-            needsRoomRefresh = true;
-            Invoke(nameof(RefreshAfterSceneLoad), 1f); // 1 saniye bekle
-        }
-    }
-
-    private void RefreshAfterSceneLoad()
-    {
-        InitializeSystem();
-        needsRoomRefresh = false;
+        // Yeni room'lar sadece bir sahne yüklendiğinde gelir, sürekli taramaya gerek yok
+        needsRoomRefresh = true;
     }
 
     void Update()
@@ -107,8 +80,7 @@ public class RoomTransparencyManager : MonoBehaviour
         {
             lastUpdateTime = Time.time;
 
-            // Room listesi boşsa veya yenileme gerekiyorsa
-            if (rooms.Count == 0 || needsRoomRefresh)
+            if (needsRoomRefresh)
             {
                 FindRoomsAutomatically();
                 needsRoomRefresh = false;

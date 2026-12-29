@@ -28,6 +28,10 @@ public class PauseGame : MonoBehaviour
 
     void Update()
     {
+        // Yükleme sırasında menü açılmasın
+        if (LoadingScreen.IsVisible)
+            return;
+
         // ESC tuşuna basıldığında duraklatma işlemi
         if (Input.GetKeyDown(KeyCode.Escape))
         {

@@ -38,7 +38,23 @@ public class SoundManager : MonoBehaviour
     // Yeni sahne yüklendiğinde çağrılır
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        FindAllAudioSources();
+        if (mode == LoadSceneMode.Single)
+        {
+            FindAllAudioSources();
+            return;
+        }
+
+        // Parça parça yüklenen binalarda sadece yeni gelen sahneyi tara
+        musicSources.RemoveAll(source => source == null);
+        sfxSources.RemoveAll(source => source == null);
+
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            foreach (AudioSource source in root.GetComponentsInChildren<AudioSource>())
+            {
+                RegisterAudioSource(source);
+            }
+        }
     }
 
     // Tüm AudioSource bileşenlerini bul ve gruplandır

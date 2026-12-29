@@ -1,3 +1,4 @@
+using DotGalacticos;
 using UnityEngine;
 
 public class ReSpawnPlayer : MonoBehaviour
@@ -8,10 +9,13 @@ public class ReSpawnPlayer : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         // Eğer tetikleyici alanına giren nesne "Player" tag'ine sahipse
-        if (other.CompareTag("Player"))
+        if (
+            other.CompareTag("Player")
+            && other.TryGetComponent(out ThirdPersonController controller)
+        )
         {
             // Player nesnesinin konumunu teleportTarget pozisyonuna ayarla
-            other.transform.position = teleportTarget.position;
+            controller.Teleport(teleportTarget.position);
             // İstersen rotasyonu da aynen set edebilirsin:
             // other.transform.rotation = teleportTarget.rotation;
         }
