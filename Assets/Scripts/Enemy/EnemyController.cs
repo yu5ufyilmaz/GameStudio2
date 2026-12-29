@@ -354,6 +354,8 @@ public class EnemyController : MonoBehaviour
 
         _animationBlend = Mathf.Lerp(_animationBlend, animSpeed, Time.deltaTime * speedChangeRate);
         animator.SetFloat("Speed", gaits != null && gaits.Length > 0 ? MatchClipSpeed(_animationBlend) : _animationBlend);
+        if (Aim != null && gaits != null && gaits.Length > 0 && _animationBlend > patrolSpeed + 0.6f)
+            Aim.CarryReady();
     }
 
     // Hareket ağacında adımları bu hıza uyan yeri bulur. Hız hiçbir klibe uymuyorsa klip yavaşlar ya da hızlanır,
