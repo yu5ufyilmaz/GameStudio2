@@ -45,7 +45,7 @@ namespace DotGalacticos.Guns
         public bool canShoot = true;
 
         private ParticleSystem ShootSystem;
-        private ObjectPool<TrailRenderer> TrailPool;
+        private ObjectPool<LineRenderer> TrailPool;
 
         [SerializeField]
         private AudioClip shootSound;
@@ -68,7 +68,11 @@ namespace DotGalacticos.Guns
             AmmoConfig.CurrentClipAmmo = AmmoConfig.ClipSize;
             AmmoConfig.CurrentAmmo = AmmoConfig.MaxAmmo;*/
 
-            TrailPool = new ObjectPool<TrailRenderer>(CreateTrail);
+            TrailPool = new ObjectPool<LineRenderer>(
+                CreateTrail,
+                actionOnRelease: tracer => tracer.enabled = false,
+                actionOnDestroy: tracer => Destroy(tracer.gameObject)
+            );
 
             Model = Instantiate(ModelPrefab);
             Model.transform.SetParent(Parent, false);
@@ -145,8 +149,8 @@ namespace DotGalacticos.Guns
         // Atılan toplam el sayısı; geri tepme görüntüsü bunu izler
         public int ShotCount { get; private set; }
 
-        // view: kameranın Transform'u. Mermi onun baktığı yöne gider.
-        public void Shoot(Transform view)
+        // aim: gözden hedefe giden çizgi. İsabet buna göre hesaplanır.
+        public void Shoot(Ray aim)
         {
             if (Time.time - LastShootTime - ShootConfig.FireRate > Time.deltaTime)
             {
@@ -178,13 +182,14 @@ namespace DotGalacticos.Guns
                     {
                         // Saçılma bakış yönüne göre: x sağ-sol, y yukarı-aşağı
                         Vector3 shootDirection = (
-                            view.forward + view.rotation * ShootConfig.GetSpread()
+                            aim.direction
+                            + Quaternion.LookRotation(aim.direction) * ShootConfig.GetSpread()
                         ).normalized;
 
                         // İsabet kameradan hesaplanır, iz namludan çıkar
                         if (
                             Physics.Raycast(
-                                view.position,
+                                aim.origin,
                                 shootDirection,
                                 out RaycastHit hit,
                                 float.MaxValue,
@@ -202,7 +207,7 @@ namespace DotGalacticos.Guns
                             ActiveMonoBehaviour.StartCoroutine(
                                 PlayTrail(
                                     ShootSystem.transform.position,
-                                    view.position + (shootDirection * TrailConfig.MissDistance),
+                                    aim.origin + (shootDirection * TrailConfig.MissDistance),
                                     new RaycastHit()
                                 )
                             );
@@ -221,7 +226,7 @@ namespace DotGalacticos.Guns
             }
         }
 
-        public void Tick(bool WantsToShoot, Transform view)
+        public void Tick(bool WantsToShoot, Ray aim)
         {
             Model.transform.localRotation = Quaternion.Lerp(
                 Model.transform.localRotation,
@@ -231,7 +236,7 @@ namespace DotGalacticos.Guns
             if (WantsToShoot)
             {
                 LastFrameWantedToShoot = true;
-                Shoot(view);
+                Shoot(aim);
             }
             if (LastFrameWantedToShoot)
             {
@@ -253,26 +258,26 @@ namespace DotGalacticos.Guns
 
         private IEnumerator PlayTrail(Vector3 StartPoint, Vector3 EndPoint, RaycastHit Hit)
         {
-            TrailRenderer instance = TrailPool.Get();
-            instance.gameObject.SetActive(true);
-            instance.transform.position = StartPoint;
-            yield return null;
-
-            instance.emitting = true;
-
             float distance = Vector3.Distance(StartPoint, EndPoint);
-            float remainingDistance = distance;
-            while (remainingDistance > 0)
+            Vector3 direction = (EndPoint - StartPoint).normalized;
+
+            // İz, namludan hedefe uçan kısa ve ince bir ışık çizgisidir; arkasında iz bırakmaz.
+            LineRenderer tracer = TrailPool.Get();
+            float head = 0f;
+            while (head < distance)
             {
-                instance.transform.position = Vector3.Lerp(
-                    StartPoint,
-                    EndPoint,
-                    Mathf.Clamp01(1 - (remainingDistance / distance))
-                );
-                remainingDistance -= TrailConfig.SimulationSpeed * Time.deltaTime;
+                head += TrailConfig.SimulationSpeed * Time.deltaTime;
+                float front = Mathf.Min(head, distance);
+                float back = Mathf.Max(head - TrailConfig.Length, MuzzleGap);
+
+                tracer.enabled = back < front;
+                tracer.SetPosition(0, StartPoint + direction * back);
+                tracer.SetPosition(1, StartPoint + direction * front);
+                // Uzakta bir pikselden ince kalıp titremesin
+                tracer.widthMultiplier = Mathf.Max(TrailConfig.Width, front * 0.0008f);
                 yield return null;
             }
-            instance.transform.position = EndPoint;
+            TrailPool.Release(tracer);
 
             if (Hit.collider != null)
             {
@@ -289,28 +294,23 @@ namespace DotGalacticos.Guns
                     }
                 }
             }
-
-            yield return new WaitForSeconds(TrailConfig.Duration);
-            yield return null;
-            instance.emitting = false;
-            instance.gameObject.SetActive(false);
-            TrailPool.Release(instance);
         }
 
-        private TrailRenderer CreateTrail()
+        // İz namlunun biraz ilerisinde başlar, yoksa kameranın dibinde kalın bir çubuk gibi görünür
+        private const float MuzzleGap = 1.5f;
+
+        private LineRenderer CreateTrail()
         {
-            GameObject Instance = new GameObject("Bullet Trail");
-            TrailRenderer trail = Instance.AddComponent<TrailRenderer>();
-            trail.colorGradient = TrailConfig.Color;
-            trail.material = TrailConfig.Material;
-            trail.widthCurve = TrailConfig.WidthCurve;
-            trail.time = TrailConfig.Duration;
-            trail.minVertexDistance = TrailConfig.MinVertexDistance;
-
-            trail.emitting = false;
-            trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-
-            return trail;
+            LineRenderer tracer = new GameObject("Bullet Tracer").AddComponent<LineRenderer>();
+            tracer.sharedMaterial = TrailConfig.Material;
+            tracer.positionCount = 2;
+            tracer.generateLightingData = true;
+            // Arkası sivri, ucu kalın
+            tracer.widthCurve = AnimationCurve.Linear(0f, 0.15f, 1f, 1f);
+            tracer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            tracer.receiveShadows = false;
+            tracer.enabled = false;
+            return tracer;
         }
 
         public object Clone()
