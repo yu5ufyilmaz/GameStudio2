@@ -14,11 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   HitMask:
     serializedVersion: 2
-    m_Bits: 769
+    m_Bits: 1281
   FireRate: 1
   RecoilRecoverySpeed: 1
   MaxSpreadTime: 1
   BulletPerShoot: 9
+  Impulse: 2
   ShakeIntensity: 2
   ShakeTime: 1
   SpreadType: 1

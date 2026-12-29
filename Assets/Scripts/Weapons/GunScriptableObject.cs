@@ -281,7 +281,17 @@ namespace DotGalacticos.Guns
 
             if (Hit.collider != null)
             {
-                if (Hit.collider.TryGetComponent<IDamageable>(out IDamageable damageable))
+                EnemyReactions enemy = Hit.collider.GetComponentInParent<EnemyReactions>();
+                if (enemy != null && enemy.IsReady)
+                {
+                    enemy.TakeHit(
+                        DamageConfig.GetDamage(distance),
+                        ShootConfig.Impulse,
+                        Hit,
+                        direction
+                    );
+                }
+                else if (Hit.collider.TryGetComponent<IDamageable>(out IDamageable damageable))
                 {
                     damageable.TakeDamage(DamageConfig.GetDamage(distance), Hit.point); // Vurulduğu nokta
                 }

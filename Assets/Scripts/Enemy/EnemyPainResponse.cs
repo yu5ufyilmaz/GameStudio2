@@ -7,16 +7,23 @@ public class EnemyPainResponse : MonoBehaviour
     public EnemyHealth health;
 
     private int painAnimationCount = 3;
+    private EnemyReactions reactions;
 
     void Start()
     {
         animator = GetComponent<Animator>();
         health = GetComponent<EnemyHealth>();
+        reactions = GetComponent<EnemyReactions>();
     }
 
-    // Update is called once per frame
+    // Fizik tabanlı tepkiler varsa hazır animasyonlar onların üstüne binmesin
+    private bool HasPhysicalReactions => reactions != null && reactions.IsReady;
+
     public void HandlePain()
     {
+        if (HasPhysicalReactions)
+            return;
+
         // Choose a random pain trigger from the list
         int painIndex = Random.Range(0, painAnimationCount);
         animator.SetFloat("PainIndex", painIndex);
@@ -26,6 +33,9 @@ public class EnemyPainResponse : MonoBehaviour
 
     public void HandleDeath()
     {
+        if (HasPhysicalReactions)
+            return;
+
         animator.SetTrigger("Die");
     }
 }

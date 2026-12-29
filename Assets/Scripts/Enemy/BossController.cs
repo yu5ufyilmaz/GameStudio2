@@ -28,7 +28,7 @@ public class BossController : EnemyController
             {
                 base.Update();
             }
-            else
+            else if (!IsReacting)
             {
                 UpdateAnimation();
                 // Sadece devriye davranışı, saldırıya geçmez

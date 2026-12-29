@@ -18,6 +18,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
         set => _MaxHealth = value;
     }
     private RagdollEnabler ragdollEnabler;
+    private EnemyReactions reactions;
 
     [SerializeField]
     private float fadeOutDelay = 10f;
@@ -38,6 +39,7 @@ public class EnemyHealth : MonoBehaviour, IDamageable
         {
             ragdollEnabler = GetComponent<RagdollEnabler>();
         }
+        reactions = GetComponent<EnemyReactions>();
     }
 
     private void OnEnable()
@@ -60,7 +62,13 @@ public class EnemyHealth : MonoBehaviour, IDamageable
         if (CurrentHealth == 0 && damageTaken != 0)
         {
             OnDeath?.Invoke(transform.position);
-            if (ragdollEnabler != null)
+            if (reactions != null && reactions.IsReady)
+            {
+                reactions.Kill();
+                Icon.SetActive(false);
+                StartCoroutine(FadeOut());
+            }
+            else if (ragdollEnabler != null)
             {
                 ragdollEnabler.EnableRagdoll();
                 Icon.SetActive(false);
@@ -92,7 +100,11 @@ public class EnemyHealth : MonoBehaviour, IDamageable
     private IEnumerator FadeOut()
     {
         yield return new WaitForSeconds(fadeOutDelay);
-        if (ragdollEnabler != null)
+        if (reactions != null && reactions.IsReady)
+        {
+            reactions.Freeze();
+        }
+        else if (ragdollEnabler != null)
         {
             ragdollEnabler.DisableAllRigidbodies();
         }
