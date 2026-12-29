@@ -3,7 +3,8 @@ using UnityEngine;
 
 // Düşmanın silahını oyuncuya doğrultur ve her atışta tepme verir.
 // Hazır ateş animasyonu başka bir duruş için çekildiğinden kollar göğe bakıyor, atışlarla da eş gitmiyordu;
-// burada iki el silahta, namlu hedefte durur. EnemyReactions gövdeyi kurunca ekler.
+// burada iki el silahta, namlu hedefte durur. Nişan almadığı sürece silah, yürüyüşle salınan sağ elde taşınır.
+// EnemyReactions gövdeyi kurunca ekler.
 [DisallowMultipleComponent]
 public class EnemyAim : MonoBehaviour
 {
@@ -28,11 +29,18 @@ public class EnemyAim : MonoBehaviour
     private float recoil;
     private float recoilVelocity;
 
-    private readonly Transform[] changed = new Transform[9];
-    private readonly Quaternion[] saved = new Quaternion[9];
+    // 9 gövde ve kol kemiği, sonra her elde 5 parmağın üçer boğumu
+    private readonly Transform[] changed = new Transform[BodyBones + 30];
+    private readonly Quaternion[] saved = new Quaternion[BodyBones + 30];
+    private const int BodyBones = 9;
+
+    // Parmak boğumlarının bükülmesi: başparmak, işaret (tetikte), orta, yüzük, serçe
+    private static readonly float[] GripCurl = { 12f, 20f, 25f, 28f, 48f, 30f, 72f, 95f, 55f, 76f, 97f, 55f, 80f, 98f, 55f };
+    private static readonly float[] SupportCurl = { 8f, 12f, 15f, 42f, 55f, 30f, 46f, 58f, 30f, 50f, 60f, 32f, 54f, 62f, 34f };
+    private static readonly float[] RelaxedCurl = { 6f, 12f, 12f, 14f, 22f, 14f, 20f, 28f, 16f, 25f, 32f, 18f, 30f, 36f, 20f };
     private bool isApplied;
 
-    public bool IsOnTarget => arms == null || weight > 0.95f;
+    public bool IsOnTarget => arms == null || gun != null && weight > 0.95f;
     public Transform Gun => gun;
 
     public Vector3 Muzzle => gun.TransformPoint(MuzzlePoint);
@@ -61,6 +69,13 @@ public class EnemyAim : MonoBehaviour
         };
         for (int i = 0; i < bones.Length; i++)
             changed[i] = arms.Bone(bones[i]);
+
+        for (int side = 0; side < 2; side++)
+        {
+            HumanBodyBones first = side == 0 ? HumanBodyBones.LeftThumbProximal : HumanBodyBones.RightThumbProximal;
+            for (int i = 0; i < 15; i++)
+                changed[BodyBones + side * 15 + i] = arms.Bone(first + i);
+        }
 
         TakeGun(pistolModel);
         rig.PoseReady += Apply;
@@ -97,7 +112,7 @@ public class EnemyAim : MonoBehaviour
         Vector3 top = Vector3.Cross(palm, along).normalized;
         float reach = finger != null ? Vector3.Distance(finger.position, hand.position) : 0.09f;
         gun.rotation = Quaternion.LookRotation(along, top) * Quaternion.Inverse(Quaternion.LookRotation(BarrelAxis, TopAxis));
-        gun.position = hand.position + along * (reach * 0.72f) + palm * (reach * 0.3f) + top * (reach * 0.12f);
+        gun.position = hand.position + along * (reach * 0.6f) + palm * (reach * 0.3f) + top * (reach * 0.12f);
         gun.localScale = Vector3.one * (PistolLength / ModelLength / Mathf.Max(0.0001f, hand.lossyScale.x));
     }
 
@@ -111,6 +126,14 @@ public class EnemyAim : MonoBehaviour
     public void Lower()
     {
         wantsAim = false;
+    }
+
+    // Silah kopan kolla birlikte gittiyse artık nişan alınmaz
+    public void Drop()
+    {
+        gun = null;
+        wantsAim = false;
+        weight = 0f;
     }
 
     public void Kick()
@@ -137,7 +160,7 @@ public class EnemyAim : MonoBehaviour
             recoilVelocity += (-recoil * 260f - recoilVelocity * 24f) * dt * 0.25f;
             recoil += recoilVelocity * dt * 0.25f;
         }
-        if (weight <= 0f || gun == null)
+        if (gun == null)
             return;
 
         for (int i = 0; i < changed.Length; i++)
@@ -146,6 +169,57 @@ public class EnemyAim : MonoBehaviour
         isApplied = true;
 
         float blend = Mathf.SmoothStep(0f, 1f, weight);
+        if (weight > 0f)
+            Aim(blend);
+        Curl(false, GripCurl, GripCurl, 0f);
+        Curl(true, RelaxedCurl, SupportCurl, blend);
+    }
+
+    // Parmakları elin düz halinden başlayarak avuca doğru büker; alttaki klipte parmaklar nasıl olursa olsun
+    private void Curl(bool left, float[] from, float[] to, float blend)
+    {
+        Transform hand = arms.Hand(left);
+        Transform middle = arms.Finger(left);
+        Vector3 palm = arms.PalmFacing(left);
+        if (middle == null || palm == Vector3.zero)
+            return;
+        Vector3 along = Vector3.ProjectOnPlane(middle.position - hand.position, palm).normalized;
+        int start = BodyBones + (left ? 0 : 15);
+        for (int finger = 0; finger < 5; finger++)
+        {
+            Transform knuckle = changed[start + finger * 3];
+            if (knuckle == null)
+                continue;
+            // Başparmak yandan gelir, ötekiler avuca kapanır
+            Vector3 straight = along;
+            if (finger == 0)
+            {
+                Vector3 outward = Vector3.ProjectOnPlane(knuckle.position - hand.position, palm);
+                outward = Vector3.ProjectOnPlane(outward, along).normalized;
+                straight = (along + outward * 0.35f + palm * 0.45f).normalized;
+            }
+            Vector3 axis = Vector3.Cross(straight, palm).normalized;
+            float angle = 0f;
+            for (int joint = 0; joint < 3; joint++)
+            {
+                Transform bone = changed[start + finger * 3 + joint];
+                if (bone == null)
+                    break;
+                float bend = Mathf.Lerp(from[finger * 3 + joint], to[finger * 3 + joint], blend);
+                angle += bend;
+                Transform next = joint < 2 ? changed[start + finger * 3 + joint + 1] : null;
+                if (next != null)
+                    bone.rotation =
+                        Quaternion.FromToRotation(next.position - bone.position, Quaternion.AngleAxis(angle, axis) * straight)
+                        * bone.rotation;
+                else
+                    bone.rotation = Quaternion.AngleAxis(bend * 0.6f, axis) * bone.rotation;
+            }
+        }
+    }
+
+    private void Aim(float blend)
+    {
         Transform leftShoulder = arms.Bone(HumanBodyBones.LeftUpperArm);
         Transform rightShoulder = arms.Bone(HumanBodyBones.RightUpperArm);
         Vector3 up = transform.up;
