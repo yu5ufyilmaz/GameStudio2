@@ -78,6 +78,9 @@ EditorBuildSettings:
     path: Assets/Scenes/SinsCity/SinCity_Mansion.unity
     guid: 1890b62f5691f7e488f7dff4c4055397
   - enabled: 1
+    path: Assets/Scenes/SinsCity_Tests/SinsCity_Whitebox.unity
+    guid: f58065d688298a2cc962360ee3629076
+  - enabled: 1
     path: Assets/Scenes/TestArena/TestArena.unity
     guid: 2ccd4424393a5503a039863b83c956da
   m_configObjects:
