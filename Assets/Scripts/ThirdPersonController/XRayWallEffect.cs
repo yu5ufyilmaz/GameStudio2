@@ -89,7 +89,6 @@ public class XRayWallEffect : MonoBehaviour
             if (hit.collider.gameObject != this.gameObject)
             {
                 isOccluded = true;
-                Debug.Log("Silüet olmama sebebi: " + hit.collider.gameObject.name); // Silüet olmama sebebini logla
             }
             else
             {
@@ -116,7 +115,6 @@ public class XRayWallEffect : MonoBehaviour
             {
                 // Duvarın arkasında - silüet materyali
                 rend.material = silhouetteMaterial;
-                Debug.Log("Silüet materyali uygulandı: " + silhouetteColor);
             }
             else
             {
