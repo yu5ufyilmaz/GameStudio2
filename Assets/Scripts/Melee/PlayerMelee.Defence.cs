@@ -18,7 +18,10 @@ namespace DotGalacticos.Melee
         private const float BreakTime = 0.95f;
 
         // Kendiliğinden dönen blok, vuruşa bu kadar kala o yana geçer (saniye)
-        private const float AutoTurn = 0.34f;
+        private const float AutoTurn = 0.42f;
+
+        // Döndüğü yanda en az bu kadar kalır; darbe biter bitmez öne sıçramaz (saniye)
+        private const float AutoStay = 0.45f;
 
         // Fareyle yan seçen, savuşturmak için bu kadar fazla süre kazanır (saniye)
         private const float PickBonus = 0.06f;
@@ -26,6 +29,8 @@ namespace DotGalacticos.Melee
         private BlockSide side;
         // Fareyle seçilen yan; seçilmediyse None
         private BlockSide picked;
+        private BlockSide autoSide;
+        private float autoUntil;
         private float parryFrom;
         private float blockSince;
         private float parryWindowStart;
@@ -78,6 +83,7 @@ namespace DotGalacticos.Melee
                 DropStrike();
                 fighter.State = FighterState.Blocking;
                 blockSince = parryFrom = Time.time;
+                autoUntil = 0f;
                 picked = pick;
                 isBuffered = false;
                 CountTry();
@@ -114,8 +120,10 @@ namespace DotGalacticos.Melee
         {
             EnemyMelee attacker = MeleeRing.Attacker;
             if (attacker == null || !attacker.IsStriking(out StrikeKind kind, out bool isOnRight, out float timeLeft) || timeLeft > AutoTurn)
-                return BlockSide.Front;
-            return Fighter.Needed(kind, isOnRight);
+                return Time.time < autoUntil ? autoSide : BlockSide.Front;
+            autoSide = Fighter.Needed(kind, isOnRight);
+            autoUntil = Time.time + timeLeft + AutoStay;
+            return autoSide;
         }
 
         private bool CanRaiseBlock()
@@ -354,11 +362,12 @@ namespace DotGalacticos.Melee
             else if (fighter.State == FighterState.Staggered || fighter.State == FighterState.Ready || fighter.State == FighterState.Blocking)
                 arms.CameraLean = Vector3.zero;
 
-            // Yerdekine vururken eğilir, başka her durumda doğrulur
+            // Yerdekine vururken eğilir ama ancak oyuncu kendisi yere bakıyorsa, baktığı kadar
             bool isStooping = isUnarmed && target != null && target.IsDown && move != null && !move.IsKick
                 && (fighter.State == FighterState.Windup || fighter.State == FighterState.Strike || fighter.State == FighterState.Contact
                     || fighter.State == FighterState.Recovery || Time.time < chainUntil && fighter.State == FighterState.Ready);
-            view.Stoop = Mathf.MoveTowards(view.Stoop, isStooping ? 1f : 0f, deltaTime / (isStooping ? 0.13f : 0.3f));
+            float stoop = isStooping ? Mathf.InverseLerp(20f, 45f, Mathf.DeltaAngle(0f, view.EyeAngles.x)) : crouch;
+            view.Stoop = Mathf.MoveTowards(view.Stoop, stoop, deltaTime / (isStooping ? 0.13f : 0.3f));
 
             TendRage(deltaTime);
             arms.Tremble = 0.0035f * Mathf.InverseLerp(40f, 100f, rage) + 0.004f * Mathf.InverseLerp(0.45f, 0.1f, fighter.Share);
@@ -370,17 +379,17 @@ namespace DotGalacticos.Melee
             HandPose right = settings.RightGuard;
             float turn = 0f;
             Vector3 lean = Vector3.zero;
-            float speed = 14f;
+            float speed = 17f;
             if (isBroken)
             {
                 left = right = settings.Broken;
                 right.Wrist += new Vector3(0.03f, -0.03f, 0.02f);
-                speed = 9f;
+                speed = 13f;
             }
             else if (fighter.State == FighterState.Blocking)
             {
-                // Kalkarken çok hızlı, yan değiştirirken gözle görülür bir dönüş
-                speed = Time.time - blockSince < 0.12f ? 38f : 20f;
+                // Kalkarken hızlı, yan değiştirirken gözle görülür bir dönüş; ikisi de yumuşak başlar ve oturur
+                speed = Mathf.Lerp(33f, 23f, Mathf.InverseLerp(0.12f, 0.3f, Time.time - blockSince));
                 // Denge azaldıkça blok aşağı iner
                 Vector3 sag = Vector3.down * (0.06f * Mathf.InverseLerp(0.6f, 0f, fighter.Share));
                 if (side == BlockSide.Front)
@@ -398,7 +407,7 @@ namespace DotGalacticos.Melee
                 // Savuşturan kol dışarı doğru süpürür
                 if (Time.time < sweepUntil)
                 {
-                    speed = 45f;
+                    speed = 36f;
                     turn += 16f * sweepSide;
                     Vector3 sweep = new Vector3(0.13f, 0.01f, 0.09f);
                     if (sweepSide > 0f)
@@ -410,7 +419,7 @@ namespace DotGalacticos.Melee
             else if (fighter.State == FighterState.Grabbed)
             {
                 left = right = settings.Clutch;
-                speed = 18f;
+                speed = 24f;
             }
             // Sol el yakadayken sağ yumruk vurmaya hazır, yüzün önünü kapatmadan yanda bekler
             else if (held != null)

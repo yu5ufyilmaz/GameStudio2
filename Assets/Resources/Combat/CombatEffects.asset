@@ -22,6 +22,9 @@ MonoBehaviour:
   BulletWound: {fileID: 2100000, guid: cf2baa6ba235432baba9b4e57f66e9eb, type: 2}
   BloodSoak: {fileID: 2100000, guid: 1dfa92f558074ccabdd6915a9fe8d98a, type: 2}
   Flesh: {fileID: 2100000, guid: 527f63e6386e402d91dc550c6f74acdc, type: 2}
+  FaceBruise: {fileID: 2100000, guid: 29cf76ae24f4f0600cf26657a7981a55, type: 2}
+  FaceCut: {fileID: 2100000, guid: 246ce65151077a3e6fdb113e2cd7d43e, type: 2}
+  FaceNose: {fileID: 2100000, guid: e98fc10c320d964215a4cee3fb99867c, type: 2}
   BloodAmount: 1
   MaxBloodStains: 120
   Tracer: {fileID: 2100000, guid: 5c1e8a90d7b34f2fa64e0b9d31c7f258, type: 2}

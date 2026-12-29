@@ -76,6 +76,44 @@ public class EnemyFightPose : MonoBehaviour
     // Dengesizlik ve çırpınma: 0 sakin, 1 çok
     public float Unsteady { get; set; }
 
+    // Judo atışında gövde ayaklarından kopup kalçasının çevresinde döner. Duruş dik gövdede hesaplanır, en sonda çevrilir.
+    private float air;
+    private Quaternion tumble = Quaternion.identity;
+    private Vector3 tumblePoint;
+
+    // Kalçanın son karedeki yeri
+    public Vector3 HipsPoint { get; private set; }
+
+    // hipsPoint: kalçanın dünyadaki yeri, turn: dik duruşa göre dönme, lift: ayakların yerden kesilmesi (0-1)
+    public void Tumble(Vector3 hipsPoint, Quaternion turn, float lift)
+    {
+        tumblePoint = hipsPoint;
+        tumble = turn;
+        air = Mathf.Clamp01(lift);
+        isTumbling = true;
+    }
+
+    // Dik duruşa göre dönme
+    public Quaternion Turn => tumble;
+
+    private bool isTumbling;
+
+    public void StopTumble()
+    {
+        isTumbling = false;
+        air = 0f;
+        tumble = Quaternion.identity;
+    }
+
+    // Yere düşerken fizik gövdesi bu duruştan başlasın: Update sırasında kemikler animasyondaki yerine dönmüş olur
+    public void ApplyNow()
+    {
+        if (arms == null || isApplied)
+            return;
+        Place(0f);
+        isApplied = false;
+    }
+
     // Yumruk değdiği anda donar
     public bool IsFrozen { get; set; }
 
@@ -165,12 +203,14 @@ public class EnemyFightPose : MonoBehaviour
                 bone.Bone.localRotation = bone.Rotation;
     }
 
-    private void Apply()
+    private void Apply() => Place(Mathf.Min(Time.deltaTime, 0.05f));
+
+    private void Place(float deltaTime)
     {
-        float deltaTime = Mathf.Min(Time.deltaTime, 0.05f);
         Weight = Mathf.MoveTowards(Weight, IsOn ? 1f : 0f, deltaTime / (IsOn ? FadeIn : FadeOut));
         if (!IsFrozen)
             Advance(deltaTime);
+        HipsPoint = hips.position;
         if (Weight <= 0f)
         {
             areFeetPlaced = false;
@@ -197,6 +237,12 @@ public class EnemyFightPose : MonoBehaviour
         PlaceArm(true, blend);
         PlaceArm(false, blend);
         PlaceHead(blend);
+        if (isTumbling)
+        {
+            hips.position = tumblePoint;
+            hips.rotation = tumble * hips.rotation;
+        }
+        HipsPoint = hips.position;
     }
 
     private void Advance(float deltaTime)
@@ -402,6 +448,15 @@ public class EnemyFightPose : MonoBehaviour
             Vector3 toes = transform.rotation * Current.Toes;
             rotation = Quaternion.Slerp(rotation, Quaternion.LookRotation(toes, transform.rotation * Current.Knee), kick);
             knee = Vector3.Slerp(knee, transform.rotation * Current.Knee, kick);
+        }
+        if (air > 0f)
+        {
+            // Havada bacaklar geride kalır ve çırpınır; ikisi aynı durmaz
+            float swing = Mathf.Sin((Time.time + seed) * 13f + i * 2.4f) * 0.05f;
+            Vector3 loose = left ? new Vector3(-0.14f, 0.16f, -0.30f + swing) : new Vector3(0.17f, 0.34f, -0.06f - swing);
+            ankle = Vector3.Lerp(ankle, transform.position + transform.rotation * loose, air);
+            rotation = Quaternion.Slerp(rotation, transform.rotation * Quaternion.Euler(48f, left ? -4f : 10f, 0f), air);
+            knee = Vector3.Slerp(knee, transform.forward, air);
         }
         arms.Step(left, ankle, knee, rotation * foot.Rest, blend);
     }

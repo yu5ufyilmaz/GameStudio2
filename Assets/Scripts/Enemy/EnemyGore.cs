@@ -83,9 +83,21 @@ public class EnemyGore : MonoBehaviour
         public BoneWeight[] Weights;
         public int[] Triangles;
         public int Bone;
-        public bool IsHole;
+        public MarkKind Kind;
         public float Born;
     }
+
+    // Yara örtüsünün katmanları; sırası malzemelerin sırasıdır
+    private enum MarkKind
+    {
+        Soak,
+        Bruise,
+        Cut,
+        Nose,
+        Hole,
+    }
+
+    private const int MarkKinds = 5;
 
     private struct Point
     {
@@ -117,6 +129,10 @@ public class EnemyGore : MonoBehaviour
     private CombatEffectsSettings settings;
     private Material[] woundMaterials;
     private int layerCount;
+    private bool hasFaceMarks;
+    private float faceDamage;
+    private int faceCuts;
+    private bool isNoseBroken;
     private bool isSoaking;
     private float nextSoak;
     private int woundFrame;
@@ -128,7 +144,10 @@ public class EnemyGore : MonoBehaviour
         settings = CombatEffects.Settings;
         if (settings.BulletWound == null || settings.BloodSoak == null || settings.BloodAmount <= 0f)
             return;
-        woundMaterials = new[] { settings.BloodSoak, settings.BulletWound };
+        hasFaceMarks = settings.FaceBruise != null && settings.FaceCut != null && settings.FaceNose != null;
+        woundMaterials = hasFaceMarks
+            ? new[] { settings.BloodSoak, settings.FaceBruise, settings.FaceCut, settings.FaceNose, settings.BulletWound }
+            : new[] { settings.BloodSoak, settings.BloodSoak, settings.BloodSoak, settings.BloodSoak, settings.BulletWound };
         foreach (SkinnedMeshRenderer skinned in GetComponentsInChildren<SkinnedMeshRenderer>())
         {
             Mesh mesh = skinned.sharedMesh;
@@ -205,15 +224,78 @@ public class EnemyGore : MonoBehaviour
             Mark(bone, point + direction.normalized * 0.12f, -direction, size * 1.35f, true);
     }
 
-    private void Mark(Transform bone, Vector3 point, Vector3 direction, float size, bool hasHole)
+    // Yüze inen yumruğun izi: önce kızarır ve morarır, dayak birikince deri yarılır, burun kanar.
+    // way: yumruğun yönü, up: yüzün üstü. Kemiğin şu anki yerine göre verilir.
+    public void HitFace(Transform headBone, Vector3 point, Vector3 way, Vector3 up, Vector3 facing, float weight)
+    {
+        if (!hasFaceMarks || headBone == null || severed.Contains(HumanBodyBones.Neck))
+            return;
+        faceDamage += weight;
+        Vector3 center = headBone.position + up * FaceHeight;
+        // Yumruk kafayı sıyırsa bile iz yüzün üstünde kalsın
+        Vector3 inward = (way.normalized + (center - point).normalized).normalized;
+        // Hep aynı yere inerse tek leke büyür; elmacık, çene ve kaş arasında dağılır
+        point += up * Random.Range(-0.075f, 0.005f) + Vector3.Cross(up, facing) * Random.Range(-0.032f, 0.032f);
+        Transform bone = headBone;
+        Stamp(bone, point, inward, up, Random.Range(0.034f, 0.044f) * Mathf.Clamp(0.75f + 0.3f * weight, 0.9f, 1.35f), MarkKind.Bruise);
+        bool splits = weight > 1.2f ? Random.value < 0.75f : faceDamage > 2.4f && Random.value < 0.45f;
+        if (splits && faceCuts < MaxFaceCuts)
+        {
+            faceCuts++;
+            Stamp(bone, point, inward, up, Random.Range(0.03f, 0.04f), MarkKind.Cut);
+        }
+        if (isNoseBroken || faceDamage < 1.5f)
+            return;
+        isNoseBroken = true;
+        Stamp(bone, center - up * NoseDrop + facing * 0.2f, -facing, up, 0.036f, MarkKind.Nose);
+    }
+
+    private const int MaxFaceCuts = 4;
+
+    // Kafa kemiğinden yüzün ortasına ve oradan burun altına (metre)
+    private const float FaceHeight = 0.07f;
+    private const float NoseDrop = 0.086f;
+
+    private void Stamp(Transform bone, Vector3 point, Vector3 direction, Vector3 up, float radius, MarkKind kind)
+    {
+        if (!FindSurface(bone, point, direction, out Surface at))
+            return;
+        // Kan yerçekimiyle iner; resmin üstü yüzün üstüne bakar
+        Vector3? above = null;
+        if (kind != MarkKind.Bruise)
+            above = at.ToMesh.MultiplyVector(up).normalized;
+        // Yarığın resmi üst kenara yakındır: yama aşağı kayar ki yarık tam vurulan yere gelsin
+        Vector3 spot = at.Spot;
+        if (above.HasValue)
+            spot -= Vector3.ProjectOnPlane(above.Value, at.Normal).normalized * (radius * at.Unit * 0.66f);
+        AddPatch(at.Skin, at.Near, at.Bone, spot, at.Normal, radius * at.Unit, NextLift(kind) * at.Unit, kind, above);
+        Finish(at.Skin);
+    }
+
+    private float NextLift(MarkKind kind)
+    {
+        layerCount = (layerCount + 1) % 8;
+        float lift = 0.0012f + layerCount * 0.00025f;
+        // Kan çürüğün üstünden akar
+        return kind == MarkKind.Bruise ? lift * 0.4f : lift;
+    }
+
+    private struct Surface
+    {
+        public Skin Skin;
+        public List<int> Near;
+        public int Bone;
+        public Vector3 Spot;
+        public Vector3 Normal;
+        public Matrix4x4 ToMesh;
+        public float Unit; // Bir metrenin model uzayındaki boyu
+    }
+
+    private bool FindSurface(Transform bone, Vector3 point, Vector3 direction, out Surface at)
     {
         // En dıştaki parça yaralanır: ceketin altındaki gömlek değil
-        Skin struck = null;
-        int struckBone = -1;
+        at = default;
         float nearest = float.PositiveInfinity;
-        List<int> around = null;
-        Vector3 spot = default;
-        Vector3 facing = default;
         foreach (Skin skin in skins)
         {
             int index = FindBone(skin, bone);
@@ -230,24 +312,36 @@ public class EnemyGore : MonoBehaviour
             if (distance / scale >= nearest)
                 continue;
             nearest = distance / scale;
-            struck = skin;
-            around = near;
-            struckBone = index;
-            spot = origin + way * distance;
-            facing = normal;
+            at = new Surface
+            {
+                Skin = skin,
+                Near = near,
+                Bone = index,
+                Spot = origin + way * distance,
+                Normal = normal,
+                ToMesh = toMesh,
+                Unit = 1f / skin.Bones[index].TransformVector(skin.Shape.BindPoses[index].MultiplyVector(Vector3.up)).magnitude,
+            };
         }
-        if (struck == null)
-            return;
+        return at.Skin != null;
+    }
 
-        float unit = 1f / struck.Bones[struckBone].TransformVector(struck.Shape.BindPoses[struckBone].MultiplyVector(Vector3.up)).magnitude;
-        layerCount = (layerCount + 1) % 8;
-        float lift = (0.0012f + layerCount * 0.00025f) * unit;
-        AddPatch(struck, around, struckBone, spot, facing, Random.Range(0.075f, 0.11f) * size * unit, lift, false);
+    private void Mark(Transform bone, Vector3 point, Vector3 direction, float size, bool hasHole)
+    {
+        if (!FindSurface(bone, point, direction, out Surface at))
+            return;
+        float lift = NextLift(MarkKind.Soak) * at.Unit;
+        AddPatch(at.Skin, at.Near, at.Bone, at.Spot, at.Normal, Random.Range(0.075f, 0.11f) * size * at.Unit, lift, MarkKind.Soak);
         if (hasHole)
-            AddPatch(struck, around, struckBone, spot, facing, Random.Range(0.02f, 0.026f) * size * unit, lift + 0.0022f * unit, true);
-        while (struck.Wounds.Count > MaxWounds)
-            struck.Wounds.RemoveAt(0);
-        struck.IsChanged = true;
+            AddPatch(at.Skin, at.Near, at.Bone, at.Spot, at.Normal, Random.Range(0.02f, 0.026f) * size * at.Unit, lift + 0.0022f * at.Unit, MarkKind.Hole);
+        Finish(at.Skin);
+    }
+
+    private static void Finish(Skin skin)
+    {
+        while (skin.Wounds.Count > MaxWounds)
+            skin.Wounds.RemoveAt(0);
+        skin.IsChanged = true;
     }
 
     private static int FindBone(Skin skin, Transform bone)
@@ -334,10 +428,14 @@ public class EnemyGore : MonoBehaviour
     }
 
     // Yaranın çevresindeki yüzeyi kopyalar ve lekeyi üstüne düz izdüşümle yerleştirir
-    private static void AddPatch(Skin skin, List<int> near, int bone, Vector3 spot, Vector3 facing, float radius, float lift, bool isHole)
+    private static void AddPatch(Skin skin, List<int> near, int bone, Vector3 spot, Vector3 facing, float radius, float lift, MarkKind kind, Vector3? above = null)
     {
         Vector3 right = Vector3.Cross(facing, Mathf.Abs(facing.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
-        right = Quaternion.AngleAxis(Random.Range(0f, 360f), facing) * right;
+        // above verilirse resim dik durur, verilmezse her yara başka döner
+        if (above.HasValue && Vector3.Cross(above.Value, facing).sqrMagnitude > 0.01f)
+            right = Vector3.Cross(above.Value, facing).normalized;
+        else
+            right = Quaternion.AngleAxis(Random.Range(0f, 360f), facing) * right;
         Vector3 up = Vector3.Cross(facing, right);
 
         var map = new Dictionary<int, int>();
@@ -376,7 +474,7 @@ public class EnemyGore : MonoBehaviour
             Weights = new BoneWeight[source.Count],
             Triangles = triangles.ToArray(),
             Bone = bone,
-            IsHole = isHole,
+            Kind = kind,
             Born = Time.time,
         };
         for (int i = 0; i < source.Count; i++)
@@ -439,12 +537,13 @@ public class EnemyGore : MonoBehaviour
         var normals = new List<Vector3>();
         var tangents = new List<Vector4>();
         var weights = new List<BoneWeight>();
-        var soaks = new List<int>();
-        var holes = new List<int>();
+        var parts = new List<int>[MarkKinds];
+        for (int i = 0; i < parts.Length; i++)
+            parts[i] = new List<int>();
         foreach (Wound wound in skin.Wounds)
         {
             foreach (int index in wound.Triangles)
-                (wound.IsHole ? holes : soaks).Add(index + vertices.Count);
+                parts[(int)wound.Kind].Add(index + vertices.Count);
             vertices.AddRange(wound.Vertices);
             normals.AddRange(wound.Normals);
             tangents.AddRange(wound.Tangents);
@@ -458,9 +557,9 @@ public class EnemyGore : MonoBehaviour
         mesh.SetUVs(0, SpreadUvs(skin, out _));
         mesh.boneWeights = weights.ToArray();
         mesh.bindposes = skin.Shape.BindPoses;
-        mesh.subMeshCount = 2;
-        mesh.SetTriangles(soaks, 0);
-        mesh.SetTriangles(holes, 1);
+        mesh.subMeshCount = parts.Length;
+        for (int i = 0; i < parts.Length; i++)
+            mesh.SetTriangles(parts[i], i);
     }
 
     // Kan kumaşa yayılırken leke büyür
@@ -471,17 +570,33 @@ public class EnemyGore : MonoBehaviour
         foreach (Wound wound in skin.Wounds)
         {
             float scale = 1f;
-            if (!wound.IsHole)
+            float grown = 1f;
+            if (wound.Kind != MarkKind.Hole)
             {
                 float age = Mathf.Clamp01((Time.time - wound.Born) / SoakTime);
                 isSpreading |= age < 1f;
-                scale = 1f / Mathf.Lerp(0.35f, 1f, 1f - (1f - age) * (1f - age));
+                grown = 1f - (1f - age) * (1f - age);
             }
+            if (wound.Kind == MarkKind.Cut || wound.Kind == MarkKind.Nose)
+            {
+                // Yarığın yeri değişmez, kan oradan aşağı uzar
+                float run = 1f / Mathf.Lerp(0.3f, 1f, grown);
+                foreach (Vector2 uv in wound.Uvs)
+                    uvs.Add(new Vector2(uv.x + 0.5f, uv.y > CutLine ? uv.y + 0.5f : CutLine + 0.5f + (uv.y - CutLine) * run));
+                continue;
+            }
+            if (wound.Kind == MarkKind.Soak)
+                scale = 1f / Mathf.Lerp(0.35f, 1f, grown);
+            else if (wound.Kind == MarkKind.Bruise)
+                scale = 1f / Mathf.Lerp(0.6f, 1f, grown);
             foreach (Vector2 uv in wound.Uvs)
                 uvs.Add(uv * scale + new Vector2(0.5f, 0.5f));
         }
         return uvs;
     }
+
+    // Yarığın resimdeki yüksekliği (ortası 0, üst kenarı 0.5)
+    private const float CutLine = 0.3f;
 
     private void LateUpdate()
     {

@@ -94,6 +94,18 @@ namespace Gelibolu.Actors
             movementStumbleSequence = -1;
         }
 
+        /// <summary>Darbenin donduğu anda kalkış da donar.</summary>
+        public bool IsHalted { get; set; }
+
+        /// <summary>Kalkarken yere serildi; bir süre yeniden denemez.</summary>
+        public void AbortRecovery()
+        {
+            if (!IsRecovering) return;
+            StopRecovery();
+            wantsGetUp = false;
+            retryClock = Profile.RetryDelay;
+        }
+
         void StopRecovery()
         {
             IsRecovering = releasing = false;
@@ -133,6 +145,7 @@ namespace Gelibolu.Actors
             wasPhysical = false;
             if (IsRecovering)
             {
+                if (IsHalted) return;
                 recoveryClock += deltaTime;
                 float total = getUp != null ? getUp.Duration / getUpSpeed : ActorMotionPlayer.Duration(Profile, recoveryClip);
                 RecoveryProgress = Mathf.Clamp01(recoveryClock / total);

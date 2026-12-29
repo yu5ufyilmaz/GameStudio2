@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DotGalacticos.Melee
 {
-    // Yakalama: Q ile yakaya yapışır; sol el tutar, sağ el vurur, V diz atar, yeniden Q fırlatır, tekerlek iter.
+    // Yakalama: Q ile yakaya yapışır; sol el tutar, sağ el vurur, V diz atar, yeniden Q judo atışıyla yere çakar (PlayerMelee.Throw), tekerlek iter.
     // İki işe yarar: bloğu boşa çıkarır, sersemleyeni kaçamadan dövdürür.
     public partial class PlayerMelee
     {
@@ -15,11 +15,13 @@ namespace DotGalacticos.Melee
         // Sersemken yakalanan kaçamaz: daha uzun tutulur, daha çok vurulur, infazı hemen açılır
         private const int SureStrikes = 5;
         private const float SureTime = 1.8f;
-        private const float ThrowForce = 190f;
 
         // Yerdekine uzanma mesafesi (metre) ve bakıştan en çok sapma (derece)
         private const float FallenRange = 1.7f;
         private const float FallenAngle = 42f;
+
+        // Yere yumruk atmak için oyuncu gerçekten yerdekine bakmalı; düz bakarken eğilmez
+        private const float PunchDownAngle = 30f;
 
         private EnemyReactions held;
         private float holdUntil;
@@ -42,6 +44,7 @@ namespace DotGalacticos.Melee
                 EndFinish();
             arms.GripWeight = 0f;
             arms.IsOpen = false;
+            crouch = 0f;
         }
 
         private void ReadGrabKeys(bool isUnarmed)
@@ -55,7 +58,7 @@ namespace DotGalacticos.Melee
             if (held != null)
             {
                 if (fighter.State == FighterState.Ready || fighter.State == FighterState.Recovery)
-                    routine = StartCoroutine(Throw());
+                    routine = StartCoroutine(JudoThrow());
                 return;
             }
             bool canGrab =
@@ -114,7 +117,7 @@ namespace DotGalacticos.Melee
                     way.y = 0f;
                     float gap = way.magnitude - HoldDistance;
                     body.Lunge = gap > 0f ? way.normalized * Mathf.Min(gap / Mathf.Max(0.03f, GrabTime - time), MaxLungeSpeed) : Vector3.zero;
-                    Look(aimed.CollarPoint + Vector3.up * 0.12f, 9f);
+                    Look(aimed.CollarPoint, 9f, 0f);
                 }
                 yield return null;
             }
@@ -164,14 +167,15 @@ namespace DotGalacticos.Melee
             return enemy == null ? settings.Grip : HandGrips.Collar(settings.Grip, view.ToCamera(enemy.CollarPoint));
         }
 
-        private void Look(Vector3 point, float speed)
+        // pitch: aşağı yukarı dönme payı; 0 ise bakışın eğimi oyuncuda kalır
+        private void Look(Vector3 point, float speed, float pitch = 1f)
         {
             Quaternion look = Quaternion.LookRotation(point - view.EyePosition);
             Vector3 now = view.EyeAngles;
             float ease = 1f - Mathf.Exp(-speed * Time.deltaTime);
             body.Turn(
                 Mathf.DeltaAngle(now.y, look.eulerAngles.y) * ease,
-                Mathf.DeltaAngle(now.x, look.eulerAngles.x) * ease
+                Mathf.DeltaAngle(now.x, look.eulerAngles.x) * ease * pitch
             );
         }
 
@@ -206,7 +210,8 @@ namespace DotGalacticos.Melee
 
         private void TendHold()
         {
-            if (fighter.State == FighterState.Finishing)
+            // Judo atışında ve infazda düşmanı kendi hareketleri taşır
+            if (fighter.State == FighterState.Finishing || fighter.State == FighterState.Grabbing)
                 return;
             // Öldü ya da başka bir sebeple elden kaydı
             if (!held.IsHeld)
@@ -289,52 +294,6 @@ namespace DotGalacticos.Melee
             isFolded = true;
             foldUntil = Time.time + 0.4f;
             held.FightPose.MoveTo(FightPose.Folded, 0.08f, 0.6f);
-        }
-
-        // Yürünen yöne, basılmıyorsa ileriye savurur
-        private IEnumerator Throw()
-        {
-            DropStrike();
-            isBuffered = false;
-            fighter.State = FighterState.Grabbing;
-            Vector3 forward = Quaternion.Euler(0f, view.EyeAngles.y, 0f) * Vector3.forward;
-            Vector3 way = body.MoveDirection != Vector3.zero ? body.MoveDirection : forward;
-            Vector3 local = Quaternion.Inverse(Quaternion.LookRotation(forward)) * way;
-            EnemyReactions enemy = held;
-
-            // Önce ters yöne çeker, sonra bütün gövdeyle savurur
-            arms.CameraReturn = 12f;
-            arms.PushCamera(new Vector3(0.8f, -2f * local.x, 1.5f * local.x) * settings.Camera);
-            Play(settings.Whoosh, 0.8f, 0.8f);
-            HandPose pull = GripAt(enemy);
-            for (float time = 0f; time < 0.12f; time += Time.deltaTime)
-            {
-                float t = Mathf.SmoothStep(0f, 1f, time / 0.12f);
-                HandPose grip = pull;
-                grip.Wrist += new Vector3(local.x * 0.06f, 0.02f, -0.1f) * t;
-                arms.Grip = grip;
-                Vector3 back = -way * (0.12f * t);
-                enemy.MoveHeld(HoldSpot(HoldDistance) + back, enemy.transform.rotation);
-                yield return null;
-            }
-
-            held = null;
-            enemy.Throw(way, ThrowForce * (IsEnraged ? 1.3f : 1f));
-            AddRage(8f);
-            Play(settings.Thud, 1f, 0.7f);
-            arms.PushCamera(new Vector3(1.2f, 4f * local.x, -3f * local.x) * settings.Camera);
-            HandPose flung = pull;
-            flung.Wrist += new Vector3(-local.x * 0.3f, -0.02f, 0.1f);
-            for (float time = 0f; time < 0.32f; time += Time.deltaTime)
-            {
-                float t = time / 0.32f;
-                arms.Grip = HandPose.Lerp(arms.Grip, flung, 1f - Mathf.Exp(-30f * Time.deltaTime));
-                arms.GripWeight = 1f - Mathf.SmoothStep(0f, 1f, (t - 0.35f) / 0.65f);
-                yield return null;
-            }
-            arms.GripWeight = 0f;
-            fighter.State = FighterState.Ready;
-            routine = null;
         }
     }
 }

@@ -25,6 +25,9 @@ namespace DotGalacticos.Melee
         // Yumruğun yolu ıskalasa da hedef bu kadar yakındaysa değmiş sayılır (metre)
         private const float NearMiss = 0.12f;
 
+        // Kalkmakta olana inen yumruk, yazıldığı yerden en çok bu kadar uzağa gider (metre)
+        private const float LowPunch = 0.5f;
+
         // Tekerleğin durmadan dönmesi tek vuruştur; bu kadar susunca yenisi sayılır (saniye)
         private const float WheelPause = 0.14f;
 
@@ -217,6 +220,9 @@ namespace DotGalacticos.Melee
             {
                 nextScan = Time.time + 0.25f;
                 isEnemyNear = FindTarget(settings.GuardRange, 70f) != null;
+                // Bakış bir an kayınca eller inip hemen yeniden kalkmasın
+                if (isEnemyNear)
+                    guardUntil = Mathf.Max(guardUntil, Time.time + 1.2f);
             }
             TendBody(isUnarmed);
             arms.Tick(
@@ -343,13 +349,14 @@ namespace DotGalacticos.Melee
             bool isLeap = order.IsLeap && held == null
                 && (seen == null || Vector3.Distance(seen.transform.position, transform.position) > 1.15f);
             if (seen == null && !isLeap || seen != null && !isLeap && held == null)
-                seen = FindTarget(SearchRadius, SearchAngle) ?? FindFallen(FallenRange, FallenAngle);
+                seen = FindTarget(SearchRadius, SearchAngle)
+                    ?? FindFallen(FallenRange, order.Kind == StrikeKind.Kick ? FallenAngle : PunchDownAngle);
             bool isFallen = seen != null && seen.IsDown;
             MeleeMove next =
                 isLeap ? order.Kind == StrikeKind.Kick ? settings.LeapKick : settings.LeapPunch
                 : order.Kind != StrikeKind.Kick ? settings.Get(order.Kind, order.IsRight)
                 : held != null ? settings.Knee
-                : isFallen ? settings.Stomp
+                : isFallen || seen != null && seen.IsLow && seen.ChestPoint.y - transform.position.y < 0.5f ? settings.Stomp
                 : settings.Kick;
             // Seri: isabet eden vuruşun ardından başka bir kol ya da bacak gelirse vuruşlar gittikçe hızlanır
             bool isInChain = fighter.State == FighterState.Recovery || Time.time < chainUntil;
@@ -452,7 +459,7 @@ namespace DotGalacticos.Melee
 
             clock = move.WindupShare;
             contactIn = move.ContactTime * (1f - move.WindupShare) * slowdown / settings.Speed;
-            target = held != null ? held : FindTarget(SearchRadius, SearchAngle) ?? FindFallen(FallenRange, FallenAngle);
+            target = held != null ? held : FindTarget(SearchRadius, SearchAngle) ?? FindFallen(FallenRange, PunchDownAngle);
             arms.CameraLean = Vector3.zero;
             fighter.State = FighterState.Strike;
             current.Kind = StrikeKind.Hook;
@@ -542,14 +549,12 @@ namespace DotGalacticos.Melee
                 ? toSurface.normalized * Mathf.Min(gap / Mathf.Max(timeLeft, 0.03f), IsLeaping ? LeapSpeed : MaxLungeSpeed)
                 : Vector3.zero;
 
-            // Bakış hedefe doğru biraz döner
+            // Bakış yalnız yana döner. Aşağı yukarı bakış hep oyuncunundur: her vuruşta göğse doğru çekilirse
+            // seri boyunca baş kendi kendine eğilir.
             Quaternion look = Quaternion.LookRotation(toAim);
             Vector3 now = view.EyeAngles;
             float ease = 1f - Mathf.Exp(-9f * settings.Pull * Time.deltaTime);
-            body.Turn(
-                Mathf.DeltaAngle(now.y, look.eulerAngles.y) * ease,
-                Mathf.DeltaAngle(now.x, look.eulerAngles.x) * ease * 0.5f
-            );
+            body.Turn(Mathf.DeltaAngle(now.y, look.eulerAngles.y) * ease, 0f);
 
             if (move.IsKick)
             {
@@ -571,7 +576,8 @@ namespace DotGalacticos.Melee
                     return;
                 }
                 shift.x = Mathf.Clamp(shift.x, -0.2f, 0.2f);
-                shift.y = Mathf.Clamp(shift.y, -0.35f, 0.12f);
+                // Kalkmaya çalışanın kafası bel hizasındadır, tekme oraya iner
+                shift.y = Mathf.Clamp(shift.y, target.IsLow ? -0.75f : -0.35f, 0.12f);
                 shift.z = Mathf.Clamp(shift.z, -0.35f, 0.05f);
                 leg.AimOffset = shift;
                 return;
@@ -591,7 +597,10 @@ namespace DotGalacticos.Melee
             wrist -= move.Contact.Fingers.normalized * fistLength;
             Vector3 offset = wrist - move.Contact.Wrist;
             offset.z = Mathf.Clamp(offset.z, -0.2f, 0.05f);
-            arms.AimOffset = Vector3.ClampMagnitude(offset, 0.28f) * Mathf.Lerp(0.3f, 1f, settings.Pull);
+            // Alçaktakine kol aşağı uzanır, bakış eğilmez
+            arms.AimOffset = target.IsLow
+                ? Vector3.ClampMagnitude(offset, LowPunch)
+                : Vector3.ClampMagnitude(offset, 0.28f) * Mathf.Lerp(0.3f, 1f, settings.Pull);
         }
 
         // Bakılan yere en yakın hedef: kafa, göğüs ya da karın. Tekme kafaya çıkmaz.
@@ -649,6 +658,13 @@ namespace DotGalacticos.Melee
                     Vector3.Angle(forward, chest - eye),
                     Vector3.Angle(forward, enemy.HeadPoint - eye)
                 );
+                // Kalkmakta olan alçaktadır; düz bakarken de hedef sayılsın diye aşağıda kalması daha az tutulur
+                if (enemy.IsLow)
+                {
+                    Vector3 level = chest - eye;
+                    level.y = 0f;
+                    angle = Mathf.Min(angle, Vector3.Angle(new Vector3(forward.x, 0f, forward.z), level) + 12f);
+                }
                 if (
                     angle > maxAngle
                     || Physics.Linecast(eye, chest, body.GroundLayers, QueryTriggerInteraction.Ignore)

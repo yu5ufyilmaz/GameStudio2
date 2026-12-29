@@ -547,7 +547,9 @@ namespace Gelibolu.Actors
         {
             if (IsPhysical || states == null) return;
             PoseReady?.Invoke();
-            if (damage != null && !damage.HasReceivedHit)
+            // Fırlatılan düşman hiç yara almadan da yere düşer; kalkarken o da kalkış duruşunu göstermeli
+            bool isGettingUp = Locomotion != null && (Locomotion.IsRecovering || Locomotion.IsReleasing);
+            if (damage != null && !damage.HasReceivedHit && !isGettingUp)
             {
                 SampleMotion(); // An unharmed actor costs nothing more than this.
                 return;

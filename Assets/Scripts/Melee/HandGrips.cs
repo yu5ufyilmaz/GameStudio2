@@ -16,6 +16,23 @@ namespace DotGalacticos.Melee
             return grip;
         }
 
+        // Atışta savrulan gövdenin kumaşını tutan el; gövde nereye giderse gitsin kolun yettiği yere kadar peşinden gider
+        public static HandPose Cloth(HandPose grip, Vector3 point, bool right)
+        {
+            if (!right)
+                point.x = -point.x;
+            // El, tuttuğu yere doğru uzanır
+            Vector3 way = point - new Vector3(0.17f, -0.22f, 0f);
+            Vector3 fingers = Vector3.Slerp(grip.Fingers.normalized, way.normalized, 0.6f);
+            Vector3 wrist = point - fingers * 0.09f;
+            wrist.x = Mathf.Clamp(wrist.x, -0.24f, 0.36f);
+            wrist.y = Mathf.Clamp(wrist.y, -0.33f, 0.12f);
+            wrist.z = Mathf.Clamp(wrist.z, 0.2f, 0.54f);
+            grip.Wrist = wrist;
+            grip.Fingers = fingers;
+            return grip;
+        }
+
         // Kafanın iki yanındaki eller: sağ el çenede, sol el şakağın üstünde.
         // turn: kafayla birlikte dönme (derece), squeeze: sıkma (metre)
         public static void Head(Vector3 center, float turn, float squeeze, out HandPose left, out HandPose right)
