@@ -120,6 +120,13 @@ namespace DotGalacticos.Guns.Demo
             if (Time.timeScale == 0f)
                 return;
 
+            // Eller boşken ateş ve şarjör yok
+            if (GunSelector.IsUnarmed)
+            {
+                Aim();
+                return;
+            }
+
             AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
 
             if (ShouldAutoReload() || ShouldManuelReload())
@@ -186,7 +193,7 @@ namespace DotGalacticos.Guns.Demo
         private void EndReload()
         {
             // Önceki silahın klibi Kar98 eldeyken biterse onu doldurmasın.
-            if (GunSelector.ActiveGun.Bolt != null)
+            if (GunSelector.IsUnarmed || GunSelector.ActiveGun.Bolt != null)
                 return;
 
             GunSelector.ActiveGun.EndReload();

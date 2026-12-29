@@ -19,6 +19,12 @@ namespace DotGalacticos.Guns.Demo
 
         void Update()
         {
+            if (GunSelector.IsUnarmed)
+            {
+                _ammoText.SetText(string.Empty);
+                return;
+            }
+
             _ammoText.SetText(
                 $"{GunSelector.ActiveGun.AmmoConfig.CurrentClipAmmo}/"
                     + $"{GunSelector.ActiveGun.AmmoConfig.CurrentAmmo}"
