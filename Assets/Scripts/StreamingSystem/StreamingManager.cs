@@ -1,61 +1,45 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using Eflatun.SceneReference;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+// Keeps the always-loaded scenes in memory and streams the building scenes around the player.
+// Only one scene is loaded or unloaded at a time, so the cost of a transition is spread out.
 public class StreamingManager : MonoBehaviour
 {
-    class PendingUnloadInfo : IEquatable<PendingUnloadInfo>
-    {
-        public string ScenePath;
-        public float TimeRemaining;
-
-        public override bool Equals(object obj)
-        {
-            return Equals(obj as PendingUnloadInfo);
-        }
-
-        public bool Equals(PendingUnloadInfo other)
-        {
-            return other is not null && ScenePath == other.ScenePath;
-        }
-
-        public override int GetHashCode()
-        {
-            return HashCode.Combine(ScenePath);
-        }
-
-        public static bool operator ==(PendingUnloadInfo left, PendingUnloadInfo right)
-        {
-            return EqualityComparer<PendingUnloadInfo>.Default.Equals(left, right);
-        }
-
-        public static bool operator !=(PendingUnloadInfo left, PendingUnloadInfo right)
-        {
-            return !(left == right);
-        }
-    }
-
     [SerializeField]
     List<SceneReference> AlwaysLoadedScenes;
 
+    [Tooltip("A building starts loading when the player is this close to its volume (metres).")]
     [SerializeField]
-    float CleanupDelay = 0.1f;
+    float PreloadDistance = 15.0f;
 
+    [Tooltip("A loaded building is kept while the player is within this distance (metres).")]
     [SerializeField]
-    float UnloadDelay = 5.0f;
+    float KeepDistance = 25.0f;
+
+    [Tooltip("Seconds the player must stay outside KeepDistance before the building unloads.")]
+    [SerializeField]
+    float UnloadGraceTime = 15.0f;
 
     public static StreamingManager Instance { get; private set; } = null;
 
-    List<StreamingPOVSource> POVSources = new();
-    List<StreamingVolume> Volumes = new();
+    // True once the ground and everything around the start position has been loaded.
+    public bool IsInitialLoadDone { get; private set; } = false;
 
-    List<string> CurrentScenes = new();
-    List<PendingUnloadInfo> PendingUnloads = new();
+    readonly List<StreamingPOVSource> POVSources = new();
+    readonly List<StreamingVolume> Volumes = new();
 
-    float LastDirtiedTime = -1.0f;
+    // Loaded building scenes, with the last time each one was needed.
+    readonly Dictionary<string, float> LoadedScenes = new();
+
+    // Scenes Unity could not start loading; not retried every frame.
+    readonly HashSet<string> FailedScenes = new();
+
+    // Shadow lights of a freshly loaded building, switched on one per frame.
+    readonly List<Light> PendingLights = new();
+    string StreamingInScene;
 
     void Awake()
     {
@@ -63,198 +47,202 @@ public class StreamingManager : MonoBehaviour
         {
             Debug.LogError($"Found duplicate StreamingManager on {gameObject.name}");
             Destroy(gameObject);
+            return;
         }
 
         Instance = this;
+        SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
-    void Start()
+    void OnDestroy()
     {
-        // load always loaded scenes
+        if (Instance != this)
+            return;
+
+        Instance = null;
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        Application.backgroundLoadingPriority = ThreadPriority.BelowNormal;
+    }
+
+    IEnumerator Start()
+    {
+        // The player is held in place during this phase, so load as fast as possible.
+        Application.backgroundLoadingPriority = ThreadPriority.High;
+
         foreach (var SceneRef in AlwaysLoadedScenes)
         {
-            if (SceneRef.State != SceneReferenceState.Regular)
-                continue;
-
-            SceneManager.LoadSceneAsync(SceneRef.Path, LoadSceneMode.Additive);
+            if (SceneRef.State == SceneReferenceState.Regular)
+                yield return LoadScene(SceneRef.Path);
         }
 
-        Cleanup();
-    }
+        // Volumes and POV sources register in their own Start; make sure all of them have run.
+        yield return null;
 
-    // Update is called once per frame
-    void Update()
-    {
-        // process any pending unloads
-        for (int i = PendingUnloads.Count - 1; i >= 0; i--)
+        string ScenePath;
+        while ((ScenePath = FindSceneToLoad()) != null)
+            yield return LoadBuilding(ScenePath);
+
+        IsInitialLoadDone = true;
+
+        // From here on the player is moving: keep the main thread share of loading small.
+        Application.backgroundLoadingPriority = ThreadPriority.Low;
+
+        while (true)
         {
-            var UnloadInfo = PendingUnloads[i];
-            UnloadInfo.TimeRemaining -= Time.deltaTime;
-            if (UnloadInfo.TimeRemaining <= 0)
-            {
-                StartCoroutine(UnloadSceneAsync(UnloadInfo.ScenePath));
-                PendingUnloads.RemoveAt(i);
-            }
-        }
-
-        // clear any unloads that were initiated
-        PendingUnloads.RemoveAll(
-            (InUnloadInfo) =>
-            {
-                return InUnloadInfo.TimeRemaining <= 0;
-            }
-        );
-
-        bool bCleanupNeeded =
-            (LastDirtiedTime >= 0f) && ((LastDirtiedTime + CleanupDelay) <= Time.time);
-
-        if (bCleanupNeeded)
-            Cleanup();
-        else if (LastDirtiedTime < 0f)
-        {
-            // check if any sources are reporting dirty
-            foreach (var POVSource in POVSources)
-            {
-                if ((POVSource != null) && POVSource.IsDirty)
-                {
-                    LastDirtiedTime = Time.time;
-                    break;
-                }
-            }
+            if ((ScenePath = FindSceneToLoad()) != null)
+                yield return LoadBuilding(ScenePath);
+            else if ((ScenePath = FindSceneToUnload()) != null)
+                yield return UnloadBuilding(ScenePath);
+            else
+                yield return null;
         }
     }
 
-    private IEnumerator UnloadSceneAsync(string scenePath)
+    IEnumerator LoadBuilding(string ScenePath)
     {
-        AsyncOperation unloadOperation = SceneManager.UnloadSceneAsync(
-            scenePath,
+        yield return LoadScene(ScenePath);
+
+        if (!FailedScenes.Contains(ScenePath))
+            LoadedScenes[ScenePath] = Time.time;
+    }
+
+    IEnumerator LoadScene(string ScenePath)
+    {
+        // Already open, for example when several scenes are open in the editor.
+        if (SceneManager.GetSceneByPath(ScenePath).isLoaded)
+            yield break;
+
+        StreamingInScene = ScenePath;
+        AsyncOperation Operation = SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Additive);
+        if (Operation == null)
+        {
+            Debug.LogError($"Could not load scene {ScenePath}. Is it in the build settings?");
+            FailedScenes.Add(ScenePath);
+            yield break;
+        }
+
+        yield return Operation;
+
+        foreach (var PendingLight in PendingLights)
+        {
+            if (PendingLight != null)
+                PendingLight.enabled = true;
+            yield return null;
+        }
+        PendingLights.Clear();
+    }
+
+    IEnumerator UnloadBuilding(string ScenePath)
+    {
+        LoadedScenes.Remove(ScenePath);
+
+        // Resources.UnloadUnusedAssets is left out on purpose: it stalls the main thread and
+        // the assets have to be read again when the player returns. Unity runs it by itself
+        // when the main scene changes.
+        yield return SceneManager.UnloadSceneAsync(
+            ScenePath,
             UnloadSceneOptions.UnloadAllEmbeddedSceneObjects
         );
-        yield return unloadOperation;
-        // Optionally call Resources.UnloadUnusedAssets() here if needed
-        yield return Resources.UnloadUnusedAssets();
     }
 
-    void Cleanup()
+    // Runs before the first frame of the new scene is drawn. Lights that render their shadow map
+    // when they appear would otherwise all do so in that one frame.
+    void OnSceneLoaded(Scene LoadedScene, LoadSceneMode Mode)
     {
-        List<string> ScenesRequired = new();
+        if (!IsInitialLoadDone || LoadedScene.path != StreamingInScene)
+            return;
 
-        // build up required scenes
-        foreach (var StreamingVol in Volumes)
+        foreach (var Root in LoadedScene.GetRootGameObjects())
         {
-            bool bPOVSourceInside = false;
-
-            // any POV present in volume?
-            foreach (var POVSource in POVSources)
+            foreach (var SceneLight in Root.GetComponentsInChildren<Light>())
             {
-                if (StreamingVol.Contains(POVSource.Position))
-                {
-                    bPOVSourceInside = true;
-                    break;
-                }
-            }
+                if (!SceneLight.enabled || SceneLight.shadows == LightShadows.None)
+                    continue;
 
-            if (bPOVSourceInside)
-                StreamingVol.UpdateSceneList(ScenesRequired);
+                SceneLight.enabled = false;
+                PendingLights.Add(SceneLight);
+            }
         }
+    }
 
-        // clear any invalid pending unloads
-        PendingUnloads.RemoveAll(
-            (InUnloadInfo) =>
-            {
-                if (ScenesRequired.Contains(InUnloadInfo.ScenePath))
-                {
-                    CurrentScenes.Add(InUnloadInfo.ScenePath);
-                    return true;
-                }
+    // Closest building within PreloadDistance that is not loaded yet, or null.
+    string FindSceneToLoad()
+    {
+        string ClosestScene = null;
+        float ClosestDistance = PreloadDistance;
 
-                return false;
-            }
-        );
-
-        // unload any old scenes
-        foreach (var ScenePath in CurrentScenes)
+        foreach (var Volume in Volumes)
         {
-            if (!ScenesRequired.Contains(ScenePath))
-            {
-                var UnloadInfo = new PendingUnloadInfo()
-                {
-                    ScenePath = ScenePath,
-                    TimeRemaining = UnloadDelay,
-                };
+            float Distance = DistanceToPlayer(Volume);
+            if (Distance > ClosestDistance)
+                continue;
 
-                if (!PendingUnloads.Contains(UnloadInfo))
-                    PendingUnloads.Add(UnloadInfo);
+            foreach (var ScenePath in Volume.ScenePaths)
+            {
+                if (LoadedScenes.ContainsKey(ScenePath) || FailedScenes.Contains(ScenePath))
+                    continue;
+
+                ClosestScene = ScenePath;
+                ClosestDistance = Distance;
             }
         }
 
-        // load any new scene
-        foreach (var ScenePath in ScenesRequired)
+        return ClosestScene;
+    }
+
+    // A building that has been out of range for UnloadGraceTime, or null.
+    string FindSceneToUnload()
+    {
+        foreach (var Volume in Volumes)
         {
-            if (!CurrentScenes.Contains(ScenePath))
-                SceneManager.LoadSceneAsync(ScenePath, LoadSceneMode.Additive);
+            if (DistanceToPlayer(Volume) > KeepDistance)
+                continue;
+
+            foreach (var ScenePath in Volume.ScenePaths)
+            {
+                if (LoadedScenes.ContainsKey(ScenePath))
+                    LoadedScenes[ScenePath] = Time.time;
+            }
         }
 
-        CurrentScenes = ScenesRequired;
+        foreach (var Entry in LoadedScenes)
+        {
+            if (Time.time - Entry.Value > UnloadGraceTime)
+                return Entry.Key;
+        }
 
-        // mark sources as clean
+        return null;
+    }
+
+    float DistanceToPlayer(StreamingVolume Volume)
+    {
+        float Closest = float.PositiveInfinity;
         foreach (var POVSource in POVSources)
-            POVSource.MarkClean();
-
-        LastDirtiedTime = -1f;
+            Closest = Mathf.Min(Closest, Volume.HorizontalDistance(POVSource.Position));
+        return Closest;
     }
 
     public static void RegisterVolume(StreamingVolume InVolume)
     {
-        if (Instance == null)
-            return;
-
-        Instance.RegisterVolume_Internal(InVolume);
+        if (Instance != null && !Instance.Volumes.Contains(InVolume))
+            Instance.Volumes.Add(InVolume);
     }
 
     public static void DeregisterVolume(StreamingVolume InVolume)
     {
-        if (Instance == null)
-            return;
-
-        Instance.DeregisterVolume_Internal(InVolume);
+        if (Instance != null)
+            Instance.Volumes.Remove(InVolume);
     }
 
     public static void RegisterPOV(StreamingPOVSource InSource)
     {
-        if (Instance == null)
-            return;
-
-        Instance.RegisterPOV_Internal(InSource);
+        if (Instance != null && !Instance.POVSources.Contains(InSource))
+            Instance.POVSources.Add(InSource);
     }
 
     public static void DeregisterPOV(StreamingPOVSource InSource)
     {
-        if (Instance == null)
-            return;
-
-        Instance.DeregisterPOV_Internal(InSource);
-    }
-
-    void RegisterVolume_Internal(StreamingVolume InVolume)
-    {
-        if (!Volumes.Contains(InVolume))
-            Volumes.Add(InVolume);
-    }
-
-    void DeregisterVolume_Internal(StreamingVolume InVolume)
-    {
-        Volumes.Remove(InVolume);
-    }
-
-    void RegisterPOV_Internal(StreamingPOVSource InSource)
-    {
-        if (!POVSources.Contains(InSource))
-            POVSources.Add(InSource);
-    }
-
-    void DeregisterPOV_Internal(StreamingPOVSource InSource)
-    {
-        POVSources.Remove(InSource);
+        if (Instance != null)
+            Instance.POVSources.Remove(InSource);
     }
 }
