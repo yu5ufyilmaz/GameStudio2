@@ -173,7 +173,7 @@ MonoBehaviour:
   movingTargetError: 0.5
   firstShotDelay: 0.35
   speedChangeRate: 10
-  pistolModel: {fileID: 919132149155446097, guid: b69d44de1361d314cb8db0b09966872d,
+  pistolModel: {fileID: 919132149155446097, guid: 7a43d867f85205b4e92deb7a55edc28f,
     type: 3}
   gaits:
   - {x: 0.9, y: 1.39}
@@ -224,7 +224,7 @@ MonoBehaviour:
   FootstepAudioVolume: 0.5
   DieAudioVolume: 0.5
   HurtAudioVolume: 0.5
-  shootSound: {fileID: 8300000, guid: def08657925575c47ab3a4a37156b5bf, type: 3}
+  shootSound: {fileID: 8300000, guid: 4e3ebab175760397e45abe59ffaba1fe, type: 3}
   shootAudioVolume: 0.5
   isDie: 0
 --- !u!95 &8518579675416431865
