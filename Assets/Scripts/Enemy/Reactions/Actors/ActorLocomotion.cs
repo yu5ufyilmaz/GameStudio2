@@ -51,6 +51,8 @@ namespace Gelibolu.Actors
         const float ForcedRecoveryTime = 12f;
 
         ActorMotionPlayer motion;
+        GetUpPose getUp;
+        float getUpSpeed = 1f;
         AnimationClip recoveryClip;
         DamageReceiver subscribed;
         readonly RaycastHit[] hits = new RaycastHit[64];
@@ -98,6 +100,7 @@ namespace Gelibolu.Actors
             recoveryClock = releaseClock = RecoveryProgress = 0f;
             blendBones = Array.Empty<Transform>();
             motion?.Dispose(); motion = null;
+            getUp = null;
         }
 
         void OnHit(DamageHit hit, DamageHitbox box)
@@ -131,7 +134,7 @@ namespace Gelibolu.Actors
             if (IsRecovering)
             {
                 recoveryClock += deltaTime;
-                float total = ActorMotionPlayer.Duration(Profile, recoveryClip);
+                float total = getUp != null ? getUp.Duration / getUpSpeed : ActorMotionPlayer.Duration(Profile, recoveryClip);
                 RecoveryProgress = Mathf.Clamp01(recoveryClock / total);
                 State = ActorMobilityState.GettingUp;
                 if (recoveryClock < total) return;
@@ -222,11 +225,19 @@ namespace Gelibolu.Actors
             float local = BodyScale / Mathf.Max(.0001f, transform.lossyScale.y);
             Vector3 startHip = (faceUp ? Profile.FaceUpStartHip : Profile.FaceDownStartHip) * local;
             Vector3 startHead = (faceUp ? Profile.FaceUpStartHead : Profile.FaceDownStartHead) * local;
+            GetUpPose authored = GetUpPose.Create(Rig.Animator, transform, Rig.Arms, faceUp);
             Vector3 sourceAxis = Vector3.ProjectOnPlane(ActorRecoveryAlignment.Offset(transform, Quaternion.identity, startHead - startHip), Vector3.up);
             Quaternion facing = sourceAxis.sqrMagnitude > .0001f
                 ? Quaternion.AngleAxis(Vector3.SignedAngle(sourceAxis, forward, Vector3.up), Vector3.up)
                 : Quaternion.LookRotation(forward);
-            Vector3 root = hips.position - ActorRecoveryAlignment.Offset(transform, facing, startHip);
+            Vector3 startOffset = ActorRecoveryAlignment.Offset(transform, facing, startHip);
+            if (authored != null)
+            {
+                // On its back the actor sits up toward its feet, so it faces away from its head.
+                facing = Quaternion.LookRotation(faceUp ? -forward : forward);
+                startOffset = facing * GetUpPose.StartHips(Rig.Animator, faceUp);
+            }
+            Vector3 root = hips.position - startOffset;
             if (!FindGround(root + Vector3.up, 2.5f, out var landing))
             { RecoveryBlock = ActorRecoveryBlock.NoGround; return; }
             root.y = landing.point.y;
@@ -247,9 +258,14 @@ namespace Gelibolu.Actors
             Rig.SetRagdoll(false);
             transform.SetPositionAndRotation(root, facing);
             StopRecovery();
-            recoveryClip = faceUp ? Profile.FaceUpGetUp : Profile.FaceDownGetUp;
-            motion = new ActorMotionPlayer(Rig.Animator, recoveryClip);
-            motion.Evaluate(0f, Profile);
+            getUp = authored;
+            getUpSpeed = UnityEngine.Random.Range(.92f, 1.12f);
+            if (getUp == null)
+            {
+                recoveryClip = faceUp ? Profile.FaceUpGetUp : Profile.FaceDownGetUp;
+                motion = new ActorMotionPlayer(Rig.Animator, recoveryClip);
+                motion.Evaluate(0f, Profile);
+            }
             // Rebase the skeleton in hierarchy order without a visible snap.
             for (int i = 0; i < bones.Length; i++) bones[i].SetPositionAndRotation(worldPositions[i], worldRotations[i]);
             CaptureBlend(bones);
@@ -277,7 +293,9 @@ namespace Gelibolu.Actors
         // Called by the rig after animation and before the wound/flinch layer.
         public void EvaluatePose()
         {
-            if (!IsRecovering || motion == null || Rig.IsPhysical || Damage.IsDead) return;
+            if (!IsRecovering || Rig.IsPhysical || Damage.IsDead) return;
+            if (getUp != null) { getUp.Evaluate(recoveryClock * getUpSpeed); return; }
+            if (motion == null) return;
             Rig.RestoreAnimatedOffsets();
             motion.Evaluate(recoveryClock, Profile);
         }

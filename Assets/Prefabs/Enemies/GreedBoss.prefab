@@ -4033,8 +4033,9 @@ MonoBehaviour:
   firstShotDelay: 0.35
   speedChangeRate: 10
   pistolModel: {fileID: 0}
-  walkClipSpeed: 0
-  runClipSpeed: 2.5
+  gaits:
+  - {x: 1, y: 2.5}
+  - {x: 3.5, y: 6.44}
   dropChanceOverall: 50
   ammoDrops: []
   patrolPoints:

@@ -15,7 +15,7 @@ MonoBehaviour:
   FaceDownGetUp: {fileID: 7400000, guid: 9bac390a415c6e8439a5024dd43173ce, type: 2}
   FaceUpGetUp: {fileID: 7400000, guid: 47c0d583698ff9f43b948ca79f44480e, type: 2}
   GetUpPlaybackSpeed: 1.5
-  PoseBlendDuration: 0.8
+  PoseBlendDuration: 0.6
   ReleaseDuration: 0.35
   RetryDelay: 2
   SettleSpeed: 0.75

@@ -60,13 +60,10 @@ public class EnemyController : MonoBehaviour
     [SerializeField]
     protected GameObject pistolModel;
 
-    [Tooltip("Yürüme klibinin kendi hızı (m/s). 0 ise hız Animator'a olduğu gibi verilir. Doluysa ayaklar yerde kaymaz.")]
+    [Tooltip("Yürüme, koşma, depar klipleri. X: Animator'daki Speed eşiği, Y: klibin hızı (saniyede bacak boyu). "
+        + "Boşsa hız Animator'a olduğu gibi verilir. Doluysa ayaklar yerde kaymaz.")]
     [SerializeField]
-    protected float walkClipSpeed = 0f;
-
-    [Tooltip("Koşma klibinin kendi hızı (m/s)")]
-    [SerializeField]
-    protected float runClipSpeed = 2.5f;
+    protected Vector2[] gaits;
 
     [Header("Üzerindeki eşyalar (ölünce cesedinden toplanır)")]
     [Range(0f, 100f)]
@@ -348,17 +345,47 @@ public class EnemyController : MonoBehaviour
             animSpeed = 6f;
 
         _animationBlend = Mathf.Lerp(_animationBlend, animSpeed, Time.deltaTime * speedChangeRate);
-        animator.SetFloat("Speed", walkClipSpeed > 0f ? MatchClipSpeed(_animationBlend) : _animationBlend);
+        animator.SetFloat("Speed", gaits != null && gaits.Length > 0 ? MatchClipSpeed(_animationBlend) : _animationBlend);
     }
 
-    // Hareket ağacında yürüme 0.9, koşma 1.9 değerinde. Koşma klibinden hızlı giden düşmanda klip hızlanır,
+    // Hareket ağacında adımları bu hıza uyan yeri bulur. Hız hiçbir klibe uymuyorsa klip yavaşlar ya da hızlanır,
     // yoksa ayaklar yerde kayar.
     private float MatchClipSpeed(float speed)
     {
-        animator.speed = Mathf.Clamp(speed / runClipSpeed, 1f, 1.7f);
-        return speed <= walkClipSpeed
-            ? 0.9f * speed / walkClipSpeed
-            : 0.9f + Mathf.InverseLerp(walkClipSpeed, runClipSpeed, speed);
+        if (legLength <= 0f)
+            legLength = MeasureLeg();
+        speed /= legLength;
+
+        float slowest = gaits[0].y * 0.6f;
+        if (speed <= slowest)
+        {
+            animator.speed = speed > 0.1f ? 0.6f : 1f;
+            return gaits[0].x * speed / slowest;
+        }
+        for (int i = 0; i < gaits.Length; i++)
+        {
+            if (speed > gaits[i].y)
+                continue;
+            animator.speed = i == 0 ? speed / gaits[0].y : 1f;
+            return i == 0
+                ? gaits[0].x
+                : Mathf.Lerp(gaits[i - 1].x, gaits[i].x, Mathf.InverseLerp(gaits[i - 1].y, gaits[i].y, speed));
+        }
+        Vector2 fastest = gaits[gaits.Length - 1];
+        animator.speed = Mathf.Min(speed / fastest.y, 1.5f);
+        return fastest.x;
+    }
+
+    private float legLength;
+
+    private float MeasureLeg()
+    {
+        if (!animator.isHuman)
+            return 0.8f;
+        Vector3 hip = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg).position;
+        Vector3 knee = animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg).position;
+        Vector3 foot = animator.GetBoneTransform(HumanBodyBones.LeftFoot).position;
+        return Mathf.Max(0.3f, Vector3.Distance(hip, knee) + Vector3.Distance(knee, foot));
     }
 
     // Kemik katmanı hariç: görüş çizgisi düşmanın kendi gövdesine ya da bir cesede takılmasın

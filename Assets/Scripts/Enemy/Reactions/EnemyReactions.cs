@@ -54,6 +54,15 @@ public class EnemyReactions : MonoBehaviour
     [SerializeField]
     private float CrippledLifetime = 14f;
 
+    [Header("Kopma")]
+    [Tooltip("Tek atışta aynı uzva gelen hasar canın bu oranını geçerse uzuv kopar ve düşman ölür. 0 kapatır.")]
+    [SerializeField]
+    private float SeverBurst = 0.6f;
+
+    [Tooltip("Ölen ya da ölmüş düşmanda, aynı uzva toplam bu kadar hasar gelmişse uzuv kopar (canın oranı)")]
+    [SerializeField]
+    private float SeverTotal = 0.36f;
+
     // Her isabette: düşman, bölge, verilen hasar, kalan can. Test sahnesinin göstergesi dinler.
     public static event System.Action<EnemyReactions, BodyRegion, int, int> HitLanded;
 
@@ -74,6 +83,10 @@ public class EnemyReactions : MonoBehaviour
     private PhysicalReactionController reactions;
     private ActorLocomotion locomotion;
     private EnemyAim aim;
+    private EnemyGore gore;
+    private readonly float[] regionDamage = new float[BodyRegions.Count];
+    private readonly float[] regionBurst = new float[BodyRegions.Count];
+    private bool isLegSevered;
 
     private BodyRegion hitRegion = BodyRegion.Torso;
     private float burstDamage;
@@ -92,7 +105,6 @@ public class EnemyReactions : MonoBehaviour
 
     private bool isReacting;
     private AnimatorCullingMode normalCulling;
-    private float normalLayerWeight;
     private Vector3 lastNavPosition;
 
     // Gövde kuruldu; kuruluncaya kadar ya da model Humanoid değilse eski ragdoll kullanılır
@@ -100,12 +112,6 @@ public class EnemyReactions : MonoBehaviour
 
     // Son nefesini verdi; üstü aranabilir
     public bool IsLifeless => receiver != null && receiver.IsDead;
-
-    private void Start()
-    {
-        if (animator != null && animator.layerCount > 1)
-            normalLayerWeight = animator.GetLayerWeight(1);
-    }
 
     private void Awake()
     {
@@ -153,6 +159,8 @@ public class EnemyReactions : MonoBehaviour
         aim = gameObject.AddComponent<EnemyAim>();
         aim.Initialize(rig, controller.PistolModel);
         controller.Aim = aim;
+        gore = gameObject.AddComponent<EnemyGore>();
+        gore.Initialize(animator);
 
         animator.cullingMode = normalCulling;
         lastNavPosition = transform.position;
@@ -170,7 +178,10 @@ public class EnemyReactions : MonoBehaviour
         );
 
         if (Time.time - lastHitTime > BurstWindow)
+        {
             burstDamage = 0f;
+            System.Array.Clear(regionBurst, 0, regionBurst.Length);
+        }
         lastHitTime = Time.time;
         burstDamage += 100f * damage / Mathf.Max(1, health.MaxHealth);
 
@@ -180,6 +191,24 @@ public class EnemyReactions : MonoBehaviour
         int dealt = Mathf.Max(1, Mathf.RoundToInt(damage * multiplier));
         if (isHead && HeadshotKills && CanBeKnockedDown)
             dealt = Mathf.Max(dealt, health.CurrentHealth);
+
+        BodyRegion limb = hitRegion.PhysicalRegion();
+        regionDamage[(int)limb] += damage;
+        regionBurst[(int)limb] += damage;
+        bool severs = Severs(limb, dealt >= health.CurrentHealth);
+        if (severs)
+        {
+            dealt = Mathf.Max(dealt, health.CurrentHealth);
+            isLegSevered |= limb.IsLeg();
+        }
+        else
+            gore.AddWound(
+                hit.collider.transform,
+                hit.point,
+                direction,
+                Mathf.Clamp(damage / 10f, 0.65f, 1.6f),
+                impulse >= 3f
+            );
 
         // Saçma tanesi küçük, tüfek mermisi büyük yara açar
         CombatEffects.BloodHit(
@@ -212,13 +241,29 @@ public class EnemyReactions : MonoBehaviour
             strength = 0f;
             impulse = Mathf.Min(impulse, 2f);
         }
-        else if (legGivesWay)
+        else if (legGivesWay || severs && limb.IsLeg())
             strength = Mathf.Max(strength, CollapseStrength);
         receiver.ReceiveHit(
             new DamageHit(strength, impulse, hit.point, direction, null, hit.collider),
             hitbox
         );
         hitRegion = BodyRegion.Torso;
+
+        if (severs)
+        {
+            GameObject piece = gore.Sever(limb, direction.normalized * Mathf.Max(impulse * 1.5f, 5f));
+            if (piece != null && aim.Gun != null && aim.Gun.IsChildOf(piece.transform))
+                aim.Drop();
+        }
+    }
+
+    private bool Severs(BodyRegion limb, bool isLethal)
+    {
+        if (SeverBurst <= 0f || !CanBeKnockedDown || !(limb == BodyRegion.Head || limb.IsArm() || limb.IsLeg()))
+            return false;
+        float life = Mathf.Max(1, health.MaxHealth);
+        return regionBurst[(int)limb] >= SeverBurst * life
+            || isLethal && regionDamage[(int)limb] >= SeverTotal * life;
     }
 
     // Bacağın altında kaldığı darbe; tepki sistemi bunda düşmanı her zaman yere indirir
@@ -282,7 +327,7 @@ public class EnemyReactions : MonoBehaviour
         if (hitRegion == BodyRegion.Head)
             receiver.Die();
         else
-            receiver.BeginDying(rig.IsPhysical ? 0.8f : DyingTime);
+            receiver.BeginDying(rig.IsPhysical ? 0.8f : isLegSevered ? 0.4f : DyingTime);
     }
 
     // Ceset yere gömülmeden önce fizik durur
@@ -337,12 +382,9 @@ public class EnemyReactions : MonoBehaviour
                 lastNavPosition = transform.position;
         }
 
-        // Tepki bitince silahı tutan kol katmanı yavaşça geri gelir, kollar yerine sıçramaz
-        if (!isReacting && animator.layerCount > 1)
-            animator.SetLayerWeight(
-                1,
-                Mathf.MoveTowards(animator.GetLayerWeight(1), normalLayerWeight, 2.5f * Time.deltaTime)
-            );
+        // Eski silah katmanı kolları yürürken bile dümdüz ileri uzatıyordu; kolları artık EnemyAim yönetiyor
+        if (animator.enabled && animator.layerCount > 1 && animator.GetLayerWeight(1) > 0f)
+            animator.SetLayerWeight(1, 0f);
     }
 
     private void BeginReaction()
@@ -365,8 +407,6 @@ public class EnemyReactions : MonoBehaviour
             return;
         float blend = 6f * Time.deltaTime;
         animator.SetFloat("Speed", Mathf.MoveTowards(animator.GetFloat("Speed"), 0f, 3f * blend));
-        if (animator.layerCount > 1)
-            animator.SetLayerWeight(1, Mathf.MoveTowards(animator.GetLayerWeight(1), 0f, blend));
     }
 
     private void EndReaction()

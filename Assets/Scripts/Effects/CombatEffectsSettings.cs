@@ -17,6 +17,16 @@ public class CombatEffectsSettings : ScriptableObject
     [Tooltip("Cesedin altında yayılan göl")]
     public Material BloodPool;
 
+    [Header("Bedendeki yaralar")]
+    [Tooltip("Mermi deliği")]
+    public Material BulletWound;
+
+    [Tooltip("Deliğin çevresinde kumaşa yayılan kan")]
+    public Material BloodSoak;
+
+    [Tooltip("Kopan uzvun kesik yüzeyi")]
+    public Material Flesh;
+
     [Range(0f, 3f)]
     [Tooltip("Genel kan miktarı. 0 kanı kapatır.")]
     public float BloodAmount = 1f;

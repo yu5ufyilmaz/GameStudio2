@@ -51,6 +51,25 @@ public class CombatEffects : MonoBehaviour
 
     #region Dışarıdan çağrılanlar
 
+    public static CombatEffectsSettings Settings => Get().settings;
+
+    // Kopan uzvun yerinden fışkıran kan; strength 1'den 0'a azalır
+    public static void BloodSpurt(Vector3 point, Vector3 direction, float strength)
+    {
+        CombatEffects fx = Get();
+        for (int i = Mathf.CeilToInt(9f * strength * fx.settings.BloodAmount); i > 0; i--)
+        {
+            Emit(
+                fx.drops,
+                point,
+                (direction + Random.insideUnitSphere * 0.22f) * (Random.Range(1.4f, 3.4f) * (0.35f + strength))
+                    + Vector3.up * Random.Range(0f, 0.8f),
+                Random.Range(0.01f, 0.034f),
+                Random.Range(0.4f, 0.9f)
+            );
+        }
+    }
+
     // amount: 1 sıradan bir mermi yarası; saçma tanesi daha az, kafa vuruşu daha çok
     public static void BloodHit(Vector3 point, Vector3 direction, float amount)
     {
