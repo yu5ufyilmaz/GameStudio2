@@ -26,6 +26,10 @@ namespace DotGalacticos.Guns.Demo
         [SerializeField]
         private GunType ThirdGun = GunType.Kar98;
 
+        // Dördüncü silah da hep yanında, 5 tuşunda; 4 tuşu silahı kaldırır.
+        [SerializeField]
+        private GunType FourthGun = GunType.M1911;
+
         [SerializeField]
         private Transform GunParent;
 
@@ -55,6 +59,7 @@ namespace DotGalacticos.Guns.Demo
         public GunScriptableObject SecondHandBaseGun;
 
         public GunScriptableObject ThirdHandGun;
+        public GunScriptableObject FourthHandGun;
         private ShootController shootController;
         private Rig rig2;
         private TwoBoneIKConstraint ik;
@@ -117,6 +122,10 @@ namespace DotGalacticos.Guns.Demo
             GunScriptableObject thirdGun = Guns.Find(gun => gun.Type == ThirdGun);
             if (thirdGun != null)
                 ThirdHandGun = thirdGun.Clone() as GunScriptableObject;
+
+            GunScriptableObject fourthGun = Guns.Find(gun => gun.Type == FourthGun);
+            if (fourthGun != null)
+                FourthHandGun = fourthGun.Clone() as GunScriptableObject;
         }
 
         private void SetupHandGuns(
@@ -284,6 +293,11 @@ namespace DotGalacticos.Guns.Demo
                 if ((activeGunIndex != 3 || IsUnarmed) && ThirdHandGun != null)
                     StartCoroutine(SwitchGunCoroutine(3)); // 3 tuşu: Kar98
             }
+            else if (Input.GetKeyDown(KeyCode.Alpha5))
+            {
+                if ((activeGunIndex != 4 || IsUnarmed) && FourthHandGun != null)
+                    StartCoroutine(SwitchGunCoroutine(4)); // 5 tuşu: M1911
+            }
             else if (Input.GetKeyDown(KeyCode.Alpha4))
             {
                 // 4 tuşu: silahı kaldır, tekrar basınca son silahı geri al
@@ -374,6 +388,19 @@ namespace DotGalacticos.Guns.Demo
                     ActiveGun.AmmoConfig.CurrentAmmo = ammoStates[3].CurrentAmmo;
                 }
             }
+            else if (gunNumber == 4 && FourthHandGun != null)
+            {
+                activeGunIndex = 4;
+
+                DespawnActiveGun();
+                SetupGun(FourthHandGun);
+
+                if (ammoStates.ContainsKey(4))
+                {
+                    ActiveGun.AmmoConfig.CurrentClipAmmo = ammoStates[4].CurrentClipAmmo;
+                    ActiveGun.AmmoConfig.CurrentAmmo = ammoStates[4].CurrentAmmo;
+                }
+            }
         }
 
         private void TryPickupGroundGun()
@@ -422,9 +449,9 @@ namespace DotGalacticos.Guns.Demo
             // Eğer en yakın silah bulunduysa, onu al
             if (closestGun != null)
             {
-                // Kar98 bırakılmaz; yerdeki silah birinci silahın yerine geçer.
-                if (activeGunIndex == 3)
-                    SwitchGun(1);
+                // Kar98 ve M1911 bırakılmaz; yerdeki silah birinci ya da ikinci silahın yerine geçer.
+                if (activeGunIndex >= 3)
+                    SwitchGun(closestGun.Place == GunPlace.FirstHand ? 1 : 2);
 
                 if (closestGun.Place == GunPlace.FirstHand)
                 {
@@ -437,7 +464,7 @@ namespace DotGalacticos.Guns.Demo
                 {
                     DropGun(SecondHandGun);
                     gunPickup.SetWeaponAmmoAmount(closestGun);
-                    PickupGun(ActiveGun, closestGun); // Yeni silahı al
+                    PickupGun(FirstHandGun, closestGun); // Yeni silahı al
                     SetupGun(closestGun);
                 }
 
@@ -457,7 +484,7 @@ namespace DotGalacticos.Guns.Demo
         {
             int given = 0;
             bool hasGun = false;
-            for (int i = 0; i < 4 && given < amount; i++)
+            for (int i = 0; i < 5 && given < amount; i++)
             {
                 // Önce eldeki silah dolar
                 int slot = i == 0 ? activeGunIndex : i;
@@ -467,9 +494,9 @@ namespace DotGalacticos.Guns.Demo
                     slot == activeGunIndex ? ActiveGun
                     : slot == 1 ? FirstHandGun
                     : slot == 2 ? SecondHandGun
-                    : ThirdHandGun;
-                // Kar98 tüfek mermisi kullanır
-                if (gun == null || gun.Type != type && !(gun.Type == GunType.Kar98 && type == GunType.Rifle))
+                    : slot == 3 ? ThirdHandGun
+                    : FourthHandGun;
+                if (gun == null || !AmmoPickups.IsAmmoFor(type, gun.Type))
                     continue;
                 hasGun = true;
 

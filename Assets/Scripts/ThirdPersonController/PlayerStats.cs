@@ -104,6 +104,8 @@ public class PlayerStats : MonoBehaviour
 
         if (playerGunSelector.ThirdHandGun != null)
             UpdateGunAmmoCapacity(playerGunSelector.ThirdHandGun, reduce);
+        if (playerGunSelector.FourthHandGun != null)
+            UpdateGunAmmoCapacity(playerGunSelector.FourthHandGun, reduce);
     }
 
     // Belirtilen silahın mermi kapasitelerini günceller
@@ -224,6 +226,8 @@ public class PlayerStats : MonoBehaviour
 
         if (playerGunSelector.ThirdHandGun != null)
             UpdateGunSpread(playerGunSelector.ThirdHandGun);
+        if (playerGunSelector.FourthHandGun != null)
+            UpdateGunSpread(playerGunSelector.FourthHandGun);
     }
 
     // Belirli bir silahın spread değerlerini günceller

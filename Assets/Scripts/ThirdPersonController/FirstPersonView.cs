@@ -38,6 +38,13 @@ namespace DotGalacticos
             public Vector3 LeftFingerDirection;
             public Vector3 LeftPalmDirection;
 
+            [Tooltip(
+                "Parmak boğumlarının dönüşleri: başparmak, işaret, orta, yüzük, serçe; her biri üç "
+                    + "boğum (derece, el T-pozda ve avuç aşağı bakarken). Boşsa genel kavrama kullanılır."
+            )]
+            public Vector3[] RightFingers;
+            public Vector3[] LeftFingers;
+
             [Tooltip("Namlunun kameradan uzaklığı; duvara yaklaşınca silah bu kadar pay bırakır")]
             public float Length;
 
@@ -143,6 +150,38 @@ namespace DotGalacticos
                 LeftPalmDirection = new Vector3(0f, 1f, 0f),
                 Length = 1.05f,
                 Kick = 0.07f,
+            },
+            // Parmaklar silahın kendi modeline değecek şekilde hesaplandı: işaret parmağı tetikte,
+            // sol elin parmakları sağ elinkilerin üstünde.
+            new GunPose
+            {
+                Type = GunType.M1911,
+                BodyYaw = 5f,
+                BodyOffset = new Vector3(0.05f, -0.05f, 0.12f),
+                HipPosition = new Vector3(0.1f, -0.225f, 0.4f),
+                EyeRelief = 0.42f,
+                AimFieldOfView = 48f,
+                LeftPalm = new Vector3(0.0443f, 0.0362f, 0.0293f),
+                LeftFingerDirection = new Vector3(0f, -0.05f, -1f),
+                LeftPalmDirection = new Vector3(-1f, 0f, 0f),
+                RightFingers = new[]
+                {
+                    new Vector3(54.4f, 47.4f, 36.3f), new Vector3(-34f, -1.1f, -30.5f), new Vector3(-28.5f, 8.9f, -7f),
+                    new Vector3(0f, -3.3f, 20.3f), new Vector3(0f, 0f, -101.2f), new Vector3(0f, 0f, -59.8f),
+                    new Vector3(0f, 0f, -15f), new Vector3(0f, 0f, -88f), new Vector3(0f, 0f, -60f),
+                    new Vector3(0f, 0f, -21f), new Vector3(0f, 0f, -88f), new Vector3(0f, 0f, -54f),
+                    new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, -83f), new Vector3(0f, 0f, -51f),
+                },
+                LeftFingers = new[]
+                {
+                    new Vector3(10.3f, -37.4f, 4f), new Vector3(-3.7f, 19.4f, 1.9f), new Vector3(0.1f, 1.5f, 2.9f),
+                    new Vector3(0f, 0f, 85f), new Vector3(0f, 0f, 14f), new Vector3(0f, 0f, 30f),
+                    new Vector3(0f, 0f, 59f), new Vector3(0f, 0f, 60f), new Vector3(0f, 0f, 0f),
+                    new Vector3(0f, 0f, 88f), new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 60f),
+                    new Vector3(0f, 0f, 95f), new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 21f),
+                },
+                Length = 0.68f,
+                Kick = 0.035f,
             },
         };
 
@@ -848,9 +887,15 @@ namespace DotGalacticos
                 CurlFingers("R", 70f, 75f, 45f, 55f, 0f, 0f);
                 WrapThumb("R", 25f, 60f, 25f);
             }
+            else if (HasFingers(pose.RightFingers))
+                SetFingers("R", pose.RightFingers);
             else
                 CurlFingers("R", 70f, 75f, 45f, 55f, 10f, 20f);
-            CurlFingers("L", 55f, 60f, 55f, 60f, 0f, 0f);
+
+            if (HasFingers(pose.LeftFingers))
+                SetFingers("L", pose.LeftFingers);
+            else
+                CurlFingers("L", 55f, 60f, 55f, 60f, 0f, 0f);
 
             Quaternion bodyRotation = PlaceShoulders();
 
@@ -952,6 +997,22 @@ namespace DotGalacticos
         {
             for (int i = 0; i < transforms.Length; i++)
                 transforms[i].localRotation = rotations[i];
+        }
+
+        private static readonly string[] FingerNames = { "Thumb", "Index", "Mid", "Ring", "Pinky" };
+
+        private static bool HasFingers(Vector3[] angles)
+        {
+            return angles != null && angles.Length == FingerNames.Length * 3;
+        }
+
+        private void SetFingers(string side, Vector3[] angles)
+        {
+            for (int i = 0; i < angles.Length; i++)
+            {
+                Transform joint = bones[$"{Prefix}{side}_{FingerNames[i / 3]}{i % 3 + 1}"];
+                joint.rotation = Quaternion.Euler(angles[i]) * joint.rotation;
+            }
         }
 
         // Başparmağı avuca doğru sarar (el T-pozdayken, avuç aşağı bakarken).
