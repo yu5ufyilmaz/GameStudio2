@@ -31,6 +31,8 @@ public class CombatEffects : MonoBehaviour
     private readonly Queue<GameObject> bulletHoles = new Queue<GameObject>();
     private readonly List<Pool> pools = new List<Pool>();
     private int stainCount;
+    private int mistFrame;
+    private int mistLeft;
 
     private static CombatEffects Get()
     {
@@ -91,13 +93,18 @@ public class CombatEffects : MonoBehaviour
                 + Vector3.up * Random.Range(0f, 1.2f);
             Emit(fx.drops, point, velocity, Random.Range(0.008f, 0.028f), Random.Range(0.35f, 0.9f));
         }
-        for (int i = 0; i < Mathf.CeilToInt(2f * amount); i++)
+        // Kan bulutu yarı saydamdır ve yakından bütün ekranı kaplar: pompalının her saçması ayrı bulut çıkarmasın
+        if (fx.mistFrame != Time.frameCount)
+            fx.mistLeft = 3;
+        fx.mistFrame = Time.frameCount;
+        for (int i = Mathf.Min(fx.mistLeft, Mathf.CeilToInt(2f * amount)); i > 0; i--)
         {
+            fx.mistLeft--;
             Emit(
                 fx.mist,
                 point + direction * 0.04f,
                 (direction + Random.insideUnitSphere * 0.5f) * Random.Range(0.6f, 1.8f),
-                Random.Range(0.18f, 0.32f) * Mathf.Sqrt(amount),
+                Random.Range(0.18f, 0.32f) * Mathf.Sqrt(Mathf.Min(amount, 1.6f)),
                 Random.Range(0.3f, 0.55f)
             );
         }

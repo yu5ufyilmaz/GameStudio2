@@ -132,7 +132,7 @@ public class EnemyController : MonoBehaviour
     // Vurulma tepkisi (sendeleme, düşme, kalkma) sürerken yapay zeka durur
     public bool IsReacting { get; set; }
 
-    // Test sahnesinde hedef olarak dikilir: oyuncuyu görmezden gelir
+    // Test sahnesindeki hedef: oyuncuyu görmezden gelir, noktaları arasında dolaşır
     public bool IsPassive { get; private set; }
 
     public GameObject PistolModel => pistolModel;
@@ -146,6 +146,7 @@ public class EnemyController : MonoBehaviour
 
     // Bacağından vurulan düşman topallar
     private float speedFactor = 1f;
+    private Vector3 home;
 
     protected virtual void Start()
     {
@@ -178,6 +179,7 @@ public class EnemyController : MonoBehaviour
         // Animator parametrelerini ayarla
         AssignAnimationIDs();
 
+        home = transform.position;
         // Başlangıç durumu
         ChangeState(EnemyState.Patrol);
     }
@@ -198,6 +200,7 @@ public class EnemyController : MonoBehaviour
             if (IsPassive)
             {
                 UpdateAnimation();
+                UpdatePatrolState();
                 return;
             }
 
@@ -241,9 +244,14 @@ public class EnemyController : MonoBehaviour
     // Ayağa kalkınca ya da dengesini bulunca kendisini vuran oyuncunun peşine düşer
     public virtual void ResumeAfterReaction()
     {
-        if (isDie || IsPassive || navMeshAgent == null || !navMeshAgent.isOnNavMesh)
+        if (isDie || navMeshAgent == null || !navMeshAgent.isOnNavMesh)
             return;
         _animationBlend = 0f;
+        if (IsPassive)
+        {
+            ChangeState(EnemyState.Patrol);
+            return;
+        }
         lastKnownPlayerPosition = playerTransform.position;
         ChangeState(EnemyState.Chase);
     }
@@ -253,13 +261,7 @@ public class EnemyController : MonoBehaviour
         IsPassive = passive;
         if (isDie || navMeshAgent == null || !navMeshAgent.isOnNavMesh)
             return;
-        if (passive)
-        {
-            ChangeState(EnemyState.Idle);
-            navMeshAgent.ResetPath();
-        }
-        else
-            ChangeState(EnemyState.Patrol);
+        ChangeState(EnemyState.Patrol);
     }
 
     public void SetPatrolPoints(Transform[] points)
@@ -283,7 +285,13 @@ public class EnemyController : MonoBehaviour
     {
         speedFactor = factor;
         if (navMeshAgent != null)
-            navMeshAgent.speed = (currentState == EnemyState.Chase ? chaseSpeed : patrolSpeed) * factor;
+            navMeshAgent.speed = MoveSpeed(currentState == EnemyState.Chase ? chaseSpeed : patrolSpeed);
+    }
+
+    // Topallayan düşman yavaşlar ama yerinde sayıyormuş gibi görünecek kadar değil
+    private float MoveSpeed(float speed)
+    {
+        return Mathf.Max(speed * speedFactor, Mathf.Min(speed, 0.9f));
     }
 
     public virtual bool IsStopEnemy()
@@ -534,13 +542,13 @@ public class EnemyController : MonoBehaviour
 
             case EnemyState.Patrol:
                 navMeshAgent.isStopped = false;
-                navMeshAgent.speed = patrolSpeed * speedFactor;
+                navMeshAgent.speed = MoveSpeed(patrolSpeed);
                 SetNextPatrolPoint();
                 break;
 
             case EnemyState.Chase:
                 navMeshAgent.isStopped = false;
-                navMeshAgent.speed = chaseSpeed * speedFactor;
+                navMeshAgent.speed = MoveSpeed(chaseSpeed);
                 if (playerTransform != null)
                 {
                     navMeshAgent.SetDestination(playerTransform.position);
@@ -558,8 +566,12 @@ public class EnemyController : MonoBehaviour
 
     protected virtual void SetNextPatrolPoint()
     {
+        // Devriyesi olmayan düşman kovalamacadan sonra ilk durduğu yere döner
         if (patrolPoints.Length == 0)
+        {
+            navMeshAgent.SetDestination(home);
             return;
+        }
 
         currentPatrolIndex = (currentPatrolIndex + 1) % patrolPoints.Length;
         if (patrolPoints[currentPatrolIndex] == null)

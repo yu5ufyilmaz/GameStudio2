@@ -17,6 +17,13 @@ public class RagdollEnabler : MonoBehaviour
 
     private void Awake()
     {
+        // Gövdesini EnemyReactions'ın kurduğu düşmanda eski ragdoll yoktur
+        if (RagdollRoot == null)
+        {
+            Rigidbodies = new Rigidbody[0];
+            Joints = new CharacterJoint[0];
+            return;
+        }
         Rigidbodies = RagdollRoot.GetComponentsInChildren<Rigidbody>();
         Joints = RagdollRoot.GetComponentsInChildren<CharacterJoint>();
     }
