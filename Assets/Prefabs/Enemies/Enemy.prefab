@@ -167,7 +167,7 @@ MonoBehaviour:
   attackRange: 8
   fireRate: 1
   patrolSpeed: 1.4
-  chaseSpeed: 5
+  chaseSpeed: 3.6
   bulletSpeed: 120
   aimError: 3
   movingTargetError: 0.5
@@ -178,8 +178,8 @@ MonoBehaviour:
   gaits:
   - {x: 0.9, y: 1.39}
   - {x: 1.3, y: 1.8}
-  - {x: 1.9, y: 3.05}
-  - {x: 2.9, y: 6.2}
+  - {x: 1.9, y: 3.1}
+  - {x: 2.9, y: 5.4}
   dropChanceOverall: 100
   ammoDrops:
   - ammoPrefab: {fileID: 305628814450900259, guid: ac737e595cb53d844bce7785fd4ec2f3,

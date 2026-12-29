@@ -67,6 +67,8 @@ public class EnemyAim : MonoBehaviour
     private Vector3 target;
     private bool wantsAim;
     private float weight;
+    private float ready;
+    private float readyUntil;
     private float recoil;
     private float recoilVelocity;
 
@@ -300,6 +302,12 @@ public class EnemyAim : MonoBehaviour
         wantsAim = true;
     }
 
+    // Koşarken silahı iki elle göğsünün önünde, namlu yere dönük taşır; koştuğu her karede çağrılır
+    public void CarryReady()
+    {
+        readyUntil = Time.time + 0.15f;
+    }
+
     public void Lower()
     {
         wantsAim = false;
@@ -332,6 +340,9 @@ public class EnemyAim : MonoBehaviour
     {
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
         weight = Mathf.MoveTowards(weight, wantsAim ? 1f : 0f, dt / (wantsAim ? RaiseTime : LowerTime));
+        // Koşudan nişana geçerken silah yerinden kalkar, önce yanına inmez
+        bool isReady = Time.time < readyUntil || wantsAim && weight < 1f && ready > 0f;
+        ready = Mathf.MoveTowards(ready, isReady ? 1f : 0f, dt / (isReady ? 0.3f : LowerTime));
         for (int i = 0; i < 4; i++)
         {
             recoilVelocity += (-recoil * 260f - recoilVelocity * 24f) * dt * 0.25f;
@@ -346,8 +357,10 @@ public class EnemyAim : MonoBehaviour
         isApplied = true;
 
         float blend = Mathf.SmoothStep(0f, 1f, weight);
-        if (weight > 0f)
-            Aim(blend);
+        float hold = Mathf.Max(blend, Mathf.SmoothStep(0f, 1f, ready));
+        if (hold > 0f)
+            Aim(hold, blend / hold);
+        blend = hold;
         for (int i = 0; i < grip.Length; i++)
             if (changed[BodyBones + 15 + i] != null)
                 changed[BodyBones + 15 + i].localRotation = grip[i];
@@ -416,19 +429,24 @@ public class EnemyAim : MonoBehaviour
         }
     }
 
-    private void Aim(float blend)
+    // blend: kolların silaha uyması, aimed: göğüs önünde taşımadan (0) nişana (1) geçiş
+    private void Aim(float blend, float aimed)
     {
         Transform leftShoulder = arms.Bone(HumanBodyBones.LeftUpperArm);
         Transform rightShoulder = arms.Bone(HumanBodyBones.RightUpperArm);
         Vector3 up = transform.up;
         Vector3 toTarget = target - (leftShoulder.position + rightShoulder.position) * 0.5f;
         Vector3 flat = Vector3.ProjectOnPlane(toTarget, up);
-        if (flat.sqrMagnitude < 0.01f)
-            return;
+        if (aimed <= 0f || flat.sqrMagnitude < 0.01f)
+        {
+            aimed = 0f;
+            toTarget = flat = transform.forward;
+        }
 
-        // Omuzlar hedefe döner, gövde silahın ağırlığına karşı hafif öne yaslanır
+        // Omuzlar hedefe döner, gövde silahın ağırlığına karşı hafif öne yaslanır.
+        // Koşarken omuzlar adımla biraz salınır, yalnız fazlası alınır
         Vector3 shoulders = Vector3.ProjectOnPlane(rightShoulder.position - leftShoulder.position, up);
-        float yaw = Mathf.Clamp(Vector3.SignedAngle(Vector3.Cross(shoulders, up), flat, up), -55f, 55f);
+        float yaw = Mathf.Clamp(Vector3.SignedAngle(Vector3.Cross(shoulders, up), flat, up), -55f, 55f) * Mathf.Lerp(0.6f, 1f, aimed);
         float pitch = Mathf.Clamp(Mathf.Atan2(-Vector3.Dot(toTarget, up), flat.magnitude) * Mathf.Rad2Deg, -40f, 40f);
         Vector3 side = Vector3.Cross(up, flat.normalized);
         for (int i = 0; i < 3; i++)
@@ -437,22 +455,33 @@ public class EnemyAim : MonoBehaviour
                 continue;
             changed[i].rotation =
                 Quaternion.AngleAxis(yaw / 3f * blend, up)
-                * Quaternion.AngleAxis((9f + pitch * 0.4f - recoil * 5f) / 3f * blend, side)
+                * Quaternion.AngleAxis((9f + pitch * 0.4f - recoil * 5f) / 3f * blend * aimed, side)
                 * changed[i].rotation;
         }
 
         Vector3 center = (leftShoulder.position + rightShoulder.position) * 0.5f;
-        Vector3 aim = (target - center).normalized;
-        side = Vector3.Cross(up, aim).normalized;
-        Vector3 top = Vector3.Cross(aim, side);
+        Vector3 aim = aimed > 0f ? (target - center).normalized : flat.normalized;
         float unit = arms.Length / 0.44f;
 
+        // Taşırken silah göğsün önünde, omuzların baktığı yönde; namlu öne ve aşağı bakar
+        Vector3 facing = Vector3.Cross(Vector3.ProjectOnPlane(rightShoulder.position - leftShoulder.position, up), up).normalized;
+        Vector3 across = Vector3.Cross(up, facing);
+        Vector3 carryBarrel = Quaternion.AngleAxis(-12f, up) * Quaternion.AngleAxis(38f, across) * facing;
+        Vector3 carryGrip = center + facing * (0.29f * unit) - up * (0.2f * unit) + across * (0.03f * unit);
+
         // Tepme: silah geriye ve yukarıya kalkar
+        side = Vector3.Cross(up, aim).normalized;
+        Vector3 top = Vector3.Cross(aim, side);
         Vector3 grip = center
             + aim * ((0.41f - recoil * 0.05f) * unit)
             + top * ((0.03f + recoil * 0.03f) * unit)
             + side * (0.02f * unit);
         Vector3 barrel = Quaternion.AngleAxis(-recoil * 13f, side) * aim;
+
+        grip = Vector3.Lerp(carryGrip, grip, aimed);
+        barrel = Vector3.Slerp(carryBarrel, barrel, aimed).normalized;
+        side = Vector3.Cross(up, barrel).normalized;
+        top = Vector3.Cross(barrel, side);
         Transform hand = arms.Hand(false);
         Quaternion gunRotation =
             Quaternion.LookRotation(barrel, top) * Quaternion.Inverse(Quaternion.LookRotation(shape.Barrel, shape.Top));
