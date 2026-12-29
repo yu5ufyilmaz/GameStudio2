@@ -1,5 +1,3 @@
-using System;
-using System.Collections;
 using DotGalacticos;
 using UnityEngine;
 
@@ -97,33 +95,5 @@ public class BossController : EnemyController
             return;
 
         base.UpdateAttackState();
-
-        if (canFire && playerVisible)
-        {
-            StartCoroutine(FireRoutine());
-        }
-    }
-
-    protected override IEnumerator FireRoutine()
-    {
-        canFire = false;
-
-        if (bulletPrefab != null && weaponMuzzle != null)
-        {
-            GameObject bullet = Instantiate(
-                bulletPrefab,
-                weaponMuzzle.position,
-                weaponMuzzle.rotation
-            );
-            Rigidbody rb = bullet.GetComponent<Rigidbody>();
-            if (rb != null)
-            {
-                rb.linearVelocity = weaponMuzzle.forward * bulletSpeed;
-            }
-            Destroy(bullet, 3f);
-        }
-
-        yield return new WaitForSeconds(1f / fireRate);
-        canFire = true;
     }
 }

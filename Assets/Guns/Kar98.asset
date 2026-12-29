@@ -18,8 +18,6 @@ MonoBehaviour:
   ModelPrefab: {fileID: 9100000000000000001, guid: 8434ebc67f1b8d5854e531837fba9da0,
     type: 3}
   PickupPrefab: {fileID: 0}
-  impactPrefab: {fileID: 3548588485384254792, guid: 5126c5aca5b9c7c47aa72914aa99a389,
-    type: 3}
   SpawnPosition: {x: 2.0117, y: -4.6746, z: 0.1915}
   SpawnRotation: {x: 75.639, y: -132.223, z: -141.168}
   SecondHandPositionOffset: {x: 0, y: 0, z: 0}

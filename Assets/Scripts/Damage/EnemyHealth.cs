@@ -23,10 +23,6 @@ public class EnemyHealth : MonoBehaviour, IDamageable
     [SerializeField]
     private float fadeOutDelay = 10f;
 
-    // Kan partikül prefab'ı için referans
-    [SerializeField]
-    private GameObject bloodParticlePrefab;
-
     [SerializeField]
     private GameObject Icon;
 
@@ -65,13 +61,15 @@ public class EnemyHealth : MonoBehaviour, IDamageable
             if (reactions != null && reactions.IsReady)
             {
                 reactions.Kill();
-                Icon.SetActive(false);
+                if (Icon != null)
+                    Icon.SetActive(false);
                 StartCoroutine(FadeOut());
             }
             else if (ragdollEnabler != null)
             {
                 ragdollEnabler.EnableRagdoll();
-                Icon.SetActive(false);
+                if (Icon != null)
+                    Icon.SetActive(false);
                 StartCoroutine(FadeOut());
             }
         }
@@ -79,16 +77,12 @@ public class EnemyHealth : MonoBehaviour, IDamageable
 
     private void SpawnBloodEffect(Vector3 hitPoint)
     {
-        // Vurulduğu noktada kan partikülünü oluştur
-        if (bloodParticlePrefab != null)
-        {
-            GameObject bloodEffect = Instantiate(
-                bloodParticlePrefab,
-                hitPoint,
-                Quaternion.identity
-            );
-            Destroy(bloodEffect, 2f); // 2 saniye sonra yok et
-        }
+        // Fizik gövdesi olan düşmanda kanı, merminin yönünü bilen EnemyReactions çıkarır
+        if (reactions != null && reactions.IsReady)
+            return;
+        Vector3 inward = transform.position - hitPoint;
+        inward.y = 0f;
+        CombatEffects.BloodHit(hitPoint, inward.sqrMagnitude > 0.0001f ? inward : transform.forward, 1f);
     }
 
     public void IncreaseHealth(float amount)

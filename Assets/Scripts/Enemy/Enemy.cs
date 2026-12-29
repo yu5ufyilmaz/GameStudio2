@@ -5,6 +5,7 @@ public class Enemy : MonoBehaviour
     public EnemyHealth health;
     public EnemyController controller;
     public EnemyPainResponse painResponse;
+    private float nextHurtSound;
 
     void Start()
     {
@@ -27,6 +28,11 @@ public class Enemy : MonoBehaviour
     private void HitResponse(int Damage)
     {
         painResponse.HandlePain();
+        if (health.CurrentHealth > 0 && Time.time >= nextHurtSound)
+        {
+            nextHurtSound = Time.time + 0.4f;
+            controller.OnHurtSound();
+        }
     }
 
     private void Die(Vector3 Position)

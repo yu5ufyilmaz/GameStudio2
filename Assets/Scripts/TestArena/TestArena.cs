@@ -1,0 +1,277 @@
+using System.Collections;
+using System.Collections.Generic;
+using DotGalacticos;
+using DotGalacticos.Guns;
+using DotGalacticos.Guns.Demo;
+using Gelibolu.Combat;
+using Unity.AI.Navigation;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.SceneManagement;
+
+// Mekanik deneme sahnesi: yürüme alanını açılışta kurar, silahları ve düşmanları dizer, isabetleri
+// ekranda gösterir. Yeni bir silah ya da düşman denemek için ilgili listeye eklemek yeterli.
+[DefaultExecutionOrder(-300)]
+public class TestArena : MonoBehaviour
+{
+    [Header("Yerler")]
+    [SerializeField]
+    private Transform[] WeaponStands;
+
+    [SerializeField]
+    private Transform[] AmmoStands;
+
+    [Tooltip("Ateş etmeyen hedeflerin yerleri; ölen hedef kendiliğinden yenilenir")]
+    [SerializeField]
+    private Transform[] TargetPoints;
+
+    [Tooltip("Çatışma alanındaki düşmanların yerleri; aynı zamanda devriye noktaları")]
+    [SerializeField]
+    private Transform[] FighterPoints;
+
+    [SerializeField]
+    private Transform BossPoint;
+
+    [Header("Konulacaklar")]
+    [SerializeField]
+    private GameObject[] Weapons;
+
+    [SerializeField]
+    private GameObject[] AmmoAndHealth;
+
+    [SerializeField]
+    private GameObject EnemyPrefab;
+
+    [SerializeField]
+    private GameObject[] Bosses;
+
+    [SerializeField]
+    private float TargetRespawnTime = 4f;
+
+    [SerializeField]
+    private float RestartAfterDeath = 3f;
+
+    private readonly List<GameObject> pickups = new List<GameObject>();
+    private readonly List<GameObject> fighters = new List<GameObject>();
+    private readonly List<string> hits = new List<string>();
+    private GameObject[] targets;
+
+    private PlayerHealth player;
+    private PlayerGunSelector guns;
+    private bool isPeaceful;
+    private bool isImmortal;
+    private bool showHelp = true;
+    private int nextBoss;
+    private int damageTaken;
+    private GUIStyle textStyle;
+
+    private void Awake()
+    {
+        // Zemin ve duvarlar bu nesnenin altında
+        NavMeshSurface surface = gameObject.AddComponent<NavMeshSurface>();
+        surface.collectObjects = CollectObjects.Children;
+        surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+        surface.BuildNavMesh();
+
+        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+        player = playerObject.GetComponent<PlayerHealth>();
+        guns = playerObject.GetComponent<PlayerGunSelector>();
+        targets = new GameObject[TargetPoints.Length];
+    }
+
+    private void OnEnable()
+    {
+        EnemyReactions.HitLanded += OnHitLanded;
+        player.OnTakeDamage += OnPlayerHit;
+        player.OnDeath += OnPlayerDeath;
+    }
+
+    private void OnDisable()
+    {
+        EnemyReactions.HitLanded -= OnHitLanded;
+        if (player == null)
+            return;
+        player.OnTakeDamage -= OnPlayerHit;
+        player.OnDeath -= OnPlayerDeath;
+    }
+
+    private void Start()
+    {
+        for (int i = 0; i < targets.Length; i++)
+            targets[i] = SpawnEnemy(EnemyPrefab, TargetPoints[i], true);
+        ResetArena();
+    }
+
+    private void Update()
+    {
+        if (Time.timeScale == 0f)
+            return;
+
+        if (Input.GetKeyDown(KeyCode.T))
+            ResetArena();
+        if (Input.GetKeyDown(KeyCode.H))
+            Refill();
+        if (Input.GetKeyDown(KeyCode.G))
+            SetPeaceful(!isPeaceful);
+        if (Input.GetKeyDown(KeyCode.N))
+            isImmortal = !isImmortal;
+        if (Input.GetKeyDown(KeyCode.B))
+            SpawnBoss();
+        if (Input.GetKeyDown(KeyCode.F1))
+            showHelp = !showHelp;
+
+        if (isImmortal && player.CurrentHealth > 0 && player.CurrentHealth < player.MaxHealth)
+            player.GainHealth(player.MaxHealth);
+    }
+
+    private void ResetArena()
+    {
+        foreach (GameObject fighter in fighters)
+            if (fighter != null)
+                Destroy(fighter);
+        fighters.Clear();
+        foreach (Transform point in FighterPoints)
+            fighters.Add(SpawnEnemy(EnemyPrefab, point, isPeaceful));
+
+        foreach (GameObject pickup in pickups)
+            if (pickup != null)
+                Destroy(pickup);
+        pickups.Clear();
+        PlacePickups(Weapons, WeaponStands);
+        PlacePickups(AmmoAndHealth, AmmoStands);
+
+        hits.Clear();
+        damageTaken = 0;
+    }
+
+    private void PlacePickups(GameObject[] prefabs, Transform[] stands)
+    {
+        for (int i = 0; i < prefabs.Length && i < stands.Length; i++)
+            pickups.Add(Instantiate(prefabs[i], stands[i].position, stands[i].rotation));
+    }
+
+    private GameObject SpawnEnemy(GameObject prefab, Transform point, bool passive)
+    {
+        GameObject enemy = Instantiate(prefab, point.position, point.rotation);
+        EnemyController controller = enemy.GetComponent<EnemyController>();
+        // Herkes devriyeye başka noktadan başlasın
+        var patrol = new Transform[FighterPoints.Length];
+        int first = Random.Range(0, patrol.Length);
+        for (int i = 0; i < patrol.Length; i++)
+            patrol[i] = FighterPoints[(first + i) % patrol.Length];
+        controller.SetPatrolPoints(patrol);
+        controller.SetPassive(passive);
+        return enemy;
+    }
+
+    private IEnumerator RespawnTarget(int index)
+    {
+        yield return new WaitForSeconds(TargetRespawnTime);
+        // Ceset yerinde kalır, kendi süresi dolunca kaybolur
+        targets[index] = SpawnEnemy(EnemyPrefab, TargetPoints[index], true);
+    }
+
+    private void SpawnBoss()
+    {
+        if (Bosses.Length == 0)
+            return;
+        fighters.Add(SpawnEnemy(Bosses[nextBoss], BossPoint, isPeaceful));
+        nextBoss = (nextBoss + 1) % Bosses.Length;
+    }
+
+    private void SetPeaceful(bool peaceful)
+    {
+        isPeaceful = peaceful;
+        foreach (GameObject fighter in fighters)
+            if (fighter != null)
+                fighter.GetComponent<EnemyController>().SetPassive(peaceful);
+    }
+
+    private void Refill()
+    {
+        player.GainHealth(player.MaxHealth);
+        AmmoScriptableObject ammo = guns.ActiveGun.AmmoConfig;
+        ammo.CurrentAmmo = ammo.MaxAmmo;
+    }
+
+    private void OnPlayerHit(int damage)
+    {
+        damageTaken += damage;
+    }
+
+    private void OnPlayerDeath(Vector3 position)
+    {
+        StartCoroutine(Restart());
+    }
+
+    private IEnumerator Restart()
+    {
+        yield return new WaitForSeconds(RestartAfterDeath);
+        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+    }
+
+    private void OnHitLanded(EnemyReactions enemy, BodyRegion region, int damage, int healthLeft)
+    {
+        float distance = Vector3.Distance(player.transform.position, enemy.transform.position);
+        string result = healthLeft > 0 ? $"{healthLeft} can kaldı" : "ÖLDÜ";
+        hits.Insert(0, $"{RegionName(region)}  -{damage}  {result}  ({distance:0} m)");
+        if (hits.Count > 8)
+            hits.RemoveAt(hits.Count - 1);
+
+        int target = System.Array.IndexOf(targets, enemy.gameObject);
+        if (target >= 0 && healthLeft <= 0)
+            StartCoroutine(RespawnTarget(target));
+    }
+
+    private static string RegionName(BodyRegion region)
+    {
+        switch (region)
+        {
+            case BodyRegion.Head:
+                return "Kafa";
+            case BodyRegion.Torso:
+                return "Göğüs";
+            case BodyRegion.Abdomen:
+                return "Karın";
+            case BodyRegion.Pelvis:
+                return "Kalça";
+            case BodyRegion.LeftUpperArm:
+            case BodyRegion.LeftForearm:
+                return "Sol kol";
+            case BodyRegion.RightUpperArm:
+            case BodyRegion.RightForearm:
+                return "Silah kolu";
+            default:
+                return region.IsLeftLeg() ? "Sol bacak" : "Sağ bacak";
+        }
+    }
+
+    private void OnGUI()
+    {
+        if (textStyle == null)
+            textStyle = new GUIStyle(GUI.skin.label);
+        textStyle.fontSize = Mathf.Max(12, Screen.height / 60);
+        float line = textStyle.fontSize * 1.5f;
+        float width = textStyle.fontSize * 28f;
+
+        string text = $"Alınan hasar: {damageTaken}\n";
+        if (showHelp)
+            text =
+                "T: düşmanları ve silahları yenile\n"
+                + "H: can ve mermi doldur\n"
+                + $"G: düşmanlar {(isPeaceful ? "ateş etmiyor" : "ateş ediyor")}\n"
+                + $"N: ölümsüzlük {(isImmortal ? "açık" : "kapalı")}\n"
+                + "B: sıradaki boss\n"
+                + "1 / 2 / 3: silah seç    F: yerdeki silahı al\n"
+                + "F1: bu listeyi gizle\n\n"
+                + text;
+        text += string.Join("\n", hits);
+
+        int lines = text.Split('\n').Length;
+        var area = new Rect(line, Screen.height * 0.28f, width, lines * line);
+        GUI.color = new Color(0f, 0f, 0f, 0.55f);
+        GUI.DrawTexture(area, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+        GUI.Label(new Rect(area.x + 8f, area.y + 4f, area.width - 16f, area.height), text, textStyle);
+    }
+}

@@ -17,7 +17,6 @@ namespace DotGalacticos.Guns
         public string Name;
         public GameObject ModelPrefab;
         public GameObject PickupPrefab;
-        public GameObject impactPrefab;
 
         [Tooltip("Mermi göstergesinde bu silaha ait nesne yoksa kullanılacak resim")]
         public Sprite Icon;
@@ -313,11 +312,7 @@ namespace DotGalacticos.Guns
                 }
                 else
                 {
-                    if (impactPrefab != null)
-                    {
-                        Instantiate(impactPrefab, Hit.point, Quaternion.identity);
-                        //Mermi yere vurma sesi vuraya gelicek
-                    }
+                    CombatEffects.SurfaceHit(Hit, direction);
                 }
             }
         }
@@ -353,7 +348,6 @@ namespace DotGalacticos.Guns
             config.TrailConfig = TrailConfig.Clone() as TrailScriptableObject;
             config.AudioConfig = AudioConfig.Clone() as AudioScriptableObject;
 
-            config.impactPrefab = impactPrefab;
             config.Icon = Icon;
             config.ModelPrefab = ModelPrefab;
             config.PickupPrefab = PickupPrefab;
