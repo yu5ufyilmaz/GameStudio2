@@ -175,6 +175,7 @@ namespace DotGalacticos
 
         private bool _hasAnimator;
         private bool _isDying = false;
+        private bool _worldReady = false;
 
         public bool IsAiming { get; set; }
 
@@ -267,6 +268,19 @@ namespace DotGalacticos
             if (_isDying)
                 return;
 
+            // Zemin (SinsCity_Common) ayrı bir sahneden sonradan yükleniyor.
+            // Yüklenmeden yerçekimi uygulanırsa oyuncu dünyanın altına düşer.
+            if (!_worldReady)
+            {
+                if (
+                    StreamingManager.Instance != null
+                    && !StreamingManager.Instance.IsInitialLoadDone
+                )
+                    return;
+
+                _worldReady = true;
+            }
+
             _hasAnimator = TryGetComponent(out _animator);
 
             JumpAndGravity();
@@ -275,9 +289,18 @@ namespace DotGalacticos
                 Move();
 
             //Dodge();
-            OpenDoor();
+            //OpenDoor(); // E tuşu kodu kapalı olduğu için her karede boşuna fizik taraması yapıyordu
 
             UpdateAimRigWeight();
+        }
+
+        // CharacterController açıkken transform.position ataması ezilebilir, bu yüzden kapatıp taşıyoruz.
+        public void Teleport(Vector3 position)
+        {
+            _controller.enabled = false;
+            transform.position = position;
+            _controller.enabled = !_isDying;
+            _verticalVelocity = 0f;
         }
 
         private void LateUpdate()
