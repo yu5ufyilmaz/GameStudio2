@@ -62,6 +62,14 @@ namespace DotGalacticos.Guns.Demo
 
         // Yeni silah ele alındığında haber verir (birinci şahıs kolları silaha göre yerleşir)
         public event System.Action<GunScriptableObject> GunEquipped;
+        public event System.Action GunHolstered;
+
+        // Silahlar kaldırılmış, eller boş. ActiveGun yine son silahtır, sadece görünmez ve ateş etmez.
+        public bool IsUnarmed { get; private set; }
+
+        // Animator'da silahlı kol duruşlarının katmanı
+        private const string GunLayer = "Shoot";
+        private float leftHandWeight;
 
         public void SetGunParent(Transform parent)
         {
@@ -128,6 +136,13 @@ namespace DotGalacticos.Guns.Demo
         {
             // Mevcut silahın ammo durumunu kaydet
             // SaveAmmoAmount(ActiveGun);
+            if (IsUnarmed)
+            {
+                IsUnarmed = false;
+                animator.SetLayerWeight(animator.GetLayerIndex(GunLayer), 1f);
+                rig2.weight = leftHandWeight;
+            }
+
             ActiveBaseGun = gun;
             ActiveGun = gun.Clone() as GunScriptableObject; // Aktif silahı klonla
             ActiveGun.Spawn(GunParent, this); // Silahı sahneye yerleştir
@@ -164,6 +179,29 @@ namespace DotGalacticos.Guns.Demo
                 if (needsIcon)
                     iconUI.GetComponent<UnityEngine.UI.Image>().sprite = gun.Icon;
             }
+        }
+
+        private void Holster()
+        {
+            if (ActiveGun == null)
+                return;
+
+            SaveAmmoAmount(ActiveGun);
+            IsUnarmed = true;
+            shootController.isReloading = false;
+            ActiveGun.Model.SetActive(false);
+
+            foreach (GameObject gunUI in gunUIs)
+                gunUI.SetActive(false);
+            if (iconUI != null)
+                iconUI.SetActive(false);
+
+            // Gölgedeki kollar da silah tutmayı bıraksın.
+            animator.SetLayerWeight(animator.GetLayerIndex(GunLayer), 0f);
+            leftHandWeight = rig2.weight;
+            rig2.weight = 0f;
+
+            GunHolstered?.Invoke();
         }
 
         private void UpdateAnimator(GunScriptableObject gun)
@@ -233,18 +271,26 @@ namespace DotGalacticos.Guns.Demo
         {
             if (Input.GetKeyDown(KeyCode.Alpha1))
             {
-                if (activeGunIndex != 1)
+                if (activeGunIndex != 1 || IsUnarmed)
                     StartCoroutine(SwitchGunCoroutine(1)); // 1 tuşuna basıldığında birinci silahı seç
             }
             else if (Input.GetKeyDown(KeyCode.Alpha2))
             {
-                if (activeGunIndex != 2)
+                if (activeGunIndex != 2 || IsUnarmed)
                     StartCoroutine(SwitchGunCoroutine(2)); // 2 tuşuna basıldığında ikinci silahı seç
             }
             else if (Input.GetKeyDown(KeyCode.Alpha3))
             {
-                if (activeGunIndex != 3 && ThirdHandGun != null)
+                if ((activeGunIndex != 3 || IsUnarmed) && ThirdHandGun != null)
                     StartCoroutine(SwitchGunCoroutine(3)); // 3 tuşu: Kar98
+            }
+            else if (Input.GetKeyDown(KeyCode.Alpha4))
+            {
+                // 4 tuşu: silahı kaldır, tekrar basınca son silahı geri al
+                if (IsUnarmed)
+                    StartCoroutine(SwitchGunCoroutine(activeGunIndex));
+                else
+                    Holster();
             }
             else if (Input.GetKeyDown(KeyCode.F))
             {
