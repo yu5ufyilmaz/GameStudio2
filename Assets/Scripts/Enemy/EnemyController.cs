@@ -39,7 +39,19 @@ public class EnemyController : MonoBehaviour
     protected float chaseSpeed = 6f;
 
     [SerializeField]
-    protected float bulletSpeed = 20f;
+    protected float bulletSpeed = 120f;
+
+    [Tooltip("Duran hedefe ateş ederken en fazla sapma (derece)")]
+    [SerializeField]
+    protected float aimError = 3f;
+
+    [Tooltip("Hedefin her 1 m/s hızı için eklenen sapma (derece)")]
+    [SerializeField]
+    protected float movingTargetError = 0.5f;
+
+    [Tooltip("Oyuncuyu görünce ilk atıştan önce nişan aldığı süre (saniye)")]
+    [SerializeField]
+    protected float firstShotDelay = 0.35f;
 
     [SerializeField]
     protected float speedChangeRate = 10.0f;
@@ -111,6 +123,16 @@ public class EnemyController : MonoBehaviour
     // Vurulma tepkisi (sendeleme, düşme, kalkma) sürerken yapay zeka durur
     public bool IsReacting { get; set; }
 
+    // Test sahnesinde hedef olarak dikilir: oyuncuyu görmezden gelir
+    public bool IsPassive { get; private set; }
+
+    // Silah kolundan vurulan düşman daha kötü nişan alır ve bir süre ateş edemez
+    private float aimPenalty = 1f;
+    private float holdFireUntil;
+
+    // Bacağından vurulan düşman topallar
+    private float speedFactor = 1f;
+
     protected virtual void Start()
     {
         // Eğer player referansı verilmediyse, tag ile bulma
@@ -159,6 +181,12 @@ public class EnemyController : MonoBehaviour
 
         if (!IsStopEnemy())
         {
+            if (IsPassive)
+            {
+                UpdateAnimation();
+                return;
+            }
+
             distanceToPlayer = Vector3.Distance(transform.position, playerTransform.position);
 
             // Oyuncuyu görüş kontrolü
@@ -199,11 +227,49 @@ public class EnemyController : MonoBehaviour
     // Ayağa kalkınca ya da dengesini bulunca kendisini vuran oyuncunun peşine düşer
     public virtual void ResumeAfterReaction()
     {
-        if (isDie || navMeshAgent == null || !navMeshAgent.isOnNavMesh)
+        if (isDie || IsPassive || navMeshAgent == null || !navMeshAgent.isOnNavMesh)
             return;
         _animationBlend = 0f;
         lastKnownPlayerPosition = playerTransform.position;
         ChangeState(EnemyState.Chase);
+    }
+
+    public void SetPassive(bool passive)
+    {
+        IsPassive = passive;
+        if (isDie || navMeshAgent == null || !navMeshAgent.isOnNavMesh)
+            return;
+        if (passive)
+        {
+            ChangeState(EnemyState.Idle);
+            navMeshAgent.ResetPath();
+        }
+        else
+            ChangeState(EnemyState.Patrol);
+    }
+
+    public void SetPatrolPoints(Transform[] points)
+    {
+        patrolPoints = points;
+    }
+
+    // factor: sapmanın katı, seconds: ateş edemediği süre
+    public void InjureGunArm(float factor, float seconds)
+    {
+        aimPenalty = factor;
+        HoldFire(seconds);
+    }
+
+    public void HoldFire(float seconds)
+    {
+        holdFireUntil = Mathf.Max(holdFireUntil, Time.time + seconds);
+    }
+
+    public void Limp(float factor)
+    {
+        speedFactor = factor;
+        if (navMeshAgent != null)
+            navMeshAgent.speed = (currentState == EnemyState.Chase ? chaseSpeed : patrolSpeed) * factor;
     }
 
     public virtual bool IsStopEnemy()
@@ -381,7 +447,7 @@ public class EnemyController : MonoBehaviour
                 Time.deltaTime * 5f
             );
 
-            if (canFire)
+            if (canFire && Time.time >= holdFireUntil)
             {
                 StartCoroutine(FireRoutine());
             }
@@ -409,13 +475,13 @@ public class EnemyController : MonoBehaviour
 
             case EnemyState.Patrol:
                 navMeshAgent.isStopped = false;
-                navMeshAgent.speed = patrolSpeed;
+                navMeshAgent.speed = patrolSpeed * speedFactor;
                 SetNextPatrolPoint();
                 break;
 
             case EnemyState.Chase:
                 navMeshAgent.isStopped = false;
-                navMeshAgent.speed = chaseSpeed;
+                navMeshAgent.speed = chaseSpeed * speedFactor;
                 if (playerTransform != null)
                 {
                     navMeshAgent.SetDestination(playerTransform.position);
@@ -424,6 +490,7 @@ public class EnemyController : MonoBehaviour
 
             case EnemyState.Attack:
                 navMeshAgent.isStopped = true;
+                HoldFire(firstShotDelay);
                 animator.SetBool(_animIDFire, true);
                 break;
         }
@@ -435,6 +502,8 @@ public class EnemyController : MonoBehaviour
             return;
 
         currentPatrolIndex = (currentPatrolIndex + 1) % patrolPoints.Length;
+        if (patrolPoints[currentPatrolIndex] == null)
+            return;
         navMeshAgent.SetDestination(patrolPoints[currentPatrolIndex].position);
     }
 
@@ -458,29 +527,52 @@ public class EnemyController : MonoBehaviour
     {
         canFire = false;
 
-        if (bulletPrefab != null && weaponMuzzle != null)
+        if (bulletPrefab != null)
         {
-            GameObject bullet = Instantiate(
-                bulletPrefab,
-                weaponMuzzle.position,
-                weaponMuzzle.rotation
-            );
-
-            Rigidbody bulletRb = bullet.GetComponent<Rigidbody>();
-            EnemyProjectile enemyProjectile = bullet.GetComponent<EnemyProjectile>();
-            enemyProjectile.Damage = Damage;
-            if (bulletRb != null)
-            {
-                bulletRb.linearVelocity = bullet.transform.forward * bulletSpeed;
-            }
-
+            FireBullet();
             PlayShootSound();
-            Destroy(bullet, 3f);
         }
 
         yield return new WaitForSeconds(1f / fireRate);
         canFire = true;
     }
+
+    private void FireBullet()
+    {
+        Vector3 target = playerTransform.position + Vector3.up * TargetHeight;
+        Vector3 chest = transform.position + Vector3.up * ShoulderHeight;
+        Vector3 toTarget = (target - chest).normalized;
+
+        // Mermi silahı tutan elin önünden çıkar. El duvarın içinde kaldıysa göğüsten çıkar,
+        // yoksa düşman duvarın arkasını vurabilirdi.
+        Transform hand = animator.isHuman
+            ? animator.GetBoneTransform(HumanBodyBones.RightHand)
+            : null;
+        Vector3 muzzle =
+            hand != null ? hand.position + toTarget * BarrelLength
+            : weaponMuzzle != null ? weaponMuzzle.position
+            : chest;
+        if (Physics.Linecast(chest, muzzle, VisibilityMask & ~(1 << 9), QueryTriggerInteraction.Ignore))
+            muzzle = chest;
+
+        float error = aimError;
+        if (playerTransform.TryGetComponent(out CharacterController player))
+            error += player.velocity.magnitude * movingTargetError;
+        error *= aimPenalty;
+
+        Vector2 miss = Random.insideUnitCircle * Mathf.Tan(error * Mathf.Deg2Rad);
+        Quaternion aim = Quaternion.LookRotation(target - muzzle);
+        Vector3 direction = aim * new Vector3(miss.x, miss.y, 1f).normalized;
+
+        CombatEffects.MuzzleFlash(muzzle, direction);
+        GameObject bullet = Instantiate(bulletPrefab, muzzle, aim);
+        bullet.GetComponent<EnemyProjectile>().Launch(muzzle, direction, bulletSpeed, Damage);
+    }
+
+    // Oyuncunun göğsü, düşmanın omzu ve elden namlu ucuna uzaklık (metre)
+    private const float TargetHeight = 1.15f;
+    private const float ShoulderHeight = 1.35f;
+    private const float BarrelLength = 0.28f;
 
     protected virtual void PlayShootSound()
     {
