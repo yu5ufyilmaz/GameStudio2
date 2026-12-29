@@ -28,8 +28,8 @@ namespace DotGalacticos
             [Tooltip("Silahın normal duruştaki yeri")]
             public Vector3 HipPosition;
 
-            [Tooltip("Silahın nişan alırkenki yeri")]
-            public Vector3 AimPosition;
+            [Tooltip("Nişan alırken gözün geze uzaklığı (metre)")]
+            public float EyeRelief;
             public float AimFieldOfView;
 
             [Tooltip("Sol avucun silah üzerindeki yeri (silahın kendi uzayında)")]
@@ -73,7 +73,7 @@ namespace DotGalacticos
                 BodyYaw = 40f,
                 BodyOffset = new Vector3(0.06f, -0.05f, 0.02f),
                 HipPosition = new Vector3(0.13f, -0.19f, 0.33f),
-                AimPosition = new Vector3(0f, -0.128f, 0.27f),
+                EyeRelief = 0.19f,
                 AimFieldOfView = 42f,
                 LeftPalm = new Vector3(0f, -0.045f, -0.095f),
                 LeftFingerDirection = new Vector3(-0.8f, 0.3f, -0.55f),
@@ -87,7 +87,7 @@ namespace DotGalacticos
                 BodyYaw = 5f,
                 BodyOffset = new Vector3(0.05f, -0.05f, 0.12f),
                 HipPosition = new Vector3(0.11f, -0.19f, 0.38f),
-                AimPosition = new Vector3(0f, -0.15f, 0.36f),
+                EyeRelief = 0.4f,
                 AimFieldOfView = 48f,
                 LeftPalm = new Vector3(2f, -1.5f, -1.5f),
                 LeftFingerDirection = new Vector3(-0.3f, -0.2f, -1f),
@@ -101,7 +101,7 @@ namespace DotGalacticos
                 BodyYaw = 40f,
                 BodyOffset = new Vector3(0.06f, -0.05f, 0.03f),
                 HipPosition = new Vector3(0.13f, -0.17f, 0.35f),
-                AimPosition = new Vector3(0f, -0.066f, 0.31f),
+                EyeRelief = 0.26f,
                 AimFieldOfView = 48f,
                 LeftPalm = new Vector3(0f, -0.014f, -0.05f),
                 LeftFingerDirection = new Vector3(-0.8f, 0.3f, -0.55f),
@@ -119,7 +119,15 @@ namespace DotGalacticos
         private static readonly Vector3 LeftElbowHint = new Vector3(-0.6f, -1f, -0.2f);
         private const float PalmToWrist = 0.085f;
 
+        // Nişan alırken nefesle oluşan hafif oynama (derece)
+        private const float BreathAngle = 0.12f;
+
         private const float EquipDuration = 0.45f;
+
+        // Silah prefabının içindeki nişan noktaları: gözün gezden arpacığa baktığı çizgi.
+        // Yeni bir silaha bu iki boş nesneyi eklemek nişanın çalışması için yeterli.
+        private const string RearSightName = "RearSight";
+        private const string FrontSightName = "FrontSight";
 
         private Transform viewModel;
         private Transform armRoot;
@@ -138,6 +146,11 @@ namespace DotGalacticos
         private GunPose pose;
         private GunScriptableObject gun;
         private int lastShotCount;
+        private Transform frontSight;
+
+        // Kopyanın nişan alırkenki yeri; normal duruşta sıfır noktasındadır.
+        private Vector3 aimPosition;
+        private Quaternion aimRotation = Quaternion.identity;
 
         private float aimBlend;
         private float lowerBlend;
@@ -159,6 +172,22 @@ namespace DotGalacticos
                 ? Mathf.Tan(VirtualCamera.m_Lens.FieldOfView * 0.5f * Mathf.Deg2Rad)
                     / Mathf.Tan(FieldOfView * 0.5f * Mathf.Deg2Rad)
                 : 1f;
+
+        // Göz arpacığın arkasına geçti; ortadaki nişangaha artık gerek yok.
+        public bool IsLookingThroughSights => frontSight != null && aimBlend > 0.5f;
+
+        // Merminin gideceği yön: nişan alırken arpacığın gösterdiği yer, almazken ekranın ortası.
+        public Ray GetAimRay(Transform view)
+        {
+            Vector3 direction = IsLookingThroughSights
+                ? Vector3.Slerp(
+                    view.forward,
+                    (frontSight.position - view.position).normalized,
+                    aimBlend * 2f - 1f
+                )
+                : view.forward;
+            return new Ray(view.position, direction);
+        }
 
         private void Awake()
         {
@@ -255,6 +284,31 @@ namespace DotGalacticos
                 gunRenderer.shadowCastingMode = ShadowCastingMode.Off;
 
             PlaceHands();
+            FindSights();
+        }
+
+        // PlaceHands'ten hemen sonra çağrılmalı: kopya sıfır noktasındayken dünya uzayı = kamera uzayı.
+        private void FindSights()
+        {
+            Transform rearSight = gun.Model.transform.Find(RearSightName);
+            frontSight = gun.Model.transform.Find(FrontSightName);
+            aimPosition = Vector3.zero;
+            aimRotation = Quaternion.identity;
+
+            if (rearSight == null || frontSight == null)
+            {
+                frontSight = null;
+                Debug.LogWarning(
+                    $"{gun.Name}: {RearSightName} / {FrontSightName} yok, nişan silaha göre hizalanamıyor."
+                );
+                return;
+            }
+
+            // Gez ile arpacığı kameranın tam ortasındaki çizgiye getir.
+            aimRotation = Quaternion.Inverse(
+                Quaternion.LookRotation(frontSight.position - rearSight.position, Vector3.up)
+            );
+            aimPosition = new Vector3(0f, 0f, pose.EyeRelief) - aimRotation * rearSight.position;
         }
 
         #region Ellerin silaha yerleştirilmesi
@@ -485,8 +539,10 @@ namespace DotGalacticos
                     / player.SprintSpeed
             );
 
-            Vector3 offset = Vector3.Lerp(Vector3.zero, pose.AimPosition - pose.HipPosition, aim);
-            offset += new Vector3(Mathf.Cos(bobPhase), -Mathf.Abs(Mathf.Sin(bobPhase)), 0f)
+            Vector3 basePosition = Vector3.Lerp(Vector3.zero, aimPosition, aim);
+            Quaternion baseRotation = Quaternion.Slerp(Quaternion.identity, aimRotation, aim);
+
+            Vector3 offset = new Vector3(Mathf.Cos(bobPhase), -Mathf.Abs(Mathf.Sin(bobPhase)), 0f)
                 * (0.025f * speed * steady);
             offset += new Vector3(-sway.x, sway.y, 0f) * (0.006f * steady);
             offset += Vector3.back * (pose.Kick * kick);
@@ -505,17 +561,20 @@ namespace DotGalacticos
                 35f * lower
                     + 12f * sprintBlend
                     + 25f * wallBlend
-                    - kick * pose.Kick * 60f * steady
-                    - sway.y * steady,
-                -20f * sprintBlend - sway.x * steady,
+                    - kick * pose.Kick * 60f * Mathf.Lerp(1f, 0.6f, aim)
+                    - sway.y * steady
+                    + Mathf.Sin(Time.time * 1.3f) * BreathAngle * aim,
+                -20f * sprintBlend
+                    - sway.x * steady
+                    + Mathf.Sin(Time.time * 0.8f) * BreathAngle * aim,
                 0f
             );
 
             // Eğim silahın kabzası etrafında olsun, kameranın etrafında değil.
-            Vector3 pivot = pose.HipPosition;
+            Vector3 pivot = basePosition + baseRotation * pose.HipPosition;
             viewModel.SetPositionAndRotation(
-                CameraRoot.TransformPoint(pivot + offset - tilt * pivot),
-                CameraRoot.rotation * tilt
+                CameraRoot.TransformPoint(pivot + offset + tilt * (basePosition - pivot)),
+                CameraRoot.rotation * tilt * baseRotation
             );
         }
 

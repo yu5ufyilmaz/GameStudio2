@@ -59,6 +59,7 @@ namespace DotGalacticos.Guns.Demo
         private PlayerInput playerInput;
         private Camera mainCamera;
         private ThirdPersonController thirdPersonController;
+        private FirstPersonView firstPersonView;
 
         [Header("Referanslar")]
         [SerializeField]
@@ -85,6 +86,7 @@ namespace DotGalacticos.Guns.Demo
             playerInput = GetComponent<PlayerInput>();
             mainCamera = Camera.main;
             thirdPersonController = GetComponent<ThirdPersonController>();
+            firstPersonView = GetComponent<FirstPersonView>();
             audioSource = gameObject.AddComponent<AudioSource>();
             rig1 = GameObject.Find("Aim Rig").GetComponent<Rig>();
             rig2 = GameObject.Find("Left Hand Rig").GetComponent<Rig>();
@@ -134,9 +136,18 @@ namespace DotGalacticos.Guns.Demo
                 if (isAiming)
                     IKWeight(rig1, targetWeight);
 
-                // Nişan almadan da ateş edilebilir, mermi her zaman ekranın ortasına gider
+                // Nişan almadan ateş edilirse mermi ekranın ortasına, nişan alınca arpacığın
+                // gösterdiği yere gider
                 if (GunSelector != null && !isReloading)
-                    GunSelector.ActiveGun.Tick(isShooting, mainCamera.transform);
+                    GunSelector.ActiveGun.Tick(
+                        isShooting,
+                        firstPersonView != null
+                            ? firstPersonView.GetAimRay(mainCamera.transform)
+                            : new Ray(
+                                mainCamera.transform.position,
+                                mainCamera.transform.forward
+                            )
+                    );
 
                 Aim();
             }
@@ -183,14 +194,19 @@ namespace DotGalacticos.Guns.Demo
             return 0f;
         }
 
-        // Nişan her zaman ekranın ortasıdır: nişangah orada durur, vücut da o noktaya döner.
+        // Vücut ekranın ortasındaki noktaya döner. Ortadaki nişangah sadece silahın kendi
+        // nişangahından bakılmadığında görünür.
         private void Aim()
         {
             if (aimImage != null)
+            {
+                aimImage.enabled =
+                    firstPersonView == null || !firstPersonView.IsLookingThroughSights;
                 aimImage.rectTransform.position = new Vector3(
                     Screen.width * 0.5f,
                     Screen.height * 0.5f
                 );
+            }
 
             if (aimTargetInstance == null)
                 return;
