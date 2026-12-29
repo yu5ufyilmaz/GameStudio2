@@ -27,6 +27,13 @@ public class CombatEffectsSettings : ScriptableObject
     [Tooltip("Kopan uzvun kesik yüzeyi")]
     public Material Flesh;
 
+    [Header("Yumruk yiyen yüz")]
+    public Material FaceBruise;
+
+    [Tooltip("Yarılan deri ve aşağı akan kan; resmin üstü yüzün üstüdür")]
+    public Material FaceCut;
+    public Material FaceNose;
+
     [Range(0f, 3f)]
     [Tooltip("Genel kan miktarı. 0 kanı kapatır.")]
     public float BloodAmount = 1f;

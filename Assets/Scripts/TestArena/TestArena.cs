@@ -352,7 +352,7 @@ public class TestArena : MonoBehaviour
                 + "Boşluk: blok, kollar vuruşun geldiği yana döner\n"
                 + "Boşluk + sol / sağ tık: yanı kendin seç, doğruysa hiç hasar geçmez\n"
                 + "Boşluğa vuruş değmeden hemen önce basmak: savuşturma\n"
-                + "Q: yakala, yeniden Q: fırlat    Tutarken tık: yumruk, V: diz\n"
+                + "Q: yakala, yeniden Q: judo atışı    Tutarken tık: yumruk, V: diz\n"
                 + "Düşman seni yakalarsa Q'ya art arda bas\n"
                 + "F: infaz (sersemlemiş, yerdeki ya da tuttuğun düşman)\n"
                 + $"Y: yumruklu rakip (sıradaki: {StyleNames[nextStyle]})    U: üç kişilik grup\n"

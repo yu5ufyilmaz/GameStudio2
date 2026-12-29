@@ -30,6 +30,39 @@ namespace DotGalacticos.Melee
             };
         }
 
+        public static HandPose Add(HandPose a, HandPose b, float share)
+        {
+            return new HandPose
+            {
+                Wrist = a.Wrist + b.Wrist * share,
+                Fingers = a.Fingers + b.Fingers * share,
+                Palm = a.Palm + b.Palm * share,
+                Elbow = a.Elbow + b.Elbow * share,
+            };
+        }
+
+        public static HandPose Scale(HandPose a, float share) => Add(default, a, share);
+
+        // Kritik sönümlü yay: hızını koruyarak yumuşak kalkar, salınmadan oturur. frequency: 1/sn
+        public static void Spring(ref HandPose value, ref HandPose speed, HandPose goal, float frequency, float deltaTime)
+        {
+            // Hedefin yönleri birim boyda değilse yarı yolda el başka tarafa döner
+            goal = Unit(goal);
+            float decay = Mathf.Exp(-frequency * deltaTime);
+            HandPose away = Add(value, goal, -1f);
+            HandPose pull = Add(speed, away, frequency);
+            value = Add(goal, Add(away, pull, deltaTime), decay);
+            speed = Scale(Add(speed, pull, -frequency * deltaTime), decay);
+        }
+
+        private static HandPose Unit(HandPose pose)
+        {
+            pose.Fingers = pose.Fingers.normalized;
+            pose.Palm = pose.Palm.normalized;
+            pose.Elbow = pose.Elbow.normalized;
+            return pose;
+        }
+
         // El yola çıktıktan sonra döner: bilek yumruğu ancak sonuna doğru çevirip kilitler
         public static HandPose Snap(HandPose a, HandPose b, float t)
         {

@@ -45,6 +45,7 @@ namespace DotGalacticos.Melee
             side = picked = BlockSide.None;
             fighter.State = FighterState.Finishing;
             health.DamageFactor = 0.15f;
+            pitchBefore = view.EyeAngles.x;
             MeleeRing.Quiet(2.4f);
             target = enemy;
 
@@ -63,6 +64,15 @@ namespace DotGalacticos.Melee
                     routine = StartCoroutine(SnapNeck(enemy));
             }
             return true;
+        }
+
+        // İnfazda kafaya çevrilen bakış, bitince oyuncunun kendi eğimine döner
+        private float pitchBefore;
+
+        private void EaseBack(float speed)
+        {
+            float ease = 1f - Mathf.Exp(-speed * Time.deltaTime);
+            body.Turn(0f, Mathf.DeltaAngle(view.EyeAngles.x, pitchBefore) * ease);
         }
 
         private void EndFinish()
@@ -348,6 +358,8 @@ namespace DotGalacticos.Melee
                 for (float time = 0f; time < back; time += Time.deltaTime)
                 {
                     leg.Recover(isLast ? time / back : 0.4f * time / back);
+                    if (isLast)
+                        EaseBack(9f);
                     yield return null;
                 }
             }
@@ -445,6 +457,7 @@ namespace DotGalacticos.Melee
             for (float time = 0f; time < seconds; time += Time.deltaTime)
             {
                 float t = Mathf.SmoothStep(0f, 1f, time / seconds);
+                EaseBack(9f);
                 arms.Script(HandPose.Lerp(left, settings.LeftGuard, t), HandPose.Lerp(right, settings.RightGuard, t), arms.ScriptYaw * (1f - t), Vector3.zero);
                 yield return null;
             }

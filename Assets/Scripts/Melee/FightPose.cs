@@ -103,6 +103,14 @@ namespace DotGalacticos.Melee
         private static readonly FightArm LeftUp = new FightArm(V(-0.10f, 0.02f, 0.33f), V(0.8f, -0.1f, -0.5f), V(-0.55f, -1f, 0f));
         private static readonly FightArm RightUp = new FightArm(V(0.10f, 0f, 0.25f), V(-0.8f, -0.1f, -0.5f), V(0.6f, -1f, 0f));
 
+        // Judo atışında omzun üstünden giden gövde: içe kıvrılır, bir kolu çekilir, öteki boşta savrulur
+        public static readonly FightPose Thrown = new FightPose
+        {
+            Left = new FightArm(V(-0.30f, 0.10f, 0.28f), V(0.3f, -1f, 0f), V(-0.8f, -0.4f, 0f)),
+            Right = new FightArm(V(0.12f, 0.02f, 0.44f), V(-0.4f, -1f, 0f), V(0.7f, -0.7f, 0f)),
+            Yaw = -10f, Lean = 26f, Tilt = 6f, HeadYaw = 8f, HeadPitch = 18f, Hips = V(0f, 0f, 0f),
+        };
+
         public static readonly FightPose Guard = new FightPose
         {
             Left = LeftUp, Right = RightUp, Yaw = 18f, Lean = 10f, HeadYaw = -18f, HeadPitch = 6f, Hips = V(0f, -0.055f, 0f),
