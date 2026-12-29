@@ -154,11 +154,12 @@ public class TestArena : MonoBehaviour
     {
         GameObject enemy = Instantiate(prefab, point.position, point.rotation);
         EnemyController controller = enemy.GetComponent<EnemyController>();
-        // Herkes devriyeye başka noktadan başlasın
-        var patrol = new Transform[FighterPoints.Length];
+        // Hedefler kendi aralarında, savaşçılar çatışma alanında dolaşır; herkes başka noktadan başlasın
+        Transform[] area = System.Array.IndexOf(TargetPoints, point) >= 0 ? TargetPoints : FighterPoints;
+        var patrol = new Transform[area.Length];
         int first = Random.Range(0, patrol.Length);
         for (int i = 0; i < patrol.Length; i++)
-            patrol[i] = FighterPoints[(first + i) % patrol.Length];
+            patrol[i] = area[(first + i) % patrol.Length];
         controller.SetPatrolPoints(patrol);
         controller.SetPassive(passive);
         return enemy;

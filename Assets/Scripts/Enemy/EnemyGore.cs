@@ -11,20 +11,66 @@ public class EnemyGore : MonoBehaviour
 {
     private const int MaxWounds = 36;
     private const float SoakTime = 4f;
+    private const float SoakStep = 0.1f;
+    // Pompalının dokuz saçması aynı karede gelir; hepsi ayrı yara açmasın
+    private const int MaxWoundsPerFrame = 4;
     private const int MaxPieces = 14;
+    private const int DetailIndices = 90000;
+
+    // Modelin noktaları ve üçgenleri. Aynı modeli kullanan düşmanlar paylaşır; Unity'den yalnız bir kez okunur.
+    private class Shape
+    {
+        public Matrix4x4[] BindPoses;
+        public Vector3[] Vertices;
+        public Vector3[] Normals;
+        public Vector4[] Tangents;
+        public Vector2[] Uvs;
+        public BoneWeight[] Weights;
+        public int[][] Parts;
+
+        // Her kemiğe bağlı üçgenlerin köşeleri. Yara ararken bütün model değil, vurulan yerin çevresi taranır.
+        private int[][] byBone;
+
+        public int[] TrianglesOf(int bone)
+        {
+            if (byBone == null)
+                Sort();
+            return byBone[bone];
+        }
+
+        public void Sort()
+        {
+            var counts = new int[BindPoses.Length];
+            foreach (int[] part in Parts)
+                for (int i = 0; i < part.Length; i += 3)
+                    counts[Weights[part[i]].boneIndex0] += 3;
+            var sorted = new int[counts.Length][];
+            for (int i = 0; i < counts.Length; i++)
+                sorted[i] = new int[counts[i]];
+            System.Array.Clear(counts, 0, counts.Length);
+            foreach (int[] part in Parts)
+                for (int i = 0; i < part.Length; i += 3)
+                {
+                    int bone = Weights[part[i]].boneIndex0;
+                    int next = counts[bone];
+                    sorted[bone][next] = part[i];
+                    sorted[bone][next + 1] = part[i + 1];
+                    sorted[bone][next + 2] = part[i + 2];
+                    counts[bone] = next + 3;
+                }
+            byBone = sorted;
+        }
+    }
 
     // Modelin bir parçası (gövde, ceket, saç...) ve üstündeki yaralar
     private class Skin
     {
         public SkinnedMeshRenderer Renderer;
         public Transform[] Bones;
-        public Matrix4x4[] BindPoses;
-        public Vector3[] Vertices;
-        public Vector3[] Normals;
-        public BoneWeight[] Weights;
-        public int[] Triangles;
+        public Shape Shape;
         public Mesh WoundMesh;
         public Mesh CutMesh; // Uzvu kopunca gövdenin kendi kopyası
+        public bool IsChanged; // Yara eklendi, kare sonunda bir kez çizilecek
         public readonly List<Wound> Wounds = new List<Wound>();
     }
 
@@ -62,6 +108,7 @@ public class EnemyGore : MonoBehaviour
         }
     }
 
+    private static readonly Dictionary<Mesh, Shape> shapes = new Dictionary<Mesh, Shape>();
     private static readonly Queue<GameObject> pieces = new Queue<GameObject>();
 
     private readonly List<Skin> skins = new List<Skin>();
@@ -71,6 +118,9 @@ public class EnemyGore : MonoBehaviour
     private Material[] woundMaterials;
     private int layerCount;
     private bool isSoaking;
+    private float nextSoak;
+    private int woundFrame;
+    private int woundsThisFrame;
 
     public void Initialize(Animator owner)
     {
@@ -84,19 +134,48 @@ public class EnemyGore : MonoBehaviour
             Mesh mesh = skinned.sharedMesh;
             if (mesh == null || !mesh.isReadable || skinned.bones.Length == 0)
                 continue;
-            var skin = new Skin { Renderer = skinned, Bones = skinned.bones, BindPoses = mesh.bindposes };
-            Read(skin, mesh);
-            if (skin.Weights.Length == skin.Vertices.Length && skin.Normals.Length == skin.Vertices.Length)
-                skins.Add(skin);
+            Shape shape = Read(mesh);
+            if (shape.Weights.Length == shape.Vertices.Length && shape.Normals.Length == shape.Vertices.Length)
+                skins.Add(new Skin { Renderer = skinned, Bones = skinned.bones, Shape = shape });
         }
     }
 
-    private static void Read(Skin skin, Mesh mesh)
+    // Adam'ın düğmeleri gibi: küçücük ama bütün gövdeden çok üçgeni var
+    public static bool IsDetail(Mesh mesh)
     {
-        skin.Vertices = mesh.vertices;
-        skin.Normals = mesh.normals;
-        skin.Weights = mesh.boneWeights;
-        skin.Triangles = mesh.triangles;
+        long indices = 0;
+        for (int i = 0; i < mesh.subMeshCount; i++)
+            indices += mesh.GetIndexCount(i);
+        return indices > DetailIndices;
+    }
+
+    private static Shape Read(Mesh mesh)
+    {
+        if (shapes.TryGetValue(mesh, out Shape shape))
+            return shape;
+        shape = new Shape
+        {
+            BindPoses = mesh.bindposes,
+            Vertices = mesh.vertices,
+            Normals = mesh.normals,
+            Tangents = mesh.tangents,
+            Uvs = mesh.uv,
+            Weights = mesh.boneWeights,
+            Parts = new int[mesh.subMeshCount][],
+        };
+        if (shape.Tangents.Length != shape.Vertices.Length)
+        {
+            shape.Tangents = new Vector4[shape.Vertices.Length];
+            for (int i = 0; i < shape.Tangents.Length; i++)
+                shape.Tangents[i] = new Vector4(1f, 0f, 0f, 1f);
+        }
+        if (shape.Uvs.Length != shape.Vertices.Length)
+            shape.Uvs = new Vector2[shape.Vertices.Length];
+        for (int i = 0; i < shape.Parts.Length; i++)
+            shape.Parts[i] = mesh.GetTriangles(i);
+        shape.Sort();
+        shapes.Add(mesh, shape);
+        return shape;
     }
 
     private void OnDestroy()
@@ -115,6 +194,11 @@ public class EnemyGore : MonoBehaviour
     // bone: vurulan kemik; size: 1 tabanca, tüfekte daha büyük, saçmada daha küçük
     public void AddWound(Transform bone, Vector3 point, Vector3 direction, float size, bool goesThrough)
     {
+        if (woundFrame != Time.frameCount)
+            woundsThisFrame = 0;
+        woundFrame = Time.frameCount;
+        if (++woundsThisFrame > MaxWoundsPerFrame)
+            return;
         Mark(bone, point, direction, size, true);
         // Çıkış yarası girişten büyüktür
         if (goesThrough)
@@ -127,23 +211,27 @@ public class EnemyGore : MonoBehaviour
         Skin struck = null;
         int struckBone = -1;
         float nearest = float.PositiveInfinity;
+        List<int> around = null;
         Vector3 spot = default;
         Vector3 facing = default;
         foreach (Skin skin in skins)
         {
             int index = FindBone(skin, bone);
-            if (index < 0)
+            // Düğme gibi çok ince işlenmiş süsler yara almaz, yara altındaki kumaşa açılır
+            if (index < 0 || IsDetail(skin.Renderer.sharedMesh))
                 continue;
-            Matrix4x4 toMesh = skin.BindPoses[index].inverse * skin.Bones[index].worldToLocalMatrix;
+            Matrix4x4 toMesh = skin.Shape.BindPoses[index].inverse * skin.Bones[index].worldToLocalMatrix;
             float scale = toMesh.MultiplyVector(Vector3.up).magnitude;
             Vector3 way = toMesh.MultiplyVector(direction).normalized;
             Vector3 origin = toMesh.MultiplyPoint3x4(point) - way * (0.3f * scale);
-            if (!Raycast(skin, bone, origin, way, 0.75f * scale, out float distance, out Vector3 normal))
+            List<int> near = Near(skin, bone);
+            if (!Raycast(skin.Shape, near, origin, way, 0.75f * scale, out float distance, out Vector3 normal))
                 continue;
             if (distance / scale >= nearest)
                 continue;
             nearest = distance / scale;
             struck = skin;
+            around = near;
             struckBone = index;
             spot = origin + way * distance;
             facing = normal;
@@ -151,16 +239,15 @@ public class EnemyGore : MonoBehaviour
         if (struck == null)
             return;
 
-        float unit = 1f / struck.Bones[struckBone].TransformVector(struck.BindPoses[struckBone].MultiplyVector(Vector3.up)).magnitude;
+        float unit = 1f / struck.Bones[struckBone].TransformVector(struck.Shape.BindPoses[struckBone].MultiplyVector(Vector3.up)).magnitude;
         layerCount = (layerCount + 1) % 8;
         float lift = (0.0012f + layerCount * 0.00025f) * unit;
-        AddPatch(struck, struckBone, spot, facing, Random.Range(0.075f, 0.11f) * size * unit, lift, false);
+        AddPatch(struck, around, struckBone, spot, facing, Random.Range(0.075f, 0.11f) * size * unit, lift, false);
         if (hasHole)
-            AddPatch(struck, struckBone, spot, facing, Random.Range(0.02f, 0.026f) * size * unit, lift + 0.0022f * unit, true);
+            AddPatch(struck, around, struckBone, spot, facing, Random.Range(0.02f, 0.026f) * size * unit, lift + 0.0022f * unit, true);
         while (struck.Wounds.Count > MaxWounds)
             struck.Wounds.RemoveAt(0);
-        Rebuild(struck);
-        isSoaking = true;
+        struck.IsChanged = true;
     }
 
     private static int FindBone(Skin skin, Transform bone)
@@ -174,22 +261,14 @@ public class EnemyGore : MonoBehaviour
         return -1;
     }
 
-    // T-pozundaki modelde, yalnız vurulan kemiğe ve komşularına bağlı yüzeylere bakar
-    private static bool Raycast(
-        Skin skin,
-        Transform bone,
-        Vector3 origin,
-        Vector3 way,
-        float reach,
-        out float distance,
-        out Vector3 normal
-    )
+    // Vurulan kemik ve komşuları
+    private static List<int> Near(Skin skin, Transform bone)
     {
-        var near = new bool[skin.Bones.Length];
-        for (int i = 0; i < near.Length; i++)
+        var near = new List<int>();
+        for (int i = 0; i < skin.Bones.Length; i++)
         {
             Transform t = skin.Bones[i];
-            near[i] =
+            if (
                 t != null
                 && (
                     t == bone
@@ -197,33 +276,51 @@ public class EnemyGore : MonoBehaviour
                     || bone.parent == t
                     || t.parent != null && t.parent.parent == bone
                     || bone.parent != null && bone.parent.parent == t
-                );
+                )
+                && skin.Shape.TrianglesOf(i).Length > 0
+            )
+                near.Add(i);
         }
+        return near;
+    }
 
+    // T-pozundaki modelde, yalnız verilen kemiklere bağlı yüzeylere bakar
+    private static bool Raycast(
+        Shape shape,
+        List<int> near,
+        Vector3 origin,
+        Vector3 way,
+        float reach,
+        out float distance,
+        out Vector3 normal
+    )
+    {
         distance = reach;
         normal = default;
         bool found = false;
-        for (int i = 0; i < skin.Triangles.Length; i += 3)
+        Vector3[] vertices = shape.Vertices;
+        foreach (int bone in near)
         {
-            int ia = skin.Triangles[i];
-            if (!near[skin.Weights[ia].boneIndex0])
-                continue;
-            Vector3 a = skin.Vertices[ia];
-            Vector3 ab = skin.Vertices[skin.Triangles[i + 1]] - a;
-            Vector3 ac = skin.Vertices[skin.Triangles[i + 2]] - a;
-            Vector3 face = Vector3.Cross(ab, ac);
-            float facing = -Vector3.Dot(face, way);
-            if (facing <= 0f)
-                continue;
-            Vector3 ao = origin - a;
-            float t = Vector3.Dot(ao, face) / facing;
-            if (t < 0f || t >= distance)
-                continue;
-            if (!Inside(ao + way * t, ab, ac, face))
-                continue;
-            distance = t;
-            normal = face.normalized;
-            found = true;
+            int[] triangles = shape.TrianglesOf(bone);
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                Vector3 a = vertices[triangles[i]];
+                Vector3 ab = vertices[triangles[i + 1]] - a;
+                Vector3 ac = vertices[triangles[i + 2]] - a;
+                Vector3 face = Vector3.Cross(ab, ac);
+                float facing = -Vector3.Dot(face, way);
+                if (facing <= 0f)
+                    continue;
+                Vector3 ao = origin - a;
+                float t = Vector3.Dot(ao, face) / facing;
+                if (t < 0f || t >= distance)
+                    continue;
+                if (!Inside(ao + way * t, ab, ac, face))
+                    continue;
+                distance = t;
+                normal = face.normalized;
+                found = true;
+            }
         }
         return found;
     }
@@ -237,7 +334,7 @@ public class EnemyGore : MonoBehaviour
     }
 
     // Yaranın çevresindeki yüzeyi kopyalar ve lekeyi üstüne düz izdüşümle yerleştirir
-    private static void AddPatch(Skin skin, int bone, Vector3 spot, Vector3 facing, float radius, float lift, bool isHole)
+    private static void AddPatch(Skin skin, List<int> near, int bone, Vector3 spot, Vector3 facing, float radius, float lift, bool isHole)
     {
         Vector3 right = Vector3.Cross(facing, Mathf.Abs(facing.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
         right = Quaternion.AngleAxis(Random.Range(0f, 360f), facing) * right;
@@ -246,21 +343,26 @@ public class EnemyGore : MonoBehaviour
         var map = new Dictionary<int, int>();
         var source = new List<int>();
         var triangles = new List<int>();
-        for (int i = 0; i < skin.Triangles.Length; i += 3)
+        Vector3[] vertices = skin.Shape.Vertices;
+        foreach (int part in near)
         {
-            int ia = skin.Triangles[i];
-            int ib = skin.Triangles[i + 1];
-            int ic = skin.Triangles[i + 2];
-            Vector3 a = skin.Vertices[ia] - spot;
-            Vector3 b = skin.Vertices[ib] - spot;
-            Vector3 c = skin.Vertices[ic] - spot;
-            if (!Overlaps(a, b, c, right, radius) || !Overlaps(a, b, c, up, radius) || !Overlaps(a, b, c, facing, radius))
-                continue;
-            if (Vector3.Dot(Vector3.Cross(b - a, c - a).normalized, facing) < 0.15f)
-                continue;
-            Take(ia);
-            Take(ib);
-            Take(ic);
+            int[] from = skin.Shape.TrianglesOf(part);
+            for (int i = 0; i < from.Length; i += 3)
+            {
+                int ia = from[i];
+                int ib = from[i + 1];
+                int ic = from[i + 2];
+                Vector3 a = vertices[ia] - spot;
+                Vector3 b = vertices[ib] - spot;
+                Vector3 c = vertices[ic] - spot;
+                if (!Overlaps(a, b, c, right, radius) || !Overlaps(a, b, c, up, radius) || !Overlaps(a, b, c, facing, radius))
+                    continue;
+                if (Vector3.Dot(Vector3.Cross(b - a, c - a).normalized, facing) < 0.15f)
+                    continue;
+                Take(ia);
+                Take(ib);
+                Take(ic);
+            }
         }
         if (triangles.Count == 0)
             return;
@@ -279,12 +381,12 @@ public class EnemyGore : MonoBehaviour
         };
         for (int i = 0; i < source.Count; i++)
         {
-            Vector3 position = skin.Vertices[source[i]];
-            Vector3 normal = skin.Normals[source[i]];
+            Vector3 position = vertices[source[i]];
+            Vector3 normal = skin.Shape.Normals[source[i]];
             wound.Vertices[i] = position + normal * lift;
             wound.Normals[i] = normal;
             wound.Tangents[i] = new Vector4(right.x, right.y, right.z, 1f);
-            wound.Weights[i] = skin.Weights[source[i]];
+            wound.Weights[i] = skin.Shape.Weights[source[i]];
             wound.Uvs[i] = new Vector2(Vector3.Dot(position - spot, right), Vector3.Dot(position - spot, up)) * (0.5f / radius);
         }
         skin.Wounds.Add(wound);
@@ -355,7 +457,7 @@ public class EnemyGore : MonoBehaviour
         mesh.SetTangents(tangents);
         mesh.SetUVs(0, SpreadUvs(skin, out _));
         mesh.boneWeights = weights.ToArray();
-        mesh.bindposes = skin.BindPoses;
+        mesh.bindposes = skin.Shape.BindPoses;
         mesh.subMeshCount = 2;
         mesh.SetTriangles(soaks, 0);
         mesh.SetTriangles(holes, 1);
@@ -381,10 +483,19 @@ public class EnemyGore : MonoBehaviour
         return uvs;
     }
 
-    private void Update()
+    private void LateUpdate()
     {
-        if (!isSoaking)
+        foreach (Skin skin in skins)
+        {
+            if (!skin.IsChanged)
+                continue;
+            skin.IsChanged = false;
+            Rebuild(skin);
+            isSoaking = true;
+        }
+        if (!isSoaking || Time.time < nextSoak)
             return;
+        nextSoak = Time.time + SoakStep;
         isSoaking = false;
         foreach (Skin skin in skins)
         {
@@ -542,7 +653,7 @@ public class EnemyGore : MonoBehaviour
     private bool Cut(Skin skin, Transform cutBone, Vector3 stump, Vector3 along, Transform piece)
     {
         int index = System.Array.IndexOf(skin.Bones, cutBone);
-        Mesh mesh = skin.Renderer.sharedMesh;
+        Shape shape = skin.Shape;
         var inLimb = new bool[skin.Bones.Length];
         for (int i = 0; i < inLimb.Length; i++)
             inLimb[i] = skin.Bones[i] != null && skin.Bones[i].IsChildOf(cutBone);
@@ -551,7 +662,7 @@ public class EnemyGore : MonoBehaviour
         if (index < 0)
             return false;
 
-        Matrix4x4 toMesh = skin.BindPoses[index].inverse * skin.Bones[index].worldToLocalMatrix;
+        Matrix4x4 toMesh = skin.Shape.BindPoses[index].inverse * skin.Bones[index].worldToLocalMatrix;
         Vector3 center = toMesh.MultiplyPoint3x4(stump);
         Vector3 normal = toMesh.MultiplyVector(along).normalized;
 
@@ -560,52 +671,48 @@ public class EnemyGore : MonoBehaviour
         float seed = Random.Range(0f, 50f);
 
         // Kesiğin ötesindeki uzva bağlı noktalar artı, gövdede kalanlar eksi
-        var side = new float[skin.Vertices.Length];
-        for (int i = 0; i < side.Length; i++)
+        int count = shape.Vertices.Length;
+        var side = new float[count];
+        for (int i = 0; i < count; i++)
         {
-            BoneWeight w = skin.Weights[i];
+            BoneWeight w = shape.Weights[i];
+            bool isNear = inLimb[w.boneIndex0] || inLimb[w.boneIndex1] || inLimb[w.boneIndex2] || inLimb[w.boneIndex3];
+            if (!isNear)
+            {
+                side[i] = -1f;
+                continue;
+            }
             float share =
                 (inLimb[w.boneIndex0] ? w.weight0 : 0f)
                 + (inLimb[w.boneIndex1] ? w.weight1 : 0f)
                 + (inLimb[w.boneIndex2] ? w.weight2 : 0f)
                 + (inLimb[w.boneIndex3] ? w.weight3 : 0f);
-            Vector3 offset = (skin.Vertices[i] - center) / ragged;
+            Vector3 offset = (shape.Vertices[i] - center) / ragged;
             float distance = Vector3.Dot(offset, normal);
-            Vector3 around = offset - normal * distance;
-            distance += (Mathf.PerlinNoise(seed + (around.x + around.y) * 45f, seed + (around.z - around.y) * 45f) - 0.5f) * 0.05f;
+            // Yalnız kesiğin yakınında dişli kenar gerekir
+            if (distance > -0.06f && distance < 0.06f)
+            {
+                Vector3 around = offset - normal * distance;
+                distance += (Mathf.PerlinNoise(seed + (around.x + around.y) * 45f, seed + (around.z - around.y) * 45f) - 0.5f) * 0.05f;
+            }
             side[i] = share >= 0.5f ? distance : -Mathf.Abs(distance) - 0.00001f;
         }
 
-        var points = new List<Point>(skin.Vertices.Length + 256);
-        Vector4[] tangents = mesh.tangents;
-        Vector2[] uvs = mesh.uv;
-        for (int i = 0; i < skin.Vertices.Length; i++)
-            points.Add(
-                new Point
-                {
-                    Position = skin.Vertices[i],
-                    Normal = skin.Normals[i],
-                    Tangent = tangents.Length > i ? tangents[i] : new Vector4(1f, 0f, 0f, 1f),
-                    Uv = uvs.Length > i ? uvs[i] : Vector2.zero,
-                    Weight = skin.Weights[i],
-                }
-            );
-
-        int parts = mesh.subMeshCount;
+        var points = new Points(shape);
+        int parts = shape.Parts.Length;
         var kept = new List<int>[parts + 1];
         var gone = new List<int>[parts + 1];
         var rim = new List<int>();
-        for (int part = 0; part < parts; part++)
-        {
-            kept[part] = new List<int>();
-            gone[part] = new List<int>();
-            int[] triangles = mesh.GetTriangles(part);
-            for (int i = 0; i < triangles.Length; i += 3)
-                Split(points, side, triangles[i], triangles[i + 1], triangles[i + 2], kept[part], gone[part], rim);
-        }
         bool hasPiece = false;
         for (int part = 0; part < parts; part++)
+        {
+            int[] triangles = shape.Parts[part];
+            kept[part] = new List<int>(triangles.Length + 384);
+            gone[part] = new List<int>();
+            for (int i = 0; i < triangles.Length; i += 3)
+                Split(points, side, triangles[i], triangles[i + 1], triangles[i + 2], kept[part], gone[part], rim);
             hasPiece |= gone[part].Count > 0;
+        }
         if (!hasPiece)
             return false;
 
@@ -621,27 +728,110 @@ public class EnemyGore : MonoBehaviour
 
         CreatePiece(skin, points, gone, withFlesh, piece);
 
-        // Gövdenin kendi kopyası: ötekiler etkilenmez
-        Mesh body = Build(points, kept, true, null);
-        body.name = mesh.name + " (Severed)";
-        body.bindposes = mesh.bindposes;
+        // Gövdenin kendi kopyası: ötekiler etkilenmez. Noktalar olduğu gibi kalır, yalnız üçgenler değişir.
+        Shape body = points.ToShape(kept);
+        Mesh mesh = Upload(body);
+        mesh.name = "Severed Body";
+        mesh.boneWeights = body.Weights;
+        mesh.bindposes = body.BindPoses;
+        mesh.bounds = skin.Renderer.sharedMesh.bounds;
         Bounds bounds = skin.Renderer.localBounds;
-        skin.Renderer.sharedMesh = body;
+        skin.Renderer.sharedMesh = mesh;
         if (skin.CutMesh != null)
             Destroy(skin.CutMesh);
-        skin.CutMesh = body;
+        skin.CutMesh = mesh;
         skin.Renderer.sharedMaterials = withFlesh;
         skin.Renderer.localBounds = bounds;
-        Read(skin, body);
+        skin.Shape = body;
 
         skin.Wounds.RemoveAll(wound => inLimb[wound.Bone]);
-        if (skin.WoundMesh != null)
-            Fill(skin);
+        skin.IsChanged |= skin.WoundMesh != null;
         return true;
     }
 
+    // Modelin noktaları ve kesik boyunca eklenen yenileri
+    private class Points
+    {
+        private readonly Shape shape;
+        private readonly int count;
+        private readonly List<Point> added = new List<Point>(512);
+
+        public Points(Shape source)
+        {
+            shape = source;
+            count = source.Vertices.Length;
+        }
+
+        public int Count => count + added.Count;
+
+        public Point this[int i] =>
+            i >= count
+                ? added[i - count]
+                : new Point
+                {
+                    Position = shape.Vertices[i],
+                    Normal = shape.Normals[i],
+                    Tangent = shape.Tangents[i],
+                    Uv = shape.Uvs[i],
+                    Weight = shape.Weights[i],
+                };
+
+        public void Add(Point point)
+        {
+            added.Add(point);
+        }
+
+        public Shape ToShape(List<int>[] parts)
+        {
+            var result = new Shape
+            {
+                BindPoses = shape.BindPoses,
+                Vertices = Grow(shape.Vertices),
+                Normals = Grow(shape.Normals),
+                Tangents = Grow(shape.Tangents),
+                Uvs = Grow(shape.Uvs),
+                Weights = Grow(shape.Weights),
+                Parts = new int[parts.Length][],
+            };
+            for (int i = 0; i < added.Count; i++)
+            {
+                Point point = added[i];
+                result.Vertices[count + i] = point.Position;
+                result.Normals[count + i] = point.Normal;
+                result.Tangents[count + i] = point.Tangent;
+                result.Uvs[count + i] = point.Uv;
+                result.Weights[count + i] = point.Weight;
+            }
+            for (int i = 0; i < parts.Length; i++)
+                result.Parts[i] = parts[i].ToArray();
+            return result;
+        }
+
+        private T[] Grow<T>(T[] source)
+        {
+            var result = new T[Count];
+            System.Array.Copy(source, result, count);
+            return result;
+        }
+    }
+
+    private static Mesh Upload(Shape shape)
+    {
+        var mesh = new Mesh();
+        if (shape.Vertices.Length > 65000)
+            mesh.indexFormat = IndexFormat.UInt32;
+        mesh.vertices = shape.Vertices;
+        mesh.normals = shape.Normals;
+        mesh.tangents = shape.Tangents;
+        mesh.uv = shape.Uvs;
+        mesh.subMeshCount = shape.Parts.Length;
+        for (int i = 0; i < shape.Parts.Length; i++)
+            mesh.SetTriangles(shape.Parts[i], i, false);
+        return mesh;
+    }
+
     private static void Split(
-        List<Point> points,
+        Points points,
         float[] side,
         int a,
         int b,
@@ -656,7 +846,7 @@ public class EnemyGore : MonoBehaviour
         bool isC = side[c] > 0f;
         if (isA == isB && isB == isC)
         {
-            (isA ? gone : kept).AddRange(new[] { a, b, c });
+            Add(isA ? gone : kept, a, b, c);
             return;
         }
         // Tek başına kalan köşe a olsun
@@ -667,13 +857,21 @@ public class EnemyGore : MonoBehaviour
         int ab = Middle(points, side, a, b);
         int ac = Middle(points, side, a, c);
         bool alone = side[a] > 0f;
-        (alone ? gone : kept).AddRange(new[] { a, ab, ac });
-        (alone ? kept : gone).AddRange(new[] { ab, b, c, ab, c, ac });
+        Add(alone ? gone : kept, a, ab, ac);
+        Add(alone ? kept : gone, ab, b, c);
+        Add(alone ? kept : gone, ab, c, ac);
         rim.Add(ab);
         rim.Add(ac);
     }
 
-    private static int Middle(List<Point> points, float[] side, int a, int b)
+    private static void Add(List<int> triangles, int a, int b, int c)
+    {
+        triangles.Add(a);
+        triangles.Add(b);
+        triangles.Add(c);
+    }
+
+    private static int Middle(Points points, float[] side, int a, int b)
     {
         float t = Mathf.Clamp(side[a] / (side[a] - side[b]), 0.001f, 0.999f);
         points.Add(Point.Lerp(points[a], points[b], t));
@@ -681,7 +879,7 @@ public class EnemyGore : MonoBehaviour
     }
 
     // Kesik yüzeyi et dokusuyla kapatır. İki yüzü de çizilir, bu yüzden kenarın sırası önemsizdir.
-    private static void AddCaps(List<Point> points, List<int> rim, Vector3 normal, List<int> kept, List<int> gone)
+    private static void AddCaps(Points points, List<int> rim, Vector3 normal, List<int> kept, List<int> gone)
     {
         if (rim.Count < 6)
             return;
@@ -724,15 +922,15 @@ public class EnemyGore : MonoBehaviour
     }
 
     // Kopan parça artık bükülmez: o anki duruşunda donmuş, düz bir model olur
-    private static void CreatePiece(Skin skin, List<Point> points, List<int>[] parts, Material[] materials, Transform piece)
+    private static void CreatePiece(Skin skin, Points points, List<int>[] parts, Material[] materials, Transform piece)
     {
         var bones = new Matrix4x4[skin.Bones.Length];
         for (int i = 0; i < bones.Length; i++)
             bones[i] =
                 skin.Bones[i] != null
-                    ? piece.worldToLocalMatrix * skin.Bones[i].localToWorldMatrix * skin.BindPoses[i]
+                    ? piece.worldToLocalMatrix * skin.Bones[i].localToWorldMatrix * skin.Shape.BindPoses[i]
                     : Matrix4x4.identity;
-        Mesh mesh = Build(points, parts, false, bones);
+        Mesh mesh = Build(points, parts, bones);
         mesh.name = "Severed";
         var holder = new GameObject("Skin", typeof(MeshFilter), typeof(MeshRenderer)) { layer = piece.gameObject.layer };
         holder.transform.SetParent(piece, false);
@@ -740,55 +938,45 @@ public class EnemyGore : MonoBehaviour
         holder.GetComponent<MeshRenderer>().sharedMaterials = materials;
     }
 
-    // Yalnız kullanılan noktaları alır. bones verilirse noktalar o duruşa taşınır.
-    private static Mesh Build(List<Point> points, List<int>[] parts, bool isSkinned, Matrix4x4[] bones)
+    // Yalnız kullanılan noktaları alır ve onları o anki duruşa taşır
+    private static Mesh Build(Points points, List<int>[] parts, Matrix4x4[] bones)
     {
         var map = new int[points.Count];
-        for (int i = 0; i < map.Length; i++)
-            map[i] = -1;
-        var vertices = new List<Vector3>();
-        var normals = new List<Vector3>();
-        var tangents = new List<Vector4>();
-        var uvs = new List<Vector2>();
-        var weights = new List<BoneWeight>();
-        foreach (List<int> triangles in parts)
+        var used = new List<Point>();
+        var triangles = new int[parts.Length][];
+        for (int part = 0; part < parts.Length; part++)
         {
-            for (int i = 0; i < triangles.Count; i++)
+            triangles[part] = parts[part].ToArray();
+            for (int i = 0; i < triangles[part].Length; i++)
             {
-                int source = triangles[i];
-                if (map[source] < 0)
+                int source = triangles[part][i];
+                if (map[source] == 0)
                 {
-                    map[source] = vertices.Count;
-                    Point point = points[source];
-                    if (bones != null)
-                    {
-                        Matrix4x4 pose = Blend(bones, point.Weight);
-                        point.Position = pose.MultiplyPoint3x4(point.Position);
-                        point.Normal = pose.MultiplyVector(point.Normal).normalized;
-                        Vector3 tangent = pose.MultiplyVector(point.Tangent).normalized;
-                        point.Tangent = new Vector4(tangent.x, tangent.y, tangent.z, point.Tangent.w);
-                    }
-                    vertices.Add(point.Position);
-                    normals.Add(point.Normal);
-                    tangents.Add(point.Tangent);
-                    uvs.Add(point.Uv);
-                    weights.Add(point.Weight);
+                    used.Add(points[source]);
+                    map[source] = used.Count;
                 }
-                triangles[i] = map[source];
+                triangles[part][i] = map[source] - 1;
             }
         }
-        var mesh = new Mesh();
-        if (vertices.Count > 65000)
-            mesh.indexFormat = IndexFormat.UInt32;
-        mesh.SetVertices(vertices);
-        mesh.SetNormals(normals);
-        mesh.SetTangents(tangents);
-        mesh.SetUVs(0, uvs);
-        if (isSkinned)
-            mesh.boneWeights = weights.ToArray();
-        mesh.subMeshCount = parts.Length;
-        for (int i = 0; i < parts.Length; i++)
-            mesh.SetTriangles(parts[i], i);
+        var shape = new Shape
+        {
+            Vertices = new Vector3[used.Count],
+            Normals = new Vector3[used.Count],
+            Tangents = new Vector4[used.Count],
+            Uvs = new Vector2[used.Count],
+            Parts = triangles,
+        };
+        for (int i = 0; i < used.Count; i++)
+        {
+            Point point = used[i];
+            Matrix4x4 pose = Blend(bones, point.Weight);
+            shape.Vertices[i] = pose.MultiplyPoint3x4(point.Position);
+            shape.Normals[i] = pose.MultiplyVector(point.Normal).normalized;
+            Vector3 tangent = pose.MultiplyVector(point.Tangent).normalized;
+            shape.Tangents[i] = new Vector4(tangent.x, tangent.y, tangent.z, point.Tangent.w);
+            shape.Uvs[i] = point.Uv;
+        }
+        Mesh mesh = Upload(shape);
         mesh.RecalculateBounds();
         return mesh;
     }

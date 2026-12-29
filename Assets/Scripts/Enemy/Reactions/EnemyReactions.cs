@@ -165,7 +165,23 @@ public class EnemyReactions : MonoBehaviour
         animator.cullingMode = normalCulling;
         lastNavPosition = transform.position;
         hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+        SimplifyFarModel();
         IsReady = true;
+    }
+
+    // Düğme gibi çok ince işlenmiş parçalar gölge düşürmez ve uzaktan çizilmez
+    private void SimplifyFarModel()
+    {
+        Renderer[] all = GetComponentsInChildren<SkinnedMeshRenderer>();
+        Renderer[] plain = System.Array.FindAll(all, r => !EnemyGore.IsDetail(((SkinnedMeshRenderer)r).sharedMesh));
+        if (plain.Length == all.Length || plain.Length == 0)
+            return;
+        foreach (Renderer detail in all)
+            if (System.Array.IndexOf(plain, detail) < 0)
+                detail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        LODGroup lods = gameObject.AddComponent<LODGroup>();
+        lods.SetLODs(new[] { new LOD(0.25f, all), new LOD(0f, plain) });
+        lods.RecalculateBounds();
     }
 
     // damage: silahın hasarı, impulse: merminin itme gücü (N·s), direction: merminin yönü
@@ -409,24 +425,36 @@ public class EnemyReactions : MonoBehaviour
         animator.SetFloat("Speed", Mathf.MoveTowards(animator.GetFloat("Speed"), 0f, 3f * blend));
     }
 
+    // Kalktığı yere en yakın yürünebilir nokta. Bir kasanın üstü gibi kopuk bir yerse vurulmadan önceki yeri verir.
+    private Vector3 Reachable(Vector3 position)
+    {
+        if (!NavMesh.SamplePosition(position, out NavMeshHit near, 3f, agent.areaMask))
+            return lastNavPosition;
+        var path = new NavMeshPath();
+        bool isConnected =
+            NavMesh.CalculatePath(near.position, lastNavPosition, agent.areaMask, path)
+            && path.status == NavMeshPathStatus.PathComplete;
+        return isConnected ? near.position : lastNavPosition;
+    }
+
     private void EndReaction()
     {
-        isReacting = false;
-        animator.cullingMode = normalCulling;
         if (agent != null)
         {
-            Vector3 position = NavMesh.SamplePosition(
-                transform.position,
-                out NavMeshHit navHit,
-                3f,
-                agent.areaMask
-            )
-                ? navHit.position
-                : lastNavPosition;
+            Vector3 position = Reachable(transform.position);
             transform.position = position;
             agent.enabled = true;
             agent.Warp(position);
+            if (!agent.isOnNavMesh)
+            {
+                // Yürünebilir yere oturmadı: olduğu yerde donup kalmasın, sonraki karede yeniden dener
+                agent.enabled = false;
+                transform.position = lastNavPosition;
+                return;
+            }
         }
+        isReacting = false;
+        animator.cullingMode = normalCulling;
         controller.IsReacting = false;
         controller.ResumeAfterReaction();
     }
