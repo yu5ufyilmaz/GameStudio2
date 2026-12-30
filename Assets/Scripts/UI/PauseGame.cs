@@ -1,29 +1,26 @@
+using System.Collections;
 using UnityEngine;
 
+// Esc duraklatma menüsünü, Tab günah kartlarını açar. İkisi de oyunu durdurur.
 public class PauseGame : MonoBehaviour
 {
     public GameObject TutorialImage;
 
     public GameObject AimImage;
-    private GameObject pauseMenu; // Pause menüsünü tutan GameObject
-    private Animator pauseMenuAnimator; // Pause menüsünün Animator bileşeni
-    private Animator settingsMenuAnimator;
-    private GameObject sinMenu;
+    private PauseMenu pauseMenu;
+    private SinsBackdrop sinsBackdrop;
+    private SinMenu sinMenu;
     private Animator sinMenuAnimator;
-    private bool isSettingsMenuOpen = false;
     private bool isPaused = false; // Oyun duraklatma durumu
     private bool isTab = false;
 
     void Start()
     {
         AimImage = GameObject.Find("AimImage");
-        pauseMenu = GameObject.Find("PauseMenu");
-        sinMenu = GameObject.Find("SinMenu");
-        settingsMenuAnimator = GameObject.Find("SettingsMenu").GetComponent<Animator>();
-        sinMenuAnimator = sinMenu.GetComponent<Animator>();
-        pauseMenuAnimator = pauseMenu.GetComponent<Animator>();
+        sinMenu = GetComponentInChildren<SinMenu>();
+        if (sinMenu != null)
+            sinMenuAnimator = sinMenu.GetComponent<Animator>();
         Time.timeScale = 1f;
-        isPaused = false;
     }
 
     void Update()
@@ -32,114 +29,86 @@ public class PauseGame : MonoBehaviour
         if (LoadingScreen.IsVisible)
             return;
 
-        // ESC tuşuna basıldığında duraklatma işlemi
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            if (isPaused)
-            {
-                ResumeGame();
-            }
-            else
-            {
-                PauseGameMenu();
-            }
-        }
-        if (Input.GetKeyDown(KeyCode.Tab))
-        {
-            if (isPaused == false && isTab == true)
-            {
+            if (isTab)
                 ResumeGame2();
-            }
-            else if (isPaused == false && isTab == false)
-            {
+            else if (!isPaused)
+                PauseGameMenu();
+            else if (!pauseMenu.GoBack())
+                ResumeGame();
+        }
+        else if (Input.GetKeyDown(KeyCode.Tab) && !isPaused)
+        {
+            if (isTab)
+                ResumeGame2();
+            else
                 PauseGameMenu2();
-            }
         }
     }
 
     void PauseGameMenu()
     {
-        // Zamanı durdur
-        AimImage.SetActive(false);
-        Time.timeScale = 0f;
+        // Video ya da başka bir şey oyunu zaten durdurduysa karışma
+        if (Time.timeScale == 0f)
+            return;
         isPaused = true;
-
-        Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.Confined;
-        // Pause menüsünü aç
-        //pauseMenu.SetActive(true);
-        pauseMenuAnimator.SetTrigger("Open"); // Açılma animasyonunu başlat
+        Freeze(true);
+        if (pauseMenu == null)
+            pauseMenu = PauseMenu.Create(ResumeGame);
+        pauseMenu.Open();
     }
 
     public void ResumeGame()
     {
-        AimImage.SetActive(true);
-        // Zamanı devam ettir
-        Time.timeScale = 1f;
+        if (!isPaused)
+            return;
+        pauseMenu.Close();
+        // Menüye yapılan tıklama silahı ateşlemesin
+        StartCoroutine(ReleaseNextFrame());
+    }
+
+    private IEnumerator ReleaseNextFrame()
+    {
+        yield return null;
         isPaused = false;
-        Cursor.visible = false;
-        Cursor.lockState = CursorLockMode.Locked;
-        // Pause menüsünü kapat
-        pauseMenuAnimator.SetTrigger("Close"); // Kapatma animasyonunu başlat
-        StartCoroutine(DisableMenuAfterAnimation());
+        Freeze(false);
     }
 
     void ResumeGame2()
     {
-        AimImage.SetActive(true);
-        // Zamanı devam ettir
-        Time.timeScale = 1f;
         isTab = false;
-        Cursor.visible = false;
-        Cursor.lockState = CursorLockMode.Locked;
-        // Pause menüsünü kapat
-        Animator[] childs = sinMenu.GetComponentsInChildren<Animator>();
-
-        sinMenuAnimator.SetTrigger("Close"); // Kapatma animasyonunu başlat
+        Freeze(false);
+        sinsBackdrop.Hide();
+        if (sinMenuAnimator != null)
+            sinMenuAnimator.SetTrigger("Close"); // Kapatma animasyonunu başlat
     }
 
     public void PauseGameMenu2()
     {
-        AimImage.SetActive(false);
-        TutorialImage.SetActive(false);
-        Time.timeScale = 0f;
+        if (isPaused || isTab || Time.timeScale == 0f)
+            return;
         isTab = true;
+        if (TutorialImage != null)
+            TutorialImage.SetActive(false);
+        Freeze(true);
+        if (sinsBackdrop == null)
+            sinsBackdrop = SinsBackdrop.Create(GetComponent<Canvas>().sortingOrder);
+        sinsBackdrop.Show(index => sinMenu != null && sinMenu.HasCard(index));
 
-        Cursor.visible = true;
-        Cursor.lockState = CursorLockMode.Confined;
-        // Pause menüsünü aç
-        //pauseMenu.SetActive(true);
-        Animator[] childs = sinMenu.GetComponentsInChildren<Animator>();
-
-        foreach (Animator child in childs)
-        {
-            if (child != null)
-                child.SetTrigger("Normal");
-        }
+        if (sinMenu == null)
+            return;
+        foreach (Animator child in sinMenu.GetComponentsInChildren<Animator>())
+            child.SetTrigger("Normal");
         sinMenuAnimator.SetTrigger("Open"); // Açılma animasyonunu başlat
     }
 
-    public void OpenSettings()
+    private void Freeze(bool isFrozen)
     {
-        if (settingsMenuAnimator != null)
-        {
-            if (isSettingsMenuOpen == false)
-            {
-                settingsMenuAnimator.SetTrigger("Open");
-                isSettingsMenuOpen = true;
-            }
-            else
-            {
-                settingsMenuAnimator.SetTrigger("Close");
-                isSettingsMenuOpen = false;
-            }
-        }
-    }
-
-    private System.Collections.IEnumerator DisableMenuAfterAnimation()
-    {
-        // Animasyon süresince bekle
-        yield return new WaitForSeconds(pauseMenuAnimator.GetCurrentAnimatorStateInfo(0).length);
-        //pauseMenu.SetActive(false); // Menü kapat
+        Time.timeScale = isFrozen ? 0f : 1f;
+        if (AimImage != null)
+            AimImage.SetActive(!isFrozen);
+        Cursor.visible = isFrozen;
+        Cursor.lockState = isFrozen ? CursorLockMode.Confined : CursorLockMode.Locked;
     }
 }

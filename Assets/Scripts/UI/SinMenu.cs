@@ -51,6 +51,12 @@ public class SinMenu : MonoBehaviour
         }
     }
 
+    // Kartı açılmış (yenilmiş) günah mı; sıra GetIndexForSin'deki gibi
+    public bool HasCard(int index)
+    {
+        return index < cards.Length && cards[index] != null && cards[index].activeSelf;
+    }
+
     public void RevealCardForSin(Sin sin)
     {
         int index = GetIndexForSin(sin);

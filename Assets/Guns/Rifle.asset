@@ -33,3 +33,4 @@ MonoBehaviour:
   canShoot: 1
   shootSound: {fileID: 8300000, guid: def08657925575c47ab3a4a37156b5bf, type: 3}
   shootAudioVolume: 0.5
+  Icon: {fileID: 21300000, guid: e3796099983f45696017be4fb52af3d4, type: 3}

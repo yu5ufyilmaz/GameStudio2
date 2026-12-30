@@ -146,6 +146,17 @@ namespace DotGalacticos
                 Length = 0.68f,
                 Kick = 0.035f,
             },
+            new GunPose
+            {
+                Type = GunType.G18,
+                BodyYaw = 5f,
+                BodyOffset = new Vector3(0.05f, -0.05f, 0.12f),
+                HipPosition = new Vector3(0.1f, -0.225f, 0.4f),
+                EyeRelief = 0.42f,
+                AimFieldOfView = 48f,
+                Length = 0.68f,
+                Kick = 0.018f,
+            },
         };
 
         private const string Prefix = "CC_Base_";
@@ -321,6 +332,11 @@ namespace DotGalacticos
         // Yerdekine vururken öne eğilme (0-1)
         public float Stoop { get; set; }
         private static readonly Vector3 StoopOffset = new Vector3(0f, -0.62f, 0.3f);
+
+        // Sırtüstü yere devrilme (0 ayakta, 1 yerde)
+        public float Floored { get; set; }
+        private const float FlooredEye = 0.4f;
+        private const float FlooredBack = -0.12f;
 
         // Ellerdeki kan (0-1). Ten rengini koyu kırmızıya çeker; açıkta kalan tek ten ellerdir.
         private float shownBlood;
@@ -933,6 +949,16 @@ namespace DotGalacticos
                 eyeHeight + bob.y * amount,
                 CameraForward
             ) + StoopOffset * Mathf.SmoothStep(0f, 1f, Stoop) + Flinch.Offset;
+            if (Floored > 0f)
+            {
+                float down = Mathf.SmoothStep(0f, 1f, Floored);
+                Vector3 eye = CameraRoot.localPosition;
+                CameraRoot.localPosition = new Vector3(eye.x, Mathf.Lerp(eye.y, FlooredEye, down), eye.z + FlooredBack * down);
+            }
+            // Yatarken kendi gövdesi dik dururdu, kameranın içinden geçerdi
+            bool showsBody = Floored < 0.25f;
+            if (body.gameObject.activeSelf != showsBody)
+                body.gameObject.SetActive(showsBody);
             viewRotation =
                 CameraRoot.rotation
                 * Quaternion.Euler(0f, 0f, (strafeRoll - bob.x * 25f) * amount)
@@ -1742,7 +1768,7 @@ namespace DotGalacticos
             float fall = Mathf.SmoothStep(0f, 1f, deathTime / 0.7f);
 
             Vector3 eye = CameraRoot.localPosition;
-            eye.y = Mathf.Lerp(eyeHeight, 0.3f, fall);
+            eye.y = Mathf.Lerp(Mathf.Lerp(eyeHeight, FlooredEye, Mathf.SmoothStep(0f, 1f, Floored)), 0.3f, fall);
             CameraRoot.localPosition = eye;
 
             VirtualCamera.transform.rotation =

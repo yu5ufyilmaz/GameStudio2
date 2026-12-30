@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using DotGalacticos;
+using DotGalacticos.Events;
 using DotGalacticos.Guns;
 using DotGalacticos.Guns.Demo;
 using Gelibolu.Combat;
@@ -45,6 +46,10 @@ public class TestArena : MonoBehaviour
     [SerializeField]
     private GameObject[] Bosses;
 
+    [Tooltip("Çatışma alanındaki düşmanların silahları, sırayla dağıtılır")]
+    [SerializeField]
+    private GunScriptableObject[] EnemyGuns = new GunScriptableObject[0];
+
     [SerializeField]
     private float TargetRespawnTime = 4f;
 
@@ -61,6 +66,7 @@ public class TestArena : MonoBehaviour
     private bool isPeaceful;
     private bool isImmortal;
     private bool showHelp = true;
+    private bool showMinds;
     private int nextBoss;
     private int damageTaken;
     private GUIStyle textStyle;
@@ -131,9 +137,16 @@ public class TestArena : MonoBehaviour
             SpawnBoss();
         if (Input.GetKeyDown(KeyCode.Y))
             SpawnBrawler(0f, 3.5f, nextStyle);
+        if (Input.GetKeyDown(KeyCode.J))
+            SpawnPouncer();
+        if (Input.GetKeyDown(KeyCode.K))
+            foreach (GameEvent gameEvent in FindObjectsByType<GameEvent>(FindObjectsSortMode.None))
+                gameEvent.Rearm();
         if (Input.GetKeyDown(KeyCode.U))
             for (int i = 0; i < 3; i++)
                 SpawnBrawler((i - 1) * 35f, 4.5f, i);
+        if (Input.GetKeyDown(KeyCode.F8))
+            showMinds = !showMinds;
         if (Input.GetKeyDown(KeyCode.F1))
             showHelp = !showHelp;
 
@@ -149,8 +162,15 @@ public class TestArena : MonoBehaviour
             if (fighter != null)
                 Destroy(fighter);
         fighters.Clear();
-        foreach (Transform point in FighterPoints)
-            fighters.Add(SpawnEnemy(EnemyPrefab, point, isPeaceful));
+        // Sıradaki her düşmanda başka bir silah olur
+        for (int i = 0; i < FighterPoints.Length; i++)
+        {
+            GameObject fighter = SpawnEnemy(EnemyPrefab, FighterPoints[i], isPeaceful);
+            if (EnemyGuns.Length > 0)
+                fighter.GetComponent<EnemyController>().Arm(EnemyGuns[(i + firstGun) % EnemyGuns.Length]);
+            fighters.Add(fighter);
+        }
+        firstGun++;
 
         foreach (GameObject pickup in pickups)
             if (pickup != null)
@@ -237,6 +257,7 @@ public class TestArena : MonoBehaviour
         nextBoss = (nextBoss + 1) % Bosses.Length;
     }
 
+    private int firstGun;
     private int nextStyle;
     private static readonly string[] StyleNames = { "acemi", "kavgacı", "iri" };
     private static readonly DotGalacticos.Melee.MeleeStyle[] Styles =
@@ -245,25 +266,29 @@ public class TestArena : MonoBehaviour
     };
 
     // Oyuncunun önüne yumruklarıyla dövüşen bir düşman koyar; her basışta sıradaki tip gelir
-    private void SpawnBrawler(float angle, float distance, int style)
+    private GameObject SpawnBrawler(float angle, float distance, int style)
     {
         nextStyle = (style + 1) % Styles.Length;
         Vector3 way = Quaternion.Euler(0f, player.transform.eulerAngles.y + angle, 0f) * Vector3.forward;
         Vector3 spot = player.transform.position + way * distance;
         if (!NavMesh.SamplePosition(spot, out NavMeshHit ground, 3f, NavMesh.AllAreas))
-            return;
+            return null;
         GameObject enemy = Instantiate(EnemyPrefab, ground.position, Quaternion.LookRotation(-way));
         EnemyController controller = enemy.GetComponent<EnemyController>();
         controller.Style = Styles[style];
         controller.SetPatrolPoints(FighterPoints);
         controller.SetPassive(isPeaceful);
-        if (controller.Aim != null && controller.Aim.Gun != null)
-        {
-            GameObject gun = controller.Aim.Gun.gameObject;
-            controller.Aim.Drop();
-            Destroy(gun);
-        }
+        controller.Arm(null);
         fighters.Add(enemy);
+        return enemy;
+    }
+
+    // Beş metre öteden koşup üstüne atlayan düşman
+    private void SpawnPouncer()
+    {
+        GameObject enemy = SpawnBrawler(0f, 5f, 1);
+        if (enemy != null)
+            EnemyPounce.Begin(enemy.GetComponent<EnemyController>(), new DotGalacticos.Melee.PounceSettings());
     }
 
     private void SetPeaceful(bool peaceful)
@@ -335,11 +360,31 @@ public class TestArena : MonoBehaviour
         }
     }
 
+    // Yapay zekayı ayarlarken: elindeki silah, davranışı, mermisi ve o an yaptığı iş
+    private void DrawMinds()
+    {
+        Camera view = Camera.main;
+        if (view == null)
+            return;
+        foreach (EnemyTactics mind in EnemySquad.Members)
+        {
+            Vector3 point = view.WorldToScreenPoint(mind.transform.position + Vector3.up * 2.1f);
+            if (point.z < 0f || !mind.TryGetComponent(out EnemyController enemy) || enemy.IsPassive)
+                continue;
+            EnemyWeaponUse weapon = enemy.Weapon;
+            string label = weapon != null ? $"{weapon.Gun.name} {weapon.Clip}/{weapon.Spare}" : "silahsız";
+            label += $"\n{mind.Tactic} - {mind.StateName}{(mind.SeesPlayer ? " (görüyor)" : "")}";
+            GUI.Label(new Rect(point.x - 90f, Screen.height - point.y - 40f, 260f, 60f), label, textStyle);
+        }
+    }
+
     private void OnGUI()
     {
         if (textStyle == null)
             textStyle = new GUIStyle(GUI.skin.label);
         textStyle.fontSize = Mathf.Max(12, Screen.height / 60);
+        if (showMinds)
+            DrawMinds();
         float line = textStyle.fontSize * 1.5f;
         float width = textStyle.fontSize * 32f;
 
@@ -364,13 +409,16 @@ public class TestArena : MonoBehaviour
                 + "Düşman seni yakalarsa Q'ya art arda bas\n"
                 + "F: infaz (sersemlemiş, yerdeki ya da tuttuğun düşman)\n"
                 + $"Y: yumruklu rakip (sıradaki: {StyleNames[nextStyle]})    U: üç kişilik grup\n"
+                + "J: üstüne atlayan düşman (Q'ya art arda: üstünden at)\n"
+                + "K: arkandaki evin event'lerini yeniden kur\n"
                 + "F2: yumruk ayarları\n"
+                + "F8: düşmanların ne yaptığını başlarının üstünde göster\n"
                 + "F1: bu listeyi gizle\n\n"
                 + text;
         text += string.Join("\n", hits);
 
         int lines = text.Split('\n').Length;
-        var area = new Rect(line, Screen.height * 0.28f, width, lines * line);
+        var area = new Rect(line, Screen.height * 0.02f, width, lines * line);
         GUI.color = new Color(0f, 0f, 0f, 0.55f);
         GUI.DrawTexture(area, Texture2D.whiteTexture);
         GUI.color = Color.white;

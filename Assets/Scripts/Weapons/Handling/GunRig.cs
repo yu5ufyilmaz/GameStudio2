@@ -96,6 +96,10 @@ namespace DotGalacticos.Guns
                         Vector3.zero, "slide_low.001", "sight rear_low.001", "sight_front_low.001",
                         "extractor_low.001", "firing_pin_stop_low.001", "pin_firing_low.001");
                     break;
+                case GunType.G18:
+                    found[GunPart.Magazine] = New(new Vector3(0f, 0.02f, -0.033f), "Magazine");
+                    found[GunPart.Slide] = New(Vector3.zero, "Slide");
+                    break;
                 case GunType.Shotgun:
                     var axis = new Vector3(0.0395f, 0.005f, 0.02f);
                     found[GunPart.Crane] = New(axis, "Cercle.005");

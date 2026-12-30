@@ -20,6 +20,9 @@ namespace DotGalacticos.Guns
                 case GunType.M1911:
                     clips.Enqueue(isEmpty ? M1911Empty() : M1911Tactical());
                     break;
+                case GunType.G18:
+                    clips.Enqueue(isEmpty ? G18Empty() : G18Tactical());
+                    break;
                 case GunType.Shotgun:
                     clips.Enqueue(ShotgunOpen());
                     for (int i = 0; i < missing; i++)
@@ -135,6 +138,12 @@ namespace DotGalacticos.Guns
                 .Left(1.46f, GunGrips.M1911Support, Gun, -0.06f, -0.05f, -0.01f, 0f, 0f, 0f, true)
                 .Left(1.74f, GunGrips.M1911Support);
 
+        private static GunClip G18Tactical() =>
+            PistolMagazine(new GunClip(1.95f), GunGrips.G18Support, GunGrips.G18Magazine, GunGrips.G18Push, 0.95f, 0.32f, false)
+                .Hold(1.85f, 0f, 0f, 0f, 0f, 0f, 0f)
+                .Left(1.46f, GunGrips.G18Support, Gun, -0.06f, -0.05f, -0.01f, 0f, 0f, 0f, true)
+                .Left(1.74f, GunGrips.G18Support);
+
         // Kabzaya giren şarjör: up/ahead kabzanın yönü. Silah çeneye doğru çekilir, tetik korkuluğunun
         // içinden bakılacak gibi yatar.
         private static GunClip PistolMagazine(
@@ -180,11 +189,21 @@ namespace DotGalacticos.Guns
         }
 
         // Sürgü geride kilitli: şarjör girince sol el sürgüyü üstten kavrar, çeker ve bırakır.
-        private static GunClip M1911Empty()
+        private static GunClip M1911Empty() =>
+            RackSlide(
+                PistolMagazine(
+                    new GunClip(2.2f), GunGrips.M1911Support, GunGrips.M1911Magazine, GunGrips.M1911Push, 0.96f, 0.27f, true),
+                GunGrips.M1911Support, GunGrips.M1911Slide);
+
+        private static GunClip G18Empty() =>
+            RackSlide(
+                PistolMagazine(
+                    new GunClip(2.2f), GunGrips.G18Support, GunGrips.G18Magazine, GunGrips.G18Push, 0.95f, 0.32f, true),
+                GunGrips.G18Support, GunGrips.G18Slide);
+
+        private static GunClip RackSlide(GunClip clip, HandGrip hold, HandGrip rack)
         {
-            HandGrip rack = GunGrips.M1911Slide;
-            return PistolMagazine(
-                    new GunClip(2.2f), GunGrips.M1911Support, GunGrips.M1911Magazine, GunGrips.M1911Push, 0.96f, 0.27f, true)
+            return clip
                 .Hold(1.38f, -0.035f, 0.05f, -0.055f, -7f, -10f, 8f)
                 .Hold(1.5f, -0.035f, 0.048f, -0.068f, -9f, -11f, 9f)
                 .Hold(1.61f, -0.03f, 0.052f, -0.035f, -4f, -8f, 6f)
@@ -194,8 +213,8 @@ namespace DotGalacticos.Guns
                 .Left(1.38f, rack, GunPart.Slide)
                 .Left(1.51f, rack, GunPart.Slide)
                 .Left(1.64f, rack, Gun, -0.04f, 0.02f, -0.055f, 0f, 0f, 0f, true)
-                .Left(1.82f, GunGrips.M1911Support, Gun, -0.06f, -0.01f, -0.01f, 0f, 0f, 0f, true)
-                .Left(2.0f, GunGrips.M1911Support)
+                .Left(1.82f, hold, Gun, -0.06f, -0.01f, -0.01f, 0f, 0f, 0f, true)
+                .Left(2.0f, hold)
                 .Move(GunPart.Slide, 0f, Gun, 0f, 0f, -0.045f)
                 .Move(GunPart.Slide, 1.4f, Gun, 0f, 0f, -0.045f)
                 .Move(GunPart.Slide, 1.49f, Gun, 0f, 0f, -0.05f)

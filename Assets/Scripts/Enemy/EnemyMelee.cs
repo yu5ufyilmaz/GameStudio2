@@ -147,6 +147,9 @@ public class EnemyMelee : MonoBehaviour
 
     private const float EngageRange = 2.8f;
     private const float LeaveRange = 4.8f;
+
+    // Uzun silahlı düşman dibine girilene kadar ateş eder
+    private const float LongGunRange = 1.6f;
     private const float FistLeaveRange = 9f;
     private const float AttackDistance = 1.2f;
     private const float WaitDistance = 2.3f;
@@ -294,9 +297,12 @@ public class EnemyMelee : MonoBehaviour
 
         if (!IsEngaged)
         {
-            if (distance > EngageRange || Time.time < engageAgain || !CanSee())
+            if (distance > (aim.IsLong ? LongGunRange : EngageRange) || Time.time < engageAgain || !CanSee())
                 return false;
             IsEngaged = true;
+            // Tüfekle yumruklaşılmaz: yere atar, ellerini kullanır
+            if (aim.IsLong)
+                aim.LoseGun(transform.right * 1.2f + Vector3.up * 0.5f);
             agent.updateRotation = false;
             phase = Phase.Stalk;
             pose.MoveTo(FightPose.Guard, 0.25f);
@@ -341,7 +347,14 @@ public class EnemyMelee : MonoBehaviour
     {
         if (reactions == null || !reactions.IsReady)
             return;
-        pose.IsOn = (IsEngaged || reactions.IsDazed || reactions.IsHeld) && reactions.CanPose;
+        pose.IsOn = (IsEngaged || reactions.IsDazed || reactions.IsHeld || reactions.IsLeaping) && reactions.CanPose;
+        // Sıçrarken duruşu, bakışı ve parmakları EnemyPounce yönetir
+        if (reactions.IsLeaping)
+        {
+            pose.Unsteady = 0f;
+            block = BlockSide.None;
+            return;
+        }
         pose.Unsteady = Mathf.MoveTowards(pose.Unsteady, reactions.IsDazed ? 1f : reactions.IsHeld ? 0.6f : 0f, 3f * Time.deltaTime);
         // Tutan ve iten el yumruk değildir
         bool isOpenHanded = (IsAttacking || phase == Phase.Contact) && IsTwoHanded(hit.Kind);

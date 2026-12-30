@@ -86,6 +86,8 @@ public class EnemyReactions : MonoBehaviour
     private ActorLocomotion locomotion;
     private EnemyAim aim;
     private EnemyGore gore;
+    private EnemyStance stance;
+    private EnemyTactics tactics;
     private readonly float[] regionDamage = new float[BodyRegions.Count];
     private readonly float[] regionBurst = new float[BodyRegions.Count];
     private bool isLegSevered;
@@ -161,9 +163,20 @@ public class EnemyReactions : MonoBehaviour
         // Dövüş duruşu silahlı duruşun üstüne kurulur, geri alınırken önce o kalkar
         fightPose = gameObject.AddComponent<EnemyFightPose>();
         rig.PoseRestored += fightPose.Restore;
+        // Alt gövde silahtan önce yerleşir, geri alınırken en son kalkar
+        bool isBoss = controller is BossController;
+        if (!isBoss && rig.Arms != null)
+        {
+            stance = gameObject.AddComponent<EnemyStance>();
+            stance.Initialize(rig, animator);
+        }
         aim = gameObject.AddComponent<EnemyAim>();
-        aim.Initialize(rig, controller.PistolModel);
+        aim.Initialize(rig, isBoss ? controller.PistolModel : null);
+        if (stance != null)
+            rig.PoseRestored += stance.Restore;
         controller.Aim = aim;
+        if (!isBoss)
+            controller.ArmAtStart();
         gore = gameObject.AddComponent<EnemyGore>();
         gore.Initialize(animator);
         fighter = gameObject.AddComponent<Fighter>();
@@ -176,6 +189,12 @@ public class EnemyReactions : MonoBehaviour
             melee = gameObject.AddComponent<EnemyMelee>();
             melee.Initialize(controller, this, aim, fightPose, fighter);
             controller.Melee = melee;
+        }
+        if (stance != null)
+        {
+            tactics = gameObject.AddComponent<EnemyTactics>();
+            tactics.Initialize(controller, aim, stance);
+            controller.Tactics = tactics;
         }
         head = animator.GetBoneTransform(HumanBodyBones.Head);
         chest = animator.GetBoneTransform(HumanBodyBones.UpperChest)
@@ -216,6 +235,18 @@ public class EnemyReactions : MonoBehaviour
     // damage: silahın hasarı, impulse: merminin itme gücü (N·s), direction: merminin yönü
     public void TakeHit(int damage, float impulse, RaycastHit hit, Vector3 direction)
     {
+        // Mermi, çizilen duruşa değdi; o sırada kemikler animasyondaki yerindedir. Diz çökmüş düşmanda aradaki
+        // fark yarım metredir: yara yanlış yere açılır, ölen gövde önce ayağa sıçrardı.
+        bool isPosed = stance != null && stance.IsActive && !rig.IsPhysical;
+        if (isPosed)
+            rig.ShowPose();
+        ResolveHit(damage, impulse, hit, direction);
+        if (isPosed && !rig.IsPhysical)
+            rig.HidePose();
+    }
+
+    private void ResolveHit(int damage, float impulse, RaycastHit hit, Vector3 direction)
+    {
         DamageHitbox hitbox = hit.collider.GetComponentInParent<DamageHitbox>();
         hitRegion = receiver.ResolveRegion(
             new DamageHit(damage, impulse, hit.point, direction, null, hit.collider),
@@ -229,6 +260,9 @@ public class EnemyReactions : MonoBehaviour
         }
         lastHitTime = Time.time;
         burstDamage += 100f * damage / Mathf.Max(1, health.MaxHealth);
+
+        // Sıçrarken ya da oyuncunun üstündeyken vurulan düşman yere düşer
+        FallFromLeap(direction * 1.6f);
 
         bool wasAlive = health.CurrentHealth > 0;
         bool isHead = hitRegion == BodyRegion.Head;
@@ -298,7 +332,7 @@ public class EnemyReactions : MonoBehaviour
         {
             GameObject piece = gore.Sever(limb, direction.normalized * Mathf.Max(impulse * 1.5f, 5f));
             if (piece != null && aim.Gun != null && aim.Gun.IsChildOf(piece.transform))
-                aim.Drop();
+                aim.LoseGun(direction.normalized * 2f + Vector3.up * 1.5f);
         }
     }
 
@@ -384,6 +418,8 @@ public class EnemyReactions : MonoBehaviour
         BodyRegion region = BlowRegion(blow.Collider);
         bool isHead = region == BodyRegion.Head;
         BlowResult result = isHead ? BlowResult.Head : BlowResult.Body;
+        // Havada karşılanan düşman, gelişinin tersine savrulur
+        FallFromLeap(blow.Direction * 2.4f);
         if (!IsStanding)
         {
             HitOnGround(region);
@@ -531,7 +567,7 @@ public class EnemyReactions : MonoBehaviour
 
     public bool TryHold()
     {
-        if (!CanBeKnockedDown || !IsStanding || receiver.IsDying || locomotion.IsRecovering || melee == null || melee.SlipsGrab())
+        if (!CanBeKnockedDown || !IsStanding || IsLeaping || receiver.IsDying || locomotion.IsRecovering || melee == null || melee.SlipsGrab())
             return false;
         BeginHold();
         return true;
@@ -573,6 +609,69 @@ public class EnemyReactions : MonoBehaviour
         if (root != null)
             root.enabled = true;
     }
+
+    #region Oyuncunun üstüne sıçrama
+
+    // Sıçrıyor ya da yere devirdiği oyuncunun üstünde. Bu sırada düşmanı EnemyPounce taşır.
+    public bool IsLeaping { get; private set; }
+
+    public bool BeginLeap()
+    {
+        if (!CanBeKnockedDown || melee == null || !IsStanding || IsLeaping || IsHeld || IsDazed || receiver.IsDying || locomotion.IsRecovering)
+            return false;
+        if (isBlowPending)
+            LandBlow();
+        if (!IsStanding || IsDazed)
+            return false;
+        IsLeaping = true;
+        knockback = Vector3.zero;
+        shoveUntil = 0f;
+        reactions.StopStumble();
+        root = GetComponent<CharacterController>();
+        if (root != null)
+            root.enabled = false;
+        melee.StopAttack();
+        return true;
+    }
+
+    public void MoveLeap(Vector3 position, Quaternion rotation)
+    {
+        if (IsLeaping && !rig.IsPhysical)
+            transform.SetPositionAndRotation(position, rotation);
+    }
+
+    // Ayakta biten sıçrama. stagger: toparlanana kadar geçen süre (saniye)
+    public void EndLeap(float stagger)
+    {
+        if (!IsLeaping)
+            return;
+        ReleaseLeap();
+        Stagger(stagger);
+        melee.ReturnToGuard(0.3f);
+    }
+
+    // Havadayken ya da oyuncunun üstündeyken yere savrulur
+    public void FallFromLeap(Vector3 velocity)
+    {
+        if (!IsLeaping)
+            return;
+        fightPose.ApplyNow();
+        ReleaseLeap();
+        reactions.KnockDown();
+        rig.ApplyImpulse(rig.FindBody(BodyRegion.Torso, chest.position), velocity * 40f, chest.position);
+        rig.ApplyImpulse(rig.FindBody(BodyRegion.Pelvis, hips.position), velocity * 28f, hips.position);
+        keepDownUntil = Time.time + 1.2f;
+    }
+
+    private void ReleaseLeap()
+    {
+        IsLeaping = false;
+        fightPose.StopTumble();
+        if (root != null)
+            root.enabled = true;
+    }
+
+    #endregion
 
     // Bıraktı ya da kurtuldu
     public void LetGo(float stagger)
@@ -678,7 +777,7 @@ public class EnemyReactions : MonoBehaviour
             GameObject piece = gore.Sever(BodyRegion.Head, direction.normalized * 4f);
             CombatEffects.BloodHit(HeadPoint, direction, 1.7f);
             if (piece != null && aim.Gun != null && aim.Gun.IsChildOf(piece.transform))
-                aim.Drop();
+                aim.LoseGun(Vector3.up);
         }
     }
 
@@ -918,6 +1017,7 @@ public class EnemyReactions : MonoBehaviour
     // EnemyHealth can bitince çağırır
     public void Kill()
     {
+        FallFromLeap(Vector3.zero);
         deathTime = Time.time;
         if (hitRegion == BodyRegion.Head)
             receiver.Die();
@@ -945,6 +1045,7 @@ public class EnemyReactions : MonoBehaviour
         bool reacting =
             Time.time < staggerUntil
             || IsHeld
+            || IsLeaping
             || reactions.IsStumbling
             || reactions.IsHurt && reactions.ProtectiveWeight > 0.6f
             || rig.IsPhysical
@@ -1001,6 +1102,10 @@ public class EnemyReactions : MonoBehaviour
         animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         animator.speed = 1f;
         aim.Lower();
+        if (tactics != null)
+            tactics.LetGo();
+        if (stance != null)
+            stance.IsOn = false;
         fighter.State = FighterState.Staggered;
         if (melee != null)
             melee.StopAttack();
@@ -1047,6 +1152,8 @@ public class EnemyReactions : MonoBehaviour
         fighter.State = FighterState.Ready;
         animator.cullingMode = normalCulling;
         controller.IsReacting = false;
+        if (stance != null)
+            stance.IsOn = true;
         if (melee != null && melee.IsEngaged)
             melee.ReturnToGuard(0.25f);
         controller.ResumeAfterReaction();
