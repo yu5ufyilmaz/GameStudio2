@@ -185,6 +185,18 @@ namespace DotGalacticos.Melee
         [Tooltip("Öfkelenince duyulan nefes")]
         public AudioClip Breath;
 
+        [Header("Oyuncu darbe yiyince")]
+        public AudioClip[] HurtVoice;
+
+        [Tooltip("Yüze yiyince kafanın içinde duyulan ses")]
+        public AudioClip[] HurtSkull;
+
+        [Tooltip("Sersemken kulak çınlaması; döngüyle çalar")]
+        public AudioClip HurtRing;
+
+        [Tooltip("Ekranın kenarına sıçrayan kan")]
+        public Texture2D[] HurtBlood;
+
         private static MeleeSettings current;
 
         public MeleeMove Get(StrikeKind kind, bool right)
