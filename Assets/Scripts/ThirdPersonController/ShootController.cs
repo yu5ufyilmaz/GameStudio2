@@ -175,7 +175,9 @@ namespace DotGalacticos.Guns.Demo
                             : new Ray(
                                 mainCamera.transform.position,
                                 mainCamera.transform.forward
-                            )
+                            ),
+                        firstPersonView != null ? firstPersonView.Moves.HandRate : 1f,
+                        firstPersonView != null ? firstPersonView.Moves.ShotPower : 1f
                     );
 
                 Aim();

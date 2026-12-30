@@ -741,6 +741,7 @@ namespace DotGalacticos
             foreach (Leg leg in legs)
                 PlantFoot(leg, Time.deltaTime);
             SinkBody();
+            FoldLegs();
             TipBody();
 
             if (Kick.Weight > 0f)
@@ -797,6 +798,40 @@ namespace DotGalacticos
         }
         private const float CoatSpread = 50f;
 
+        // Havada ve yerdeyken bacaklar tahta gibi uzanmaz: ileri atlarken geriye bükülür, geriye düşerken bir diz
+        // kalkar, yana atlarken makaslanır. Kalkarken ikisi de gövdenin altına toplanır.
+        private void FoldLegs()
+        {
+            float amount = Moves.Prone;
+            float gather = Moves.Gather;
+            if (amount <= 0f)
+                return;
+            Quaternion facing = body.rotation;
+            float along = Vector3.Dot(Moves.LeapDirection, transform.forward);
+            float side = Vector3.Dot(Moves.LeapDirection, transform.right);
+            float front = Mathf.Max(0f, along);
+            float back = Mathf.Max(0f, -along);
+            for (int i = 0; i < 2; i++)
+            {
+                Leg leg = legs[i];
+                float length = Vector3.Distance(leg.Thigh.position, leg.Calf.position) + Vector3.Distance(leg.Calf.position, leg.Foot.position);
+                float outward = i == 0 ? -1f : 1f;
+                bool isBent = i == (side > 0.3f ? 0 : 1);
+                // Kalçadan bileğe, bacak boyuna oranla
+                Vector3 fold =
+                    front * (isBent ? new Vector3(outward * 0.14f, -0.8f, -0.36f) : new Vector3(outward * 0.1f, -0.93f, -0.16f))
+                    + back * (isBent ? new Vector3(outward * 0.1f, -0.7f, 0.06f) : new Vector3(outward * 0.16f, -0.95f, 0.06f))
+                    + Mathf.Abs(side) * (isBent ? new Vector3(0f, -0.66f, 0.1f) : new Vector3(0f, -0.92f, -0.22f));
+                fold /= Mathf.Max(0.01f, front + back + Mathf.Abs(side));
+                fold = Vector3.Lerp(fold, new Vector3(outward * 0.1f, -0.6f, 0.08f), gather);
+                Vector3 ankle = Vector3.Lerp(leg.Foot.position, leg.Thigh.position + facing * fold * length, Mathf.Max(amount, gather));
+                BendLeg(leg, ankle, facing * new Vector3(outward * 0.25f, 0f, 1f));
+                leg.Sources[0].rotation = leg.Thigh.rotation;
+                leg.Sources[1].rotation = leg.Calf.rotation;
+                leg.Sources[2].rotation = leg.Foot.rotation;
+            }
+        }
+
         // Atlarken bütün gövde gözün çevresinde atlanan yöne yatar; açı, ayakları yer hizasında tutacak kadardır,
         // yerdeyken gövde boylu boyunca uzanır. Geriye atlayınca bacaklar önde görünür.
         private void TipBody()
@@ -806,7 +841,9 @@ namespace DotGalacticos
                 return;
             float height = eyeHeight + Moves.EyeShift.y;
             float angle = Mathf.Lerp(
-                Mathf.Acos(Mathf.Clamp01(height / eyeHeight)) * Mathf.Rad2Deg, LyingAngle, prone * prone);
+                Mathf.Acos(Mathf.Clamp01(height / (eyeHeight - 0.35f * Moves.Gather))) * Mathf.Rad2Deg,
+                LyingAngle,
+                prone * prone * (1f - 0.5f * Moves.Gather));
             Quaternion turn = Quaternion.AngleAxis(angle, Vector3.Cross(Vector3.up, Moves.LeapDirection));
             Vector3 standingEye = transform.TransformPoint(new Vector3(0f, eyeHeight, CameraForward));
             Vector3 eye = standingEye + Vector3.down * (eyeHeight - height);
@@ -1674,10 +1711,13 @@ namespace DotGalacticos
             }
 
             float deltaTime = Time.deltaTime;
+            if (bolt != null)
+                bolt.Rate = Moves.HandRate;
             if (deltaTime > 0f && pose != null)
             {
                 UpdateSteps(deltaTime);
-                UpdateMotion(deltaTime);
+                // Ağır çekimde eller kendi hızında çalışır; yoksa her bakış dönüşü silahı üç kat savururdu
+                UpdateMotion(deltaTime * Moves.HandRate);
             }
 
             PlaceBody();
@@ -1756,7 +1796,15 @@ namespace DotGalacticos
             )
                 obstacle = pose.Length - hit.distance;
             wallBlend = Approach(wallBlend, obstacle, 15f, deltaTime);
+
+            // Atlarken silah gövdeden biraz geç gelir, inince öne kayar
+            Vector3 speed = Moves.IsDown ? transform.InverseTransformDirection(characterController.velocity) : Vector3.zero;
+            speed = Vector3.ClampMagnitude(speed, 8f);
+            leapLag = Vector3.SmoothDamp(
+                leapLag, new Vector3(-speed.x * 0.006f, -speed.y * 0.007f, -speed.z * 0.004f), ref leapLagSpeed, 0.11f, 10f, deltaTime);
         }
+        private Vector3 leapLag;
+        private Vector3 leapLagSpeed;
 
         // turnRate: bakışın dönme hızı (derece/sn; x sağa, y aşağı)
         private void UpdateHeft(Vector2 turnRate, float deltaTime)
@@ -1806,6 +1854,7 @@ namespace DotGalacticos
             offset += Vector3.back * (pose.Kick * kick);
             if (gun != null)
                 offset += Melee.GunTremor * steady;
+            offset += leapLag * Mathf.Lerp(1f, 0.15f, aim);
 
             // Silah çekme ve koşu: silah aşağı iner.
             float lower = 1f - Mathf.SmoothStep(0f, 1f, equipTime / EquipDuration);
@@ -1826,7 +1875,7 @@ namespace DotGalacticos
                 -20f * sprint
                     - sway.x * steady
                     + Mathf.Sin(Time.time * 0.8f) * BreathAngle * aim,
-                5f * workBlend
+                5f * workBlend + leapLag.x * 220f * (1f - aim)
             );
 
             // Eğim silahın kabzası etrafında olsun, kameranın etrafında değil.

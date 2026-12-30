@@ -1,5 +1,6 @@
 using DotGalacticos.Guns.Demo;
 using DotGalacticos.Melee;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace DotGalacticos
@@ -31,12 +32,32 @@ namespace DotGalacticos
         [Tooltip("Havadayken zamanın hızı; 1 ağır çekimi kapatır")]
         private float SlowTime = 0.3f;
 
+        [SerializeField, Range(0.3f, 1f)]
+        [Tooltip("Ağır çekimde oyuncunun elleri (ateş, nişan, şarjör) gerçek hızının bu kadarıyla çalışır; düşmanlar yavaş kalır")]
+        private float HandTime = 0.85f;
+
+        [SerializeField]
+        [Tooltip("Havadayken atılan merminin hasar katı")]
+        private float LeapDamage = 1.5f;
+
+        [SerializeField]
+        [Tooltip("Havadayken düşman mermilerine eklenen sapma (derece)")]
+        private float LeapEvasion = 3f;
+
+        [SerializeField]
+        [Tooltip("Ayağa kalktıktan sonra yeni atlayışa kadar geçen süre (saniye)")]
+        private float LeapPause = 0.7f;
+
         [SerializeField]
         [Tooltip("Yere inince en az bu kadar yatar (saniye); boşluk basılı tutulursa yatmaya devam eder")]
         private float LieTime = 0.3f;
 
         [SerializeField]
         private float RiseTime = 0.5f;
+
+        [SerializeField]
+        [Tooltip("Yön tuşu basılıyken inince yatmadan bu sürede toparlanır (saniye)")]
+        private float QuickRiseTime = 0.36f;
 
         [Header("Eğilme")]
         [SerializeField, Range(0.2f, 1f)]
@@ -76,6 +97,10 @@ namespace DotGalacticos
         private const float LeanMargin = 0.1f;
 
         private const int PlayerLayer = 6;
+        private const int BoneLayer = 10;
+
+        // Erken basılan boşluk bu kadar bekletilir (gerçek saniye)
+        private const float LeapBuffer = 0.3f;
 
         private ThirdPersonController player;
         private CharacterController body;
@@ -93,6 +118,11 @@ namespace DotGalacticos
         private float slowFor;
         private float crouch;
         private float prone;
+        private float riseTime = 0.5f;
+        private float restedAt;
+        private float askedAt = float.NegativeInfinity;
+        private readonly Collider[] met = new Collider[16];
+        private readonly HashSet<EnemyReactions> bumped = new HashSet<EnemyReactions>();
 
         // x yana, y yukarı (metre)
         private Vector2 lean;
@@ -107,6 +137,17 @@ namespace DotGalacticos
 
         // Ağır çekimin gücü (0-1)
         public float Slowness { get; private set; }
+
+        // Oyuncunun ellerinin dünyaya göre hızı; ağır çekimde 1'den büyük
+        public float HandRate =>
+            timeScale < 1f ? Mathf.Max(1f, Mathf.Lerp(1f, HandTime, Slowness) / timeScale) : 1f;
+
+        private bool IsSliding => stance == Stance.Lying && stanceTime < LieTime;
+        public float ShotPower => stance == Stance.Leaping || IsSliding ? LeapDamage : 1f;
+        public float Evasion => stance == Stance.Leaping || IsSliding ? LeapEvasion : 0f;
+
+        // Kalkarken bacaklar gövdenin altına toplanır (0-1)
+        public float Gather => stance == Stance.Rising ? Mathf.Sin(Mathf.PI * Mathf.Clamp01(prone)) : 0f;
 
         // Gözün ayaktaki yerine göre kayması (oyuncunun kendi uzayı, metre)
         public Vector3 EyeShift
@@ -206,17 +247,20 @@ namespace DotGalacticos
         private void Leap()
         {
             stanceTime += Time.deltaTime;
+            if (Input.GetKeyDown(KeyCode.Space))
+                askedAt = Time.unscaledTime;
             switch (stance)
             {
                 case Stance.Standing:
                     // Eller boşken boşluk bloktur
-                    if (Input.GetKeyDown(KeyCode.Space) && !guns.IsUnarmed && !guns.IsThrowing && player.Grounded && IsHandFree)
+                    if (Time.unscaledTime - askedAt < LeapBuffer && Time.time >= restedAt && !guns.IsUnarmed && !guns.IsThrowing && player.Grounded && IsHandFree)
                         TakeOff();
                     break;
 
                 case Stance.Leaping:
                     prone = Mathf.MoveTowards(prone, 1f, Time.deltaTime / ProneTime);
                     slowFor += Time.unscaledDeltaTime;
+                    Bump();
                     // Duvara çarpınca o yöndeki hızı biter
                     if (stanceTime > 0.06f && (body.collisionFlags & CollisionFlags.Sides) != 0)
                     {
@@ -227,6 +271,7 @@ namespace DotGalacticos
                     if (stanceTime > 0.12f && player.Grounded && player.VerticalVelocity <= 0f)
                     {
                         Enter(Stance.Lying);
+                        Jolt(new Vector3(6f, 0f, 5f * Side), new Vector3(0f, -0.07f, 0f));
                         MeleeSettings.PlayAt(MeleeSettings.Current.Thud, transform.position, 0.8f, 0.6f);
                     }
                     break;
@@ -234,16 +279,25 @@ namespace DotGalacticos
                 case Stance.Lying:
                     prone = Mathf.MoveTowards(prone, 1f, Time.deltaTime / 0.12f);
                     leapVelocity *= Mathf.Exp(-SlideDrag * Time.deltaTime);
+                    Bump();
                     bool stays = Input.GetKey(KeyCode.Space) && !guns.IsUnarmed;
-                    if (stanceTime >= LieTime && !stays && Headroom() > CrouchHeight)
+                    // Koşmak isteyen yerde beklemez, inişin hızıyla toparlanır
+                    bool hurries = player.MoveDirection.sqrMagnitude > 0.01f;
+                    if (stanceTime >= (hurries ? 0.1f : LieTime) && !stays && Headroom() > CrouchHeight)
+                    {
+                        riseTime = hurries ? QuickRiseTime : RiseTime;
                         Enter(Stance.Rising);
+                    }
                     break;
 
                 case Stance.Rising:
                     leapVelocity = Vector3.zero;
-                    prone = Mathf.MoveTowards(prone, 0f, Time.deltaTime / RiseTime);
+                    prone = Mathf.MoveTowards(prone, 0f, Time.deltaTime / riseTime);
                     if (prone <= 0f)
+                    {
+                        restedAt = Time.time + LeapPause;
                         Enter(Stance.Standing);
+                    }
                     break;
             }
             bool isCarried = stance == Stance.Leaping || stance == Stance.Lying;
@@ -264,9 +318,48 @@ namespace DotGalacticos
             LeapDirection = way.sqrMagnitude > 0.01f ? way : transform.forward;
             leapVelocity = LeapDirection * LeapSpeed;
             slowFor = 0f;
+            askedAt = float.NegativeInfinity;
+            bumped.Clear();
             Enter(Stance.Leaping);
             player.Hop(LeapHeight);
+            Jolt(new Vector3(-3f, 0f, -4f * Side), new Vector3(0f, -0.05f, 0f));
             MeleeSettings.PlayAt(MeleeSettings.Current.Whoosh, transform.position + Vector3.up, 0.9f, 0.5f);
+        }
+
+        private float Side => Vector3.Dot(LeapDirection, transform.right);
+
+        // Yerden kopuşu ve yere inişi baş hisseder; nişan alınan yön değişmez
+        private void Jolt(Vector3 angles, Vector3 shift) => view.Flinch.Hit(angles, shift, 0f);
+
+        // Yoluna çıkan düşmana bütün ağırlığıyla çarpar ve onu yere serer
+        private void Bump()
+        {
+            float speed = leapVelocity.magnitude;
+            if (speed < 3f)
+                return;
+            Vector3 way = leapVelocity / speed;
+            Vector3 middle = transform.position + Vector3.up * (body.height * 0.5f + 0.1f) + way * 0.45f;
+            int count = Physics.OverlapSphereNonAlloc(middle, 0.5f, met, 1 << BoneLayer, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                EnemyReactions enemy = met[i].GetComponentInParent<EnemyReactions>();
+                if (enemy == null || !enemy.IsStanding || !bumped.Add(enemy))
+                    continue;
+                // İnce duvarın öbür yanındakine değmez
+                if (Physics.Linecast(transform.position + Vector3.up * 0.6f, enemy.BellyPoint, EnemyCover.SolidMask, QueryTriggerInteraction.Ignore))
+                    continue;
+                enemy.TakeBlow(
+                    new Blow
+                    {
+                        Kind = StrikeKind.Kick, BreaksGuard = true, Damage = 8, Balance = 200f, Weight = 1.5f, Impulse = 26f, Knockback = 0.5f,
+                        Stumble = 15f, Throw = 70f, Freeze = 0.03f, Topples = true, Drops = true, Point = enemy.BellyPoint,
+                        Direction = (way + Vector3.up * 0.15f).normalized, Collider = met[i],
+                    }
+                );
+                leapVelocity *= 0.7f;
+                Jolt(new Vector3(5f, 0f, 4f), new Vector3(0f, -0.04f, -0.05f));
+                MeleeSettings.PlayAt(MeleeSettings.Current.Thud, enemy.BellyPoint, 1f, 0.5f);
+            }
         }
 
         // Zamanı yavaşlatır. Menü zamanı durdurup 1'e geri aldığında da doğru hız bir sonraki karede geri gelir.

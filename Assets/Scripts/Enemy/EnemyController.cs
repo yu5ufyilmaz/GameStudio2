@@ -382,7 +382,8 @@ public class EnemyController : MonoBehaviour
         if (Physics.Linecast(chest, muzzle, EnemyCover.SolidMask, QueryTriggerInteraction.Ignore))
             muzzle = chest;
         Vector3 forward = (AimPoint - muzzle).normalized;
-        float spread = (weapon.Error * error * Slowness + PlayerSpeed * movingTargetError) * aimPenalty;
+        float spread = (weapon.Error * error * Slowness + PlayerSpeed * movingTargetError) * aimPenalty
+            + (playerMoves != null ? playerMoves.Evasion : 0f);
         Vector3 center = Deviate(forward, spread);
 
         Aim.Kick();
