@@ -482,8 +482,8 @@ namespace DotGalacticos.Melee
             arms.IsOpen = false;
             // Silah eldeyse eller garda değil, kendi tutuşuna döner
             bool isArmed = view.GunInHand;
+            // Silahtaki sol el orada kalır; bayrağı EndFinish indirir
             view.GunInHand = false;
-            view.LeftOnGun = 0f;
             for (float time = 0f; time < seconds; time += Time.deltaTime)
             {
                 float t = Mathf.SmoothStep(0f, 1f, time / seconds);
