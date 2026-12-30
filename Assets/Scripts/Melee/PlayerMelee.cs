@@ -223,12 +223,13 @@ namespace DotGalacticos.Melee
                 if (isEnemyNear)
                     guardUntil = Mathf.Max(guardUntil, Time.time + 1.2f);
             }
+            TendGunHand();
             TendFloor();
             TendBody(isUnarmed);
             TendPain(Time.deltaTime);
             arms.Tick(
                 Time.deltaTime,
-                isUnarmed && !isBound && (isEnemyNear || IsEnraged || held != null || IsBlocking || fighter.State == FighterState.Staggered || fighter.State == FighterState.Grabbed
+                (isUnarmed || IsGunHeld) && !isBound && (isEnemyNear || IsEnraged || held != null || IsBlocking || fighter.State == FighterState.Staggered || fighter.State == FighterState.Grabbed
                     || Time.time < guardUntil)
             );
             TendHud(isUnarmed);
@@ -264,6 +265,8 @@ namespace DotGalacticos.Melee
             ReadGrabKeys(isUnarmed);
             if (Input.GetKeyDown(KeyCode.V) && !view.Moves.IsDown && (isUnarmed || !shooting.isReloading))
                 Buffer(StrikeKind.Kick, true, true, isRunning);
+            if (!isUnarmed)
+                ReadGunKeys();
             // Boşluk basılıyken fare tuşları vuruş değil, bloğun yanını seçer
             if (isUnarmed && !Input.GetKey(KeyCode.Space))
             {
@@ -275,7 +278,7 @@ namespace DotGalacticos.Melee
                     Buffer(StrikeKind.Straight, held != null || (left && right ? !lastHandRight : right), right, isRunning);
             }
             // Bloktan çıkmadan da itilebilir
-            if (isUnarmed && isWheelFlicked)
+            if ((isUnarmed || held != null) && isWheelFlicked)
                 Buffer(StrikeKind.Shove, true);
 
             // Bekleyen vuruşun tuşu hâlâ basılıysa unutulmaz; sırası gelince kroşe olarak kurulur
@@ -399,7 +402,7 @@ namespace DotGalacticos.Melee
             if (IsPunchingLow)
                 contactIn = Mathf.Max(contactIn, LeastContact);
 
-            usesArms = guns.IsUnarmed;
+            usesArms = guns.IsUnarmed || IsGunHeld;
             if (usesArms)
                 arms.Begin(move, isRight);
             if (move.IsKick)
@@ -796,6 +799,12 @@ namespace DotGalacticos.Melee
                     Land(lowPart, touch);
                 else
                     Miss();
+                return;
+            }
+            // Yakası elde olanın kaçacak yeri yok: kabza kafasına iner
+            if (IsGunHeld && held != null && held.HeadCollider is Collider skull && skull != null)
+            {
+                Land(skull, skull.ClosestPoint(fist));
                 return;
             }
             if (target != null && (target.IsStanding || target.IsDown) && FindNearest(fist, out Collider near, out Vector3 point))

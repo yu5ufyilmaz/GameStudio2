@@ -185,6 +185,9 @@ namespace DotGalacticos.Guns.Demo
         // Yere devrilmişken ateş edilemez; PlayerMelee ayarlar
         public bool IsBlocked { get; set; }
 
+        // Sol el düşmanın yakasında: tek elle şarjör değişmez; PlayerMelee ayarlar
+        public bool IsHandTaken { get; set; }
+
         void Update()
         {
             // Yükleme ekranı açıkken ateş ve nişan çalışmasın
@@ -459,6 +462,7 @@ namespace DotGalacticos.Guns.Demo
         private bool ShouldAutoReload()
         {
             return !isReloading
+                && !IsHandTaken
                 && !IsBoltBusy()
                 && autoReload
                 && GunSelector.ActiveGun.AmmoConfig.CurrentClipAmmo == 0
@@ -468,6 +472,7 @@ namespace DotGalacticos.Guns.Demo
         private bool ShouldManuelReload()
         {
             return !isReloading
+                && !IsHandTaken
                 && !IsBoltBusy()
                 && shouldManuelReload
                 && GunSelector.ActiveGun.AmmoConfig.CanReload();

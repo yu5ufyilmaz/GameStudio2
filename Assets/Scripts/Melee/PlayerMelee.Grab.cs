@@ -41,15 +41,17 @@ namespace DotGalacticos.Melee
             arms.GripWeight = 0f;
             arms.IsOpen = false;
             crouch = 0f;
+            isHauling = false;
         }
 
         private void ReadGrabKeys(bool isUnarmed)
         {
             if (Input.GetKeyDown(KeyCode.F) && (isUnarmed && TryFinish() || TrySilentKill()))
                 return;
-            if (!isUnarmed)
-                return;
             if (!Input.GetKeyDown(KeyCode.Q))
+                return;
+            // Silah eldeyken yalnız kendini savunamayan yakalanır: sersemlemiş, yatan ya da kalkmaya çalışan
+            if (!isUnarmed && held == null && (!CanGrabArmed || GrabTarget() == null))
                 return;
             if (held != null)
             {
@@ -72,8 +74,13 @@ namespace DotGalacticos.Melee
             side = picked = BlockSide.None;
             fighter.State = FighterState.Grabbing;
             guardUntil = Time.time + settings.GuardTime;
-            EnemyReactions aimed = FindTarget(GrabReach + settings.Lunge, SearchAngle);
+            EnemyReactions aimed = GrabTarget();
             target = aimed;
+            if (aimed != null && aimed.CanBeHauled)
+            {
+                yield return Haul(aimed);
+                yield break;
+            }
             arms.CameraReturn = 18f;
             arms.PushCamera(new Vector3(0.6f, 1.6f, 1.2f) * settings.Camera);
             Play(settings.Whoosh, 0.55f, 1.15f);
@@ -119,17 +126,23 @@ namespace DotGalacticos.Melee
                 yield break;
             }
 
-            held = aimed;
-            isSure = wasDazed;
+            TakeHold(aimed, wasDazed);
+            fighter.State = FighterState.Ready;
+            routine = null;
+            CatchHeld();
+        }
+
+        private void TakeHold(EnemyReactions enemy, bool isHelpless)
+        {
+            held = enemy;
+            isSure = isHelpless;
             holdUntil = Time.time + settings.HoldTime * (IsEnraged ? 2f : 1f) * (isSure ? SureTime : 1f);
             holdsDone++;
             Tell(MeleeDeed.Grabbed);
             holdHits = 0;
             isFolded = false;
             arms.GripWeight = 1f;
-            fighter.State = FighterState.Ready;
-            routine = null;
-            CatchHeld();
+            ReadShots();
         }
 
         private HandPose GripAt(EnemyReactions enemy)
@@ -199,6 +212,7 @@ namespace DotGalacticos.Melee
                 body.Lunge = Vector3.zero;
             SwingHeld(Time.deltaTime);
             arms.Grip = ThroatGrip(held);
+            FeelShots();
             // İterek bırakırken sol el de yakadan çıkıp avuç olur
             arms.GripWeight = move != null && move.IsTwoHanded && fighter.State == FighterState.Strike ? 1f - clock : 1f;
 

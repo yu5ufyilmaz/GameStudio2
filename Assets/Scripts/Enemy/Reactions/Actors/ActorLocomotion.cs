@@ -73,6 +73,8 @@ namespace Gelibolu.Actors
         Vector3 travelDirection, stumbleVelocity, consumedStumbleImpact;
         int movementStumbleSequence = -1;
         float downClock, waitClock, retryClock, recoveryClock, releaseClock;
+        float releaseTime; // 0 ise profildeki süre
+        float ReleaseTime => releaseTime > 0f ? releaseTime : Profile.ReleaseDuration;
         bool wasPhysical, wantsGetUp, releasing;
         BodyRegion recoveryWound;
 
@@ -116,10 +118,31 @@ namespace Gelibolu.Actors
             retryClock = Profile.RetryDelay;
         }
 
+        /// <summary>Yakasından çekiliyor: yatıyorsa kendi kalkışını beklemeden doğrulmaya başlar.</summary>
+        public bool RiseNow()
+        {
+            if (IsRecovering) return true;
+            if (!isActiveAndEnabled || Rig == null || !Rig.IsPhysical || Damage.IsDead || Damage.IsDying || Reactions.IsIncapacitated || !Profile.HasGetUp) return false;
+            waitClock = ForcedRecoveryTime + 1f;
+            TryBeginRecovery();
+            return IsRecovering;
+        }
+
+        /// <summary>Kalkışı keser: gövde bulunduğu duruştan verilen sürede ayaktaki duruşa çekilir.</summary>
+        public bool StandNow(float seconds)
+        {
+            if (!IsRecovering) return false;
+            IsHalted = false;
+            BeginRelease();
+            releaseTime = seconds;
+            Reactions.CompleteGetUp();
+            return true;
+        }
+
         void StopRecovery()
         {
             IsRecovering = releasing = false;
-            recoveryClock = releaseClock = RecoveryProgress = 0f;
+            recoveryClock = releaseClock = releaseTime = RecoveryProgress = 0f;
             blendBones = Array.Empty<Transform>();
             motion?.Dispose(); motion = null;
             getUp = null;
@@ -168,7 +191,7 @@ namespace Gelibolu.Actors
             if (releasing)
             {
                 releaseClock += deltaTime;
-                if (releaseClock >= Profile.ReleaseDuration) { releasing = false; blendBones = Array.Empty<Transform>(); }
+                if (releaseClock >= ReleaseTime) { releasing = false; blendBones = Array.Empty<Transform>(); }
             }
             if (Reactions.IsStumbling) { UpdateStandingBalance(Mathf.Min(deltaTime, .1f)); return; }
             Vector3 planar = Vector3.ProjectOnPlane(AgentVelocity, Vector3.up);
@@ -353,7 +376,7 @@ namespace Gelibolu.Actors
         {
             if (!IsRecovering && !releasing || Rig == null || Rig.IsPhysical || Damage == null || Damage.IsDead) return;
             float progress = IsRecovering ? recoveryClock / Mathf.Max(.05f, Profile.PoseBlendDuration)
-                : releaseClock / Mathf.Max(.05f, Profile.ReleaseDuration);
+                : releaseClock / Mathf.Max(.05f, ReleaseTime);
             if (progress >= 1f) return;
             float t = Mathf.SmoothStep(0f, 1f, progress);
             for (int i = 0; i < blendBones.Length; i++)
