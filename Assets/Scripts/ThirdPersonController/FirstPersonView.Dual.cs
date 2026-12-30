@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using DotGalacticos.Guns;
+using DotGalacticos.Melee;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -154,6 +155,30 @@ namespace DotGalacticos
                 : Mathf.InverseLerp(ThrowRelease - 0.03f, ThrowRelease + 0.05f, throwTime) * 0.75f;
             HoldPistol(1, rightGrip, restingIndex, 0f);
             HoldPistol(0, leftGrip, leftRestingIndex, release);
+            NoteGunHands(rightHand, leftHand);
+        }
+
+        // Yakın dövüşte (GunInHand) ikinci tabanca da sol yumrukla gider
+        private void PlaceLeftInHand(float share)
+        {
+            leftHandling.Pose(leftHandling.RightGrip.Position);
+            var grip = new Placement(leftGrip.Position, leftGrip.Rotation);
+            Placement atHip = Mirror(DualPlace(leftHandling, 0, dualKickLeft)) * grip;
+            HandPose shown = Melee.Show(false, PoseOf(atHip, false, LeftElbowHint));
+            Placement hand = PlacementOf(shown, false);
+            float power = handKicks[0];
+            hand = new Placement(
+                hand.Position + new Vector3(0f, 0.02f, -0.06f) * power,
+                Quaternion.Euler(-power * (5f + 220f * dualKickLeft), 0f, 0f) * hand.Rotation);
+            hand = Placement.Blend(atHip, hand, share);
+            PlaceArm(
+                "L", leftArm, hand.Position + heft * (0.35f * share), hand.Rotation * handRests[0],
+                Vector3.Lerp(LeftElbowHint, Vector3.Scale(shown.Elbow, new Vector3(-1f, 1f, 1f)), share));
+
+            Transform wrist = bones[Prefix + "L_Hand"];
+            Placement place = new Placement(wrist.position, wrist.rotation * Quaternion.Inverse(handRests[0])) * grip.Inverse;
+            leftHolder.localPosition = place.Position;
+            leftHolder.localRotation = place.Rotation * GunRig.ModelFacing;
         }
 
         // Silahın kamera uzayındaki yeri, sağ eldeymiş gibi; soldaki sonradan aynalanır

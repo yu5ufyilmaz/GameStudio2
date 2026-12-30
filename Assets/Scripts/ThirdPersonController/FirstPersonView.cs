@@ -1759,7 +1759,7 @@ namespace DotGalacticos
             else if (lastTwist[arm] - twist > 180f && twist < -120f)
                 twist += 360f;
             lastTwist[arm] = twist;
-            float limited = gun == null ? 1f : side == "L" ? InHandShare * (1f - leftOnGun) : 0f;
+            float limited = gun == null ? 1f : side == "L" && leftGun == null ? InHandShare * (1f - leftOnGun) : 0f;
             if (limited > 0f)
             {
                 // Boş el gerçek bir bileğin dönebileceğinden fazla dönmez, yoksa kumaş sıkılmış gibi durur
