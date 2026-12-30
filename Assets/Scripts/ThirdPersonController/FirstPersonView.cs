@@ -196,6 +196,9 @@ namespace DotGalacticos
 
         private const float EquipDuration = 0.45f;
 
+        // Ağır çekimde görüş bu kadar genişler (derece)
+        private const float LeapWiden = 7f;
+
         // Silah prefabının içindeki nişan noktaları: gözün gezden arpacığa baktığı çizgi.
         // Yeni bir silaha bu iki boş nesneyi eklemek nişanın çalışması için yeterli.
         private const string RearSightName = "RearSight";
@@ -273,6 +276,9 @@ namespace DotGalacticos
         private Transform body;
         private Transform bodySkeleton;
         private Vector3 skeletonPosition;
+        private Quaternion skeletonRotation;
+        private Vector3 sourceHipPosition;
+        private bool isHipMoved;
         private Transform bodyHip;
         private Transform bodyWaist;
         private Quaternion waistRotation;
@@ -375,6 +381,11 @@ namespace DotGalacticos
 
         // Eller ve bacaklar bu karedeki yerine kondu; PlayerMelee vuruşun değip değmediğine burada bakar
         public event Action LimbsPlaced;
+
+        // Atlayış, eğilme ve duvardan uzanma
+        public PlayerMoves Moves { get; private set; }
+        public float EyeHeight => eyeHeight;
+        public Vector3 LookDirection => CameraRoot.forward;
 
         private Quaternion[] looseHand;
         private Quaternion[] openHand;
@@ -483,6 +494,7 @@ namespace DotGalacticos
 
             if (!TryGetComponent(out PlayerMelee _))
                 gameObject.AddComponent<PlayerMelee>();
+            Moves = gameObject.AddComponent<PlayerMoves>();
         }
 
         private void OnDestroy()
@@ -602,6 +614,7 @@ namespace DotGalacticos
             var copies = new Dictionary<string, Transform>();
             bodySkeleton = CopyBone(Skeleton, body, copies);
             skeletonPosition = Skeleton.localPosition;
+            skeletonRotation = Skeleton.localRotation;
 
             var sources = new Dictionary<string, Transform>();
             foreach (Transform bone in Skeleton.GetComponentsInChildren<Transform>(true))
@@ -693,8 +706,13 @@ namespace DotGalacticos
         // LateUpdate iskeleti kameraya göre kaydırıyor; animasyon ve fizik onu kendi yerinde bulsun.
         private void Update()
         {
-            if (!isDead)
-                Skeleton.localPosition = skeletonPosition;
+            if (isDead)
+                return;
+            Skeleton.localPosition = skeletonPosition;
+            Skeleton.localRotation = skeletonRotation;
+            if (isHipMoved)
+                sourceHip.localPosition = sourceHipPosition;
+            isHipMoved = false;
         }
 
         private void PlaceBody()
@@ -722,6 +740,8 @@ namespace DotGalacticos
 
             foreach (Leg leg in legs)
                 PlantFoot(leg, Time.deltaTime);
+            SinkBody();
+            TipBody();
 
             if (Kick.Weight > 0f)
             {
@@ -735,6 +755,72 @@ namespace DotGalacticos
                 PlaceKick();
             }
         }
+
+        // Eğilirken ve duvardan uzanırken: ayaklar bastığı yerde kalır, kalça iner ya da yana kayar
+        private void SinkBody()
+        {
+            Vector3 shift = Moves.HipShift;
+            if (shift.sqrMagnitude < 0.00001f)
+                return;
+            shift = transform.TransformVector(shift);
+            Quaternion facing = body.rotation;
+
+            var ankles = new Vector3[2];
+            var feet = new Quaternion[2];
+            for (int i = 0; i < 2; i++)
+            {
+                ankles[i] = legs[i].Foot.position;
+                feet[i] = legs[i].Foot.rotation;
+            }
+            bodyHip.position += shift;
+            sourceHipPosition = sourceHip.localPosition;
+            isHipMoved = true;
+            sourceHip.position += shift;
+
+            // Gövde uzandığı yana yatar
+            bodyWaist.rotation = facing * Quaternion.AngleAxis(-Moves.LeanAmount * 26f, Vector3.forward) * waistRotation;
+
+            for (int i = 0; i < 2; i++)
+            {
+                Leg leg = legs[i];
+                // Çömelince dizler hafif dışa açılır
+                Vector3 knee = facing * new Vector3((i == 0 ? -0.3f : 0.3f) * Moves.CrouchAmount, 0f, 1f);
+                BendLeg(leg, ankles[i], knee);
+                leg.Foot.rotation = feet[i];
+                // Etek arkaya, yere serilir
+                coatThighs[i].rotation =
+                    facing * Quaternion.AngleAxis(CoatSpread * Moves.CrouchAmount, Vector3.right) * coatRotations[i];
+                leg.Sources[0].rotation = leg.Thigh.rotation;
+                leg.Sources[1].rotation = leg.Calf.rotation;
+                leg.Sources[2].rotation = leg.Foot.rotation;
+            }
+        }
+        private const float CoatSpread = 50f;
+
+        // Atlarken bütün gövde gözün çevresinde atlanan yöne yatar; açı, ayakları yer hizasında tutacak kadardır,
+        // yerdeyken gövde boylu boyunca uzanır. Geriye atlayınca bacaklar önde görünür.
+        private void TipBody()
+        {
+            float prone = Moves.Prone;
+            if (prone <= 0f)
+                return;
+            float height = eyeHeight + Moves.EyeShift.y;
+            float angle = Mathf.Lerp(
+                Mathf.Acos(Mathf.Clamp01(height / eyeHeight)) * Mathf.Rad2Deg, LyingAngle, prone * prone);
+            Quaternion turn = Quaternion.AngleAxis(angle, Vector3.Cross(Vector3.up, Moves.LeapDirection));
+            Vector3 standingEye = transform.TransformPoint(new Vector3(0f, eyeHeight, CameraForward));
+            Vector3 eye = standingEye + Vector3.down * (eyeHeight - height);
+            // Yatınca kalça yere değecek yüksekliğe gelir; ne havada durur ne yere girer
+            float hip = (eye + turn * (bodyHip.position - standingEye)).y;
+            eye.y += (transform.position.y + LyingHip - hip) * prone;
+            // Sırtüstüyken yaka gözün önünde değil altında ve gerisinde kalır
+            eye += Moves.LeapDirection * (0.2f * prone * Mathf.Clamp01(-Vector3.Dot(Moves.LeapDirection, transform.forward)));
+            foreach (Transform tipped in new[] { body, Skeleton })
+                tipped.SetPositionAndRotation(eye + turn * (tipped.position - standingEye), turn * tipped.rotation);
+        }
+
+        private const float LyingAngle = 87f;
+        private const float LyingHip = 0.16f;
 
         // Sağ bacağı tekmeye, gövdeyi geriye koyar; sol ayak bastığı yerde kalır. Aynı karede yeniden çağrılabilir.
         public void PlaceKick()
@@ -948,7 +1034,7 @@ namespace DotGalacticos
                 bob.x * amount,
                 eyeHeight + bob.y * amount,
                 CameraForward
-            ) + StoopOffset * Mathf.SmoothStep(0f, 1f, Stoop) + Flinch.Offset;
+            ) + StoopOffset * (Mathf.SmoothStep(0f, 1f, Stoop) * (1f - Moves.CrouchAmount)) + Moves.EyeShift + Flinch.Offset;
             if (Floored > 0f)
             {
                 float down = Mathf.SmoothStep(0f, 1f, Floored);
@@ -961,7 +1047,7 @@ namespace DotGalacticos
                 body.gameObject.SetActive(showsBody);
             viewRotation =
                 CameraRoot.rotation
-                * Quaternion.Euler(0f, 0f, (strafeRoll - bob.x * 25f) * amount)
+                * Quaternion.Euler(0f, 0f, (strafeRoll - bob.x * 25f) * amount + Moves.ViewRoll)
                 * Quaternion.Euler(handling != null ? handling.CameraAngles : Vector3.zero)
                 * Quaternion.Euler(Melee.CameraAngles + Flinch.Angles + Vector3.right * (Kick.Pose.LookDown * Kick.Weight));
         }
@@ -1597,7 +1683,7 @@ namespace DotGalacticos
 
             VirtualCamera.transform.rotation = viewRotation;
             VirtualCamera.m_Lens.FieldOfView = Mathf.Lerp(
-                FieldOfView,
+                FieldOfView + LeapWiden * Moves.Slowness,
                 gun != null ? pose.AimFieldOfView : FieldOfView,
                 Mathf.SmoothStep(0f, 1f, aimBlend)
             );
@@ -1759,6 +1845,7 @@ namespace DotGalacticos
             viewModel.gameObject.SetActive(false);
             body.gameObject.SetActive(false);
             Skeleton.localPosition = skeletonPosition;
+            Skeleton.localRotation = skeletonRotation;
         }
 
         // Ölünce kamera yere doğru düşer ve yana yatar.
@@ -1768,7 +1855,7 @@ namespace DotGalacticos
             float fall = Mathf.SmoothStep(0f, 1f, deathTime / 0.7f);
 
             Vector3 eye = CameraRoot.localPosition;
-            eye.y = Mathf.Lerp(Mathf.Lerp(eyeHeight, FlooredEye, Mathf.SmoothStep(0f, 1f, Floored)), 0.3f, fall);
+            eye.y = Mathf.Lerp(Mathf.Lerp(eyeHeight + Moves.EyeShift.y, FlooredEye, Mathf.SmoothStep(0f, 1f, Floored)), 0.3f, fall);
             CameraRoot.localPosition = eye;
 
             VirtualCamera.transform.rotation =

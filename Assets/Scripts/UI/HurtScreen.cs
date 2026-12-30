@@ -44,6 +44,9 @@ public class HurtScreen : MonoBehaviour
     private AudioSource ring;
     private AudioLowPassFilter ear;
 
+    // Atlayışın ağır çekimi (0-1): sesler boğulur, kulak çınlamaz
+    public float Muffle { get; set; }
+
     public static HurtScreen Create()
     {
         var screen = new GameObject("HurtScreen").AddComponent<HurtScreen>();
@@ -131,17 +134,18 @@ public class HurtScreen : MonoBehaviour
     // Sersemken dünya suyun altından gelir gibi duyulur
     private void Listen(float daze)
     {
+        float muffle = Mathf.Max(daze, 0.55f * Muffle);
         if (ear == null)
         {
-            if (daze < 0.05f)
+            if (muffle < 0.05f)
                 return;
             AudioListener listener = FindFirstObjectByType<AudioListener>();
             if (listener == null)
                 return;
             ear = listener.gameObject.AddComponent<AudioLowPassFilter>();
         }
-        ear.enabled = daze > 0.02f;
-        ear.cutoffFrequency = OpenEar * Mathf.Pow(DazedEar / OpenEar, daze);
+        ear.enabled = muffle > 0.02f;
+        ear.cutoffFrequency = OpenEar * Mathf.Pow(DazedEar / OpenEar, muffle);
 
         float loud = Mathf.InverseLerp(0.35f, 1f, daze) * 0.12f * MeleeSettings.Current.Volume * PlayerPrefs.GetFloat("SFXVolume", 1f);
         if (ring == null)

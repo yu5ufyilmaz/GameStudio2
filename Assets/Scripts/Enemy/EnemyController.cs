@@ -279,7 +279,11 @@ public class EnemyController : MonoBehaviour
     // Oyuncunun göğsü ve başı; çömelince ve atlayınca gövdesiyle birlikte alçalır. Düşmanlar oyuncuyu buradan
     // görür, buraya nişan alır.
     public Vector3 PlayerChestPoint => playerTransform.position + Vector3.up * PlayerHeightAt(0.62f, 1.12f);
-    public Vector3 PlayerHeadPoint => playerTransform.position + Vector3.up * PlayerHeightAt(0.89f, 1.6f);
+    // Duvarın arkasından uzanan oyuncunun yalnızca başı kayar, göğsü siperde kalır.
+    public Vector3 PlayerHeadPoint =>
+        playerTransform.position + Vector3.up * PlayerHeightAt(0.89f, 1.6f)
+        + (PlayerBody != null && (playerMoves != null || playerBody.TryGetComponent(out playerMoves)) ? playerMoves.HeadShift : Vector3.zero);
+    private DotGalacticos.PlayerMoves playerMoves;
 
     private float PlayerHeightAt(float share, float standing)
     {

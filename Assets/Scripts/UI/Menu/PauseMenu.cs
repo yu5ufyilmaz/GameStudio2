@@ -16,6 +16,8 @@ public class PauseMenu : MonoBehaviour
     {
         { "[W] [A] [S] [D]", "Move" },
         { "[Shift]", "Run" },
+        { "[Ctrl]", "Crouch" },
+        { "[Space]", "With a gun: slow motion leap" },
         { "[E]", "Open, search, pick up" },
         { "[1] [2]", "Gun, pistol" },
         { "[3]", "Empty hands" },
@@ -33,7 +35,7 @@ public class PauseMenu : MonoBehaviour
         { "[Q]", "While holding: throw" },
         { "[F]", "Execute" },
     };
-    private const int FirstFistRow = 9;
+    private const int FirstFistRow = 11;
 
     private CanvasGroup group;
     private TextMeshProUGUI title;
@@ -180,7 +182,7 @@ public class PauseMenu : MonoBehaviour
                 UiKit.Text(
                     UiKit.Box(root, "Head", corner, corner, new Vector2(left, 0f), new Vector2(600f, 60f)),
                     UiKit.TitleFont, 50f, UiKit.Ember, TextAlignmentOptions.Left).text = isFist ? "Fists" : "General";
-            float top = -96f - row * 50f;
+            float top = -96f - row * 42f;
             KeyText.Create(root, "Keys", corner, new Vector2(left, top), 36f, false).Show(Controls[i, 0]);
             UiKit.Text(
                 UiKit.Box(root, "What", corner, new Vector2(0f, 0.5f), new Vector2(left + 250f, top), new Vector2(460f, 44f)),

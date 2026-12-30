@@ -15,11 +15,11 @@ namespace DotGalacticos.Melee
         public bool IsPinnedBy(EnemyPounce enemy) => pinner == enemy && fighter.State == FighterState.Grabbed;
 
         // Elleri doluyken ya da yerden kalkarken üstüne atlanmaz
-        public bool CanBePounced => IsAlive && fighter != null && !HasBusyHands && view.Floored <= 0f;
+        public bool CanBePounced => IsAlive && fighter != null && !HasBusyHands && view.Floored <= 0f && !view.Moves.IsDown;
 
         public BlowResult ReceivePounce(EnemyPounce enemy, int damage, Vector3 direction)
         {
-            if (!IsAlive || IsUntouchable || IsLeaping || fighter.State == FighterState.Grabbed)
+            if (!IsAlive || IsUntouchable || IsLeaping || view.Moves.IsDown || fighter.State == FighterState.Grabbed)
                 return BlowResult.Missed;
             if (fighter.State == FighterState.Blocking)
             {
