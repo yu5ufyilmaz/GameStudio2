@@ -79,6 +79,18 @@ namespace DotGalacticos.Events
             yield return new WaitUntil(() => System.Array.TrueForAll(doors, door => door == null || !door.IsMoving));
         }
 
+        public override void Skip(GameEvent owner)
+        {
+            foreach (DoorController door in doors)
+            {
+                if (door == null)
+                    continue;
+                door.IsLocked = isLocked;
+                if (move != Move.Stay)
+                    door.SetOpen(move == Move.Open || move == Move.BurstOpen, transform.position, 0.01f);
+            }
+        }
+
         protected override void OnDrawGizmos()
         {
             base.OnDrawGizmos();

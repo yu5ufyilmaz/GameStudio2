@@ -252,6 +252,7 @@ public class EnemyReactions : MonoBehaviour
             new DamageHit(damage, impulse, hit.point, direction, null, hit.collider),
             hitbox
         );
+        WasHurtByHand = false;
 
         if (Time.time - lastHitTime > BurstWindow)
         {
@@ -276,13 +277,16 @@ public class EnemyReactions : MonoBehaviour
         if (CanBeKnockedDown && !isHead && hitRegion.IsTrunk())
             multiplier = shotDamage >= HeavyDamage ? Mathf.Max(multiplier, 1.6f) : Mathf.Min(multiplier, 1f);
         int dealt = Mathf.Max(1, Mathf.RoundToInt(damage * multiplier));
-        if (isHead && HeadshotKills && CanBeKnockedDown)
+        if (isHead && HeadshotKills && CanBeKnockedDown && !RefusesBullets)
             dealt = Mathf.Max(dealt, health.CurrentHealth);
 
         BodyRegion limb = hitRegion.PhysicalRegion();
         regionDamage[(int)limb] += damage;
         regionBurst[(int)limb] += damage;
-        bool severs = Severs(limb, dealt >= health.CurrentHealth);
+        bool isSpared = RefusesBullets && wasAlive && dealt >= health.CurrentHealth;
+        if (isSpared)
+            dealt = health.CurrentHealth - 1;
+        bool severs = !RefusesBullets && Severs(limb, dealt >= health.CurrentHealth);
         if (severs)
         {
             dealt = Mathf.Max(dealt, health.CurrentHealth);
@@ -306,7 +310,7 @@ public class EnemyReactions : MonoBehaviour
         bleedUntil = Time.time + 12f;
 
         BodyRegion region = hitRegion;
-        bool legGivesWay = wasAlive && CanBeKnockedDown && InjureLimb(region, damage);
+        bool legGivesWay = wasAlive && CanBeKnockedDown && !RefusesBullets && InjureLimb(region, damage);
         if (damage > 0 && wasAlive)
         {
             health.TakeDamage(dealt, hit.point);
@@ -330,11 +334,18 @@ public class EnemyReactions : MonoBehaviour
         }
         else if (legGivesWay || severs && limb.IsLeg())
             strength = Mathf.Max(strength, CollapseStrength);
+        else if (RefusesBullets && wasAlive)
+        {
+            strength = Mathf.Min(strength, SparedStrength);
+            impulse = Mathf.Min(impulse, 4f);
+        }
         receiver.ReceiveHit(
             new DamageHit(strength, impulse, hit.point, direction, null, hit.collider),
             hitbox
         );
         hitRegion = BodyRegion.Torso;
+        if (isSpared && !IsDazed)
+            Daze();
 
         if (severs)
         {
@@ -462,6 +473,7 @@ public class EnemyReactions : MonoBehaviour
             LandBlow();
 
         blow = newBlow;
+        WasHurtByHand = true;
         BodyRegion region = BlowRegion(blow.Collider);
         bool isHead = region == BodyRegion.Head;
         BlowResult result = isHead ? BlowResult.Head : BlowResult.Body;
@@ -771,6 +783,7 @@ public class EnemyReactions : MonoBehaviour
         int dealt = Mathf.Min(damage, health.CurrentHealth);
         if (dealt <= 0)
             return;
+        WasHurtByHand = true;
         // Ölüyorsa kıvranmaz, olduğu yerde kalır
         if (dealt == health.CurrentHealth)
             hitRegion = BodyRegion.Head;
@@ -812,6 +825,7 @@ public class EnemyReactions : MonoBehaviour
         isBlowPending = false;
         blowPose.Release();
         int dealt = health.CurrentHealth;
+        WasHurtByHand = true;
         hitRegion = BodyRegion.Head;
         health.TakeDamage(dealt, HeadPoint);
         hitRegion = BodyRegion.Torso;
@@ -1010,6 +1024,9 @@ public class EnemyReactions : MonoBehaviour
     // Bacağın altında kaldığı darbe; tepki sistemi bunda düşmanı her zaman yere indirir
     private const float CollapseStrength = 120f;
 
+    // Kurşunla ölmeyen düşman bundan sert sarsılmaz; yoksa bir daha kalkamayacak kadar yaralanabilir
+    private const float SparedStrength = 18f;
+
     private bool IsLeftLegBroken => leftLegDamage >= LegBreak * health.MaxHealth;
     private bool IsRightLegBroken => rightLegDamage >= LegBreak * health.MaxHealth;
 
@@ -1060,6 +1077,12 @@ public class EnemyReactions : MonoBehaviour
             CombatEffects.BloodDrip(hips.position + new Vector3(aside.x, 0f, aside.y));
         }
     }
+
+    // Kurşunla ölmez ve parçalanmaz: ölümcül mermi onu bir canla sersem bırakır, işi elle bitirmek gerekir
+    public bool RefusesBullets { get; set; }
+
+    // Son hasarı oyuncunun eli mi verdi: yumruk, infaz, fırlatılan silah. Mermide false olur.
+    public bool WasHurtByHand { get; private set; }
 
     // EnemyHealth can bitince çağırır
     public void Kill()

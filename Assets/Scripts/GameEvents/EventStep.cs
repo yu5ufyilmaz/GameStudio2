@@ -24,6 +24,9 @@ namespace DotGalacticos.Events
 
         public abstract IEnumerator Play(GameEvent owner);
 
+        // Kayıt noktasından dönünce: adım daha önce oynamış sayılır, yalnızca kalıcı sonucu uygulanır
+        public virtual void Skip(GameEvent owner) { }
+
         public static bool IsDead(EnemyController enemy)
         {
             return enemy == null || enemy.isDie || enemy.TryGetComponent(out EnemyHealth health) && health.CurrentHealth <= 0;

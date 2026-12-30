@@ -9,6 +9,12 @@ using UnityEditor;
 // düşmanın kendisi oyun başlayınca LevelRunner tarafından konur.
 public class EnemySpawnPoint : MonoBehaviour
 {
+    [Tooltip("Doluysa adı olan düşmandır: kurşunla ölmez, elle bitirilir ve ölünce oyuncunun can sınırını büyütür (BloodDebt)")]
+    [SerializeField]
+    private string title;
+
+    public string Title => title;
+
     [Tooltip("Assets/Guns içindeki silah. Boşsa düşman silahsızdır, yumruklarıyla dövüşür.")]
     [SerializeField]
     private GunScriptableObject Gun;
@@ -19,6 +25,15 @@ public class EnemySpawnPoint : MonoBehaviour
 
     [SerializeField]
     private MeleeStyle Style = MeleeStyle.Random;
+
+    [Tooltip("0 acemi, 0,5 sıradan, 1 usta")]
+    [Range(0f, 1f)]
+    [SerializeField]
+    private float Skill = 0.5f;
+
+    [Tooltip("0 ise prefabdaki can")]
+    [SerializeField]
+    private int Health;
 
     [Tooltip("Silah sesini kaç metrelik yürüme yolundan duyar")]
     [SerializeField]
@@ -40,6 +55,11 @@ public class EnemySpawnPoint : MonoBehaviour
         controller.Arm(Gun);
         controller.Tactic = Tactic;
         controller.Style = Style;
+        controller.Skill = Skill;
+        if (Health > 0)
+            controller.SetHealth(Health);
+        if (!string.IsNullOrEmpty(title) && enemy.TryGetComponent(out EnemyReactions body))
+            body.RefusesBullets = true;
         controller.HearingRange = HearingRange;
         controller.PostRadius = PostRadius;
         // Prefab'daki boş devriye noktaları kalmasın
