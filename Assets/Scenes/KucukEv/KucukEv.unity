@@ -33005,7 +33005,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   delay: 0
   waitsToEnd: 0
-  text: "It burns out when you stop hitting. Hit, parry and kill to fill it again."
+  text: "It burns out in seconds. Hit, parry and kill to fill it again."
   seconds: 6
 --- !u!1 &600001351
 GameObject:
