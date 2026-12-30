@@ -30790,7 +30790,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   delay: 0
   waitsToEnd: 1
-  text: "Look who is awake. The Butcher is sharpening his knives for you."
+  text: "He is still out. Tell the Butcher to finish with his knives."
   seconds: 4
 --- !u!1 &600001164
 GameObject:
@@ -30823,8 +30823,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   delay: 0
   waitsToEnd: 1
-  text: "Sit still and maybe he starts with the hands."
-  seconds: 3.5
+  text: "No hurry. This one is not going anywhere."
+  seconds: 3
 --- !u!1 &600001167
 GameObject:
   m_ObjectHideFlags: 0
@@ -38462,13 +38462,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001158}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.707107, z: 0, w: -0.707107}
-  m_LocalPosition: {x: 1.1, y: -1, z: 0.3}
+  m_LocalRotation: {x: 0, y: 0.67559, z: 0, w: 0.737277}
+  m_LocalPosition: {x: 1.2, y: -1, z: 0.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 600001156}
-  m_LocalEulerAnglesHint: {x: 0, y: 270, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 85, z: 0}
 --- !u!4 &600001162
 Transform:
   m_ObjectHideFlags: 0
