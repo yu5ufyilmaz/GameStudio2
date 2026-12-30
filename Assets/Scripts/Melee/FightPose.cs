@@ -116,6 +116,44 @@ namespace DotGalacticos.Melee
             Left = LeftUp, Right = RightUp, Yaw = 18f, Lean = 10f, HeadYaw = -18f, HeadPitch = 6f, Hips = V(0f, -0.055f, 0f),
         };
 
+        // Üstüne atlamadan önce: çöker, kollar geride kurulur
+        public static readonly FightPose LeapCrouch = new FightPose
+        {
+            Left = new FightArm(V(-0.34f, -0.30f, 0.02f), V(0.8f, -0.2f, 0.4f), V(-0.8f, 0.1f, -1f)),
+            Right = new FightArm(V(0.36f, -0.28f, -0.02f), V(-0.8f, -0.2f, 0.4f), V(0.8f, 0.1f, -1f)),
+            Yaw = 8f, Lean = 34f, HeadYaw = -8f, HeadPitch = -22f, Hips = V(0f, -0.24f, -0.06f),
+        };
+
+        // Havada: kollar açık, eller oyuncuya uzanır
+        public static readonly FightPose LeapFly = new FightPose
+        {
+            Left = new FightArm(V(-0.27f, 0.20f, 0.40f), V(0.4f, -0.8f, 0.4f), V(-1f, -0.2f, 0f)),
+            Right = new FightArm(V(0.25f, 0.24f, 0.43f), V(-0.4f, -0.8f, 0.4f), V(1f, -0.2f, 0f)),
+            Yaw = -6f, Lean = -4f, HeadYaw = 5f, HeadPitch = -8f,
+        };
+
+        // Yerdeki oyuncunun üstünde: iki el yakada
+        public static readonly FightPose PinGrip = new FightPose
+        {
+            Left = new FightArm(V(-0.09f, -0.04f, 0.42f), V(0.5f, -0.4f, 0.7f), V(-1f, -0.3f, 0f)),
+            Right = new FightArm(V(0.09f, -0.04f, 0.42f), V(-0.5f, -0.4f, 0.7f), V(1f, -0.3f, 0f)),
+            Lean = 8f, HeadPitch = 4f, Clinch = 1f,
+        };
+
+        // Sol el bastırır, sağ yumruk geride kalkar
+        public static readonly FightPose PinRaise = new FightPose
+        {
+            Left = new FightArm(V(-0.05f, -0.10f, 0.42f), V(0.2f, -0.4f, 0.9f), V(-1f, -0.3f, 0f)),
+            Right = new FightArm(V(0.34f, 0.20f, -0.02f), V(-0.4f, -0.2f, 0.9f), V(1f, 0.2f, -0.6f)),
+            Yaw = 34f, Lean = -10f, Tilt = 6f, HeadYaw = -30f, HeadPitch = 6f,
+        };
+        public static readonly FightPose PinHit = new FightPose
+        {
+            Left = new FightArm(V(-0.08f, -0.10f, 0.38f), V(0.2f, -0.4f, 0.9f), V(-1f, -0.3f, 0f)),
+            Right = new FightArm(V(0.02f, 0.04f, 0.50f), V(-0.2f, -1f, 0f), V(0.9f, 0.1f, -0.2f)),
+            Yaw = -28f, Lean = 18f, Tilt = -4f, HeadYaw = 24f, HeadPitch = 2f, Reach = 1f,
+        };
+
         // İki kol yüzün önünde kapalı
         public static readonly FightPose BlockFront = new FightPose
         {

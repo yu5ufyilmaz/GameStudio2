@@ -332,7 +332,7 @@ namespace DotGalacticos.Melee
 
             body.Pace =
                 fighter.State == FighterState.Finishing || fighter.State == FighterState.Grabbed || IsLeaping ? 0f
-                : flung != Vector3.zero ? 0.2f
+                : flung != Vector3.zero || view.Floored > 0.05f ? 0.2f
                 : isBroken ? 0.35f
                 : held != null ? 0.5f
                 : fighter.State == FighterState.Blocking ? 0.6f

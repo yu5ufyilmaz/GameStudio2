@@ -32,6 +32,24 @@ public class DoorController : MonoBehaviour
 
     public bool IsOpen { get; private set; }
 
+    // Kilitli kapıyı oyuncu da düşman da açamaz; olaylar (GameEvents) açabilir
+    [Tooltip("Oyuncu ve düşmanlar açamaz; bir event açana kadar kapalı kalır")]
+    [SerializeField]
+    private bool isLocked;
+
+    public bool IsLocked
+    {
+        get => isLocked;
+        set
+        {
+            isLocked = value;
+            if (partner != null)
+                partner.isLocked = value;
+        }
+    }
+
+    public bool IsMoving => swing < 1f;
+
     private static readonly Collider[] Nearby = new Collider[32];
 
     private BoxCollider box;
@@ -46,6 +64,7 @@ public class DoorController : MonoBehaviour
     private float angle;
     private float startAngle;
     private float targetAngle;
+    private float moveTime = 0.55f;
     private float swing = 1f; // 0 hareketin başı, 1 sonu
     private bool ignoringPlayer;
     private float nextEnemyCheck;
@@ -82,7 +101,7 @@ public class DoorController : MonoBehaviour
         else if (ignoringPlayer && !TouchesPlayer())
             IgnorePlayer(false);
 
-        if (!IsOpen && Time.time >= nextEnemyCheck)
+        if (!IsOpen && !isLocked && Time.time >= nextEnemyCheck)
         {
             nextEnemyCheck = Time.time + EnemyCheckInterval;
             OpenForEnemies();
@@ -92,21 +111,24 @@ public class DoorController : MonoBehaviour
     // Kapı her zaman açan kişiden uzağa doğru açılır.
     public void ToggleDoor(Vector3 userPosition)
     {
+        if (isLocked)
+            return;
         SetOpen(!IsOpen, userPosition);
     }
 
-    private void SetOpen(bool open, Vector3 userPosition)
+    // seconds: hareketin süresi; 0 kapının kendi süresi
+    public void SetOpen(bool open, Vector3 userPosition, float seconds = 0f)
     {
         Vector3 leaf = Flat(closedCenter - hingePoint);
         Vector3 normal = Vector3.Cross(Vector3.up, leaf).normalized;
         Vector3 away = Vector3.Dot(userPosition - closedCenter, normal) > 0f ? -normal : normal;
 
-        Move(open, away);
+        Move(open, away, seconds);
         if (partner != null)
-            partner.Move(open, away);
+            partner.Move(open, away, seconds);
     }
 
-    private void Move(bool open, Vector3 away)
+    private void Move(bool open, Vector3 away, float seconds)
     {
         if (open == IsOpen)
             return;
@@ -121,6 +143,7 @@ public class DoorController : MonoBehaviour
             targetAngle = Vector3.Dot(positiveSide, away) > 0f ? openAngle : -openAngle;
         }
         swing = 0f;
+        moveTime = seconds > 0f ? seconds : swingTime;
 
         // Dönen kanat oyuncuyu duvara sıkıştırmasın; oyuncu çekilince tekrar katı olur.
         IgnorePlayer(true);
@@ -134,7 +157,7 @@ public class DoorController : MonoBehaviour
 
     private void Swing()
     {
-        swing = Mathf.MoveTowards(swing, 1f, Time.deltaTime / swingTime);
+        swing = Mathf.MoveTowards(swing, 1f, Time.deltaTime / moveTime);
         angle = Mathf.Lerp(startAngle, targetAngle, Mathf.SmoothStep(0f, 1f, swing));
 
         Quaternion turn = Quaternion.AngleAxis(angle, Vector3.up);

@@ -224,6 +224,7 @@ namespace DotGalacticos.Melee
                 if (isEnemyNear)
                     guardUntil = Mathf.Max(guardUntil, Time.time + 1.2f);
             }
+            TendFloor();
             TendBody(isUnarmed);
             arms.Tick(
                 Time.deltaTime,
@@ -237,6 +238,7 @@ namespace DotGalacticos.Melee
         {
             StopRoutine();
             grabber = null;
+            pinner = null;
             flung = Vector3.zero;
             fighter.State = FighterState.Ready;
             body.Lunge = Vector3.zero;
