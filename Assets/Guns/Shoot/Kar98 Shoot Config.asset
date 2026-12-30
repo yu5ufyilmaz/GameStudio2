@@ -23,6 +23,8 @@ MonoBehaviour:
   ShakeIntensity: 0.5
   ShakeTime: 0.1
   SpreadType: 0
+  HipSpread: 5
+  HipBloom: 0
   Spread: {x: 1, y: 1, z: 1}
   MinSpread: {x: 1, y: 1, z: 1}
   SpreadMultiplier: 0.1

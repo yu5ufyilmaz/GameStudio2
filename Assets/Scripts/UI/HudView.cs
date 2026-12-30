@@ -166,7 +166,7 @@ public class HudView : MonoBehaviour
     // Ateş edince nişangâh bir an açılır
     public void Kick(float pixels)
     {
-        spread = Mathf.Min(spread + pixels, 46f);
+        spread = Mathf.Min(spread + pixels, Mathf.Max(46f, spreadGoal + pixels));
     }
 
     public void ShowHit(bool isKill)

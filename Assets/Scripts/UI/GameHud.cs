@@ -20,7 +20,6 @@ public class GameHud : MonoBehaviour
     private PlayerGunSelector guns;
     private ShootController shooting;
     private PlayerMelee melee;
-    private CharacterController body;
     private Image oldCrosshair;
     private Transform eye;
     private Vector3[] damageFrom;
@@ -28,6 +27,7 @@ public class GameHud : MonoBehaviour
     private bool isDead;
     private GunScriptableObject lastGun;
     private int lastClip;
+    private const float HalfScreen = 540f; // arayüzün 1080 birimlik boyunun yarısı
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Watch()
@@ -63,7 +63,6 @@ public class GameHud : MonoBehaviour
         health = player;
         guns = player.GetComponent<PlayerGunSelector>();
         shooting = player.GetComponent<ShootController>();
-        body = player.GetComponent<CharacterController>();
         view = HudView.Create(transform);
         damageFrom = new Vector3[view.DamageArcs];
         health.OnTakeDamage += OnDamage;
@@ -116,8 +115,20 @@ public class GameHud : MonoBehaviour
         lastClip = clip;
 
         bool isShown = oldCrosshair == null || oldCrosshair.isActiveAndEnabled;
-        float speed = body != null ? new Vector2(body.velocity.x, body.velocity.z).magnitude : 0f;
-        view.SetCrosshair(isShown, gun != null, 4f + speed * 1.8f);
+        view.SetCrosshair(isShown, gun != null, gun != null && shooting != null ? SpreadPixels(gun) : 4f);
+    }
+
+    // Nişangâhın açıklığı merminin gerçekten sapabileceği alanı gösterir
+    private float SpreadPixels(GunScriptableObject gun)
+    {
+        if (eye == null && Camera.main != null)
+            eye = Camera.main.transform;
+        if (eye == null || !eye.TryGetComponent(out Camera lens))
+            return 4f;
+        float reach = Mathf.Tan(shooting.HipSpread * Mathf.Deg2Rad);
+        if (gun.ShootConfig.SpreadType == BulletSpreadType.Simple)
+            reach += gun.ShootConfig.MinSpread.x;
+        return 4f + reach / Mathf.Tan(lens.fieldOfView * 0.5f * Mathf.Deg2Rad) * HalfScreen;
     }
 
     private static HudGun Describe(PlayerGunSelector.GunSlot slot)

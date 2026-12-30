@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Shotgun Ammo
   m_EditorClassIdentifier: 
   OriginalMaxAmmo: 90
-  OriginalClipSize: 5
+  OriginalClipSize: 6
   MaxAmmo: 90
-  ClipSize: 5
+  ClipSize: 6
   CurrentAmmo: 90
-  CurrentClipAmmo: 5
+  CurrentClipAmmo: 6
