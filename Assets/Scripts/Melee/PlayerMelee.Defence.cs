@@ -55,6 +55,9 @@ namespace DotGalacticos.Melee
         public bool IsUntouchable => fighter != null && fighter.State == FighterState.Finishing;
 
         public bool IsEnraged { get; private set; }
+
+        // 0-1; göstergede mühür bununla kızarır
+        public float Rage => rage / 100f;
         private float RagePower => IsEnraged ? 1.2f : 1f;
 
         #region Blok
