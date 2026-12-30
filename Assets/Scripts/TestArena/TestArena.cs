@@ -413,6 +413,7 @@ public class TestArena : MonoBehaviour
                 + "K: arkandaki evin event'lerini yeniden kur\n"
                 + "F2: yumruk ayarları\n"
                 + "F8: düşmanların ne yaptığını başlarının üstünde göster\n"
+                + "F9: çalan sesleri ve odanın ölçüsünü göster\n"
                 + "F1: bu listeyi gizle\n\n"
                 + text;
         text += string.Join("\n", hits);

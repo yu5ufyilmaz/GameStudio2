@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: M1911 Audio
   m_EditorClassIdentifier: 
   Volume: 0.515
+  FireEvent: Gun.M1911
   FireClips:
   - {fileID: 8300000, guid: 4e3ebab175760397e45abe59ffaba1fe, type: 3}
   EmptyClip: {fileID: 8300000, guid: fed5d3104e6e9d7479a02cd7878188d5, type: 3}

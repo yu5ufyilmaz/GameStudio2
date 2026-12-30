@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using UnityEngine;
 
 namespace DotGalacticos.Guns
@@ -8,6 +9,9 @@ namespace DotGalacticos.Guns
         [Range(0f, 1f)]
         public float Volume = 1f;
 
+        [Tooltip("Ateş sesinin katmanlı hali: örneğin Gun.Rifle (Assets/Resources/Audio/Gun/Rifle). Boşsa aşağıdaki dosyalar çalar")]
+        public string FireEvent;
+
         public AudioClip[] FireClips;
         public AudioClip EmptyClip;
         public AudioClip ReloadClip;
@@ -15,31 +19,23 @@ namespace DotGalacticos.Guns
 
         public void PlayShotingClip(AudioSource audioSource, bool IsLastBullet = false)
         {
-            Volume = PlayerPrefs.GetFloat("SFXVolume");
-            if (IsLastBullet && LastBulletClip != null)
-            {
-                AudioSource.PlayClipAtPoint(LastBulletClip, audioSource.transform.position, Volume);
-            }
+            if (GameAudio.Has(FireEvent))
+                GameAudio.PlayOwn(FireEvent);
+            else if (IsLastBullet && LastBulletClip != null)
+                GameAudio.PlayOwnClip(LastBulletClip, Volume, SoundBus.Guns);
             else
-            {
-                AudioSource.PlayClipAtPoint(
-                    FireClips[Random.Range(0, FireClips.Length)],
-                    audioSource.transform.position,
-                    Volume
-                );
-            }
+                GameAudio.PlayOwnClip(FireClips[Random.Range(0, FireClips.Length)], Volume, SoundBus.Guns);
         }
 
         public void PlayOutOfAmmoClip(AudioSource audioSource)
         {
-            Volume = PlayerPrefs.GetFloat("SFXVolume");
-            AudioSource.PlayClipAtPoint(EmptyClip, audioSource.transform.position, Volume);
+            if (!CombatSounds.Handling(null, "Dry", audioSource.transform.position, 1f, true))
+                GameAudio.PlayOwnClip(EmptyClip, Volume, SoundBus.Foley);
         }
 
         public void PlayReloadClip(AudioSource audioSource)
         {
-            Volume = PlayerPrefs.GetFloat("SFXVolume");
-            AudioSource.PlayClipAtPoint(ReloadClip, audioSource.transform.position, Volume);
+            GameAudio.PlayOwnClip(ReloadClip, Volume, SoundBus.Foley);
         }
 
         public object Clone()

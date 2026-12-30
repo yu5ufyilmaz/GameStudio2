@@ -1,0 +1,142 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: Shotgun
+  m_EditorClassIdentifier: 
+  Bus: 0
+  Volume: 1.15
+  MinDistance: 6
+  Range: 220
+  Occlusion: 0.8
+  Reverb: 1
+  Priority: 20
+  Cooldown: 0
+  Duck: 1
+  IsLoop: 0
+  Travels: 1
+  IgnoresTime: 0
+  Layers:
+  - Name: "\u00c7atlama"
+    Clips:
+    - {fileID: 8300000, guid: 6a894393ab28b9e28a66e70898d5aebf, type: 3}
+    - {fileID: 8300000, guid: 934d39d91828044ead465755817e6e74, type: 3}
+    - {fileID: 8300000, guid: 6efc441e1fd4ebd5e9ea411f665bc38f, type: 3}
+    - {fileID: 8300000, guid: 1f9289e2f683f9cd18eee169b90c800f, type: 3}
+    Volume: 0.75
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 45
+    Fade: 30
+    MinStrength: 0
+    Limit: 4
+  - Name: "G\u00f6vde"
+    Clips:
+    - {fileID: 8300000, guid: c8e5087dc951ecbd9f078c6149dde04a, type: 3}
+    - {fileID: 8300000, guid: a82c58d75911349e566fcc79226e99b8, type: 3}
+    - {fileID: 8300000, guid: d43c8db9a50b863c2748d8b2ffd2c599, type: 3}
+    - {fileID: 8300000, guid: 3262ae2434c6e24c19664520a492071f, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 95
+    Fade: 50
+    MinStrength: 0
+    Limit: 4
+  - Name: "Bas"
+    Clips:
+    - {fileID: 8300000, guid: 3cbd0cef7e60572cf903c82bbcac4e05, type: 3}
+    - {fileID: 8300000, guid: d7980e02212b10bdb69880aeb9da4be7, type: 3}
+    Volume: 0.8
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.03
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 16
+    Fade: 12
+    MinStrength: 0
+    Limit: 2
+  - Name: "Kuyruk (d\u0131\u015far\u0131)"
+    Clips:
+    - {fileID: 8300000, guid: 51e237c32dda0945fe2415d9610288e1, type: 3}
+    - {fileID: 8300000, guid: 0f136938b7483d18b65c91546c4ac4af, type: 3}
+    - {fileID: 8300000, guid: 0421019c361a53c5576ccf546d9db21e, type: 3}
+    Volume: 0.5
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 2
+    Ear: 0
+    From: 0
+    To: 130
+    Fade: 60
+    MinStrength: 0
+    Limit: 2
+  - Name: "Kuyruk (i\u00e7eri)"
+    Clips:
+    - {fileID: 8300000, guid: 6500eaf6ec1e63cb34168aeced099cbc, type: 3}
+    - {fileID: 8300000, guid: a88329f7df544250e9ff34add6ed1a24, type: 3}
+    - {fileID: 8300000, guid: fc4c5b4660aad47f0c267bf704b0719d, type: 3}
+    Volume: 0.6
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 1
+    Ear: 0
+    From: 0
+    To: 40
+    Fade: 20
+    MinStrength: 0
+    Limit: 2
+  - Name: "Uzak"
+    Clips:
+    - {fileID: 8300000, guid: d8d1da6698ea8013a071580c21489e0e, type: 3}
+    - {fileID: 8300000, guid: eccffd4e7ebaa366e7e68e39ef2d4c98, type: 3}
+    - {fileID: 8300000, guid: b528cdd8a7ad31cfe0eba5d3c30f4a05, type: 3}
+    Volume: 1.5
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 38
+    To: 0
+    Fade: 26
+    MinStrength: 0
+    Limit: 3

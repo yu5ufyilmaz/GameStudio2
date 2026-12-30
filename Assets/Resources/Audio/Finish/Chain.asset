@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: Chain
+  m_EditorClassIdentifier: 
+  Bus: 5
+  Volume: 0.8
+  MinDistance: 2
+  Range: 26
+  Occlusion: 1
+  Reverb: 1
+  Priority: 80
+  Cooldown: 0
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Chain"
+    Clips:
+    - {fileID: 8300000, guid: ff5e6a6fc2abacfa68a0cd1c5c0d25f0, type: 3}
+    - {fileID: 8300000, guid: dd46f79814f12b5ebe268cbd21a3298a, type: 3}
+    - {fileID: 8300000, guid: b29d0dac77d3e246fa995416a2c6d74c, type: 3}
+    - {fileID: 8300000, guid: b2cff16a046d1e28d777434540566223, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0

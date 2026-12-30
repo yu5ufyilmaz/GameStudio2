@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using DotGalacticos.Melee;
 using UnityEngine;
 using UnityEngine.AI;
@@ -176,7 +177,6 @@ public class EnemyMelee : MonoBehaviour
     private EnemyFightPose pose;
     private NavMeshAgent agent;
     private Fighter fighter;
-    private AudioSource voice;
     private Character character;
 
     private Transform player;
@@ -237,11 +237,6 @@ public class EnemyMelee : MonoBehaviour
         pose = fightPose;
         fighter = core;
         agent = GetComponent<NavMeshAgent>();
-        voice = gameObject.AddComponent<AudioSource>();
-        voice.playOnAwake = false;
-        voice.spatialBlend = 1f;
-        voice.minDistance = 1.5f;
-        voice.maxDistance = 20f;
         circleSide = Random.value < 0.5f ? -1f : 1f;
     }
 
@@ -847,12 +842,6 @@ public class EnemyMelee : MonoBehaviour
 
     public void Play(AudioClip[] clips, float volume, float pitch)
     {
-        if (clips == null || clips.Length == 0)
-            return;
-        voice.pitch = pitch * Random.Range(0.94f, 1.06f);
-        voice.PlayOneShot(
-            clips[Random.Range(0, clips.Length)],
-            volume * Settings.Volume * PlayerPrefs.GetFloat("SFXVolume", 1f)
-        );
+        CombatSounds.Melee(clips, reactions.ChestPoint, volume, pitch, false);
     }
 }

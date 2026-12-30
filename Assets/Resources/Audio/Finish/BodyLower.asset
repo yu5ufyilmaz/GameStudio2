@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: BodyLower
+  m_EditorClassIdentifier: 
+  Bus: 5
+  Volume: 0.6
+  MinDistance: 1
+  Range: 8
+  Occlusion: 1
+  Reverb: 1
+  Priority: 110
+  Cooldown: 0
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "G\u00f6vde"
+    Clips:
+    - {fileID: 8300000, guid: 7b45fd49dbe702a416c8e4d3f6f6b257, type: 3}
+    - {fileID: 8300000, guid: b3b1f351e2396acb9ad838fd8a03a164, type: 3}
+    - {fileID: 8300000, guid: 0468dd03d24845e52c124ac9be370f93, type: 3}
+    - {fileID: 8300000, guid: d166382c35dd8c0703eca78ff81364a9, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Kuma\u015f"
+    Clips:
+    - {fileID: 8300000, guid: d1e16ac798b579bef012733dffa8e558, type: 3}
+    - {fileID: 8300000, guid: 60f32beacbc78554bbb80caedf4674f5, type: 3}
+    - {fileID: 8300000, guid: 20db0b972dce9d1c7b3851af2c727955, type: 3}
+    - {fileID: 8300000, guid: d29448ee4481f9fa5a5a063f15dbf49b, type: 3}
+    Volume: 0.6
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0.1
+    DelaySpread: 0.1
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0

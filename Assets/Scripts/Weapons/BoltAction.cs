@@ -188,7 +188,7 @@ namespace DotGalacticos.Guns
             time += Time.deltaTime * Rate;
             foreach ((Phase cuePhase, float cueTime, string sound, float volume) in Sounds)
                 if (cuePhase == phase && before < cueTime && Progress >= cueTime)
-                    GunHandling.PlaySound(sound, transform.position, volume);
+                    GunHandling.PlaySound(sound, transform.position, volume, GunType.Kar98, true);
 
             if (!isPhaseEventDone)
                 PlayPhaseEvent();

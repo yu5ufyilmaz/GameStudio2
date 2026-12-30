@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: Dirt
+  m_EditorClassIdentifier: 
+  Bus: 1
+  Volume: 0.85
+  MinDistance: 2.5
+  Range: 60
+  Occlusion: 1
+  Reverb: 1
+  Priority: 90
+  Cooldown: 0
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Vuru\u015f"
+    Clips:
+    - {fileID: 8300000, guid: b72f3860414dceb3b4045fd34b333210, type: 3}
+    - {fileID: 8300000, guid: 4ca7c3639ca90d917538afa8da25edfb, type: 3}
+    - {fileID: 8300000, guid: 86e245263510abf2ae2dc91d97964bd5, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.07
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 4
+  - Name: "K\u0131r\u0131nt\u0131"
+    Clips:
+    - {fileID: 8300000, guid: 354b455457ca380215f8dc9593a03c9f, type: 3}
+    - {fileID: 8300000, guid: 0c1c14e240971efad07fafdce54cfc5d, type: 3}
+    - {fileID: 8300000, guid: e7aa027615baf35c961342280e109fd6, type: 3}
+    Volume: 0.55
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.08
+    Delay: 0.05
+    DelaySpread: 0.08
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 22
+    Fade: 10
+    MinStrength: 0
+    Limit: 3
