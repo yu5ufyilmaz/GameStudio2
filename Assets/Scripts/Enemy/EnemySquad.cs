@@ -15,6 +15,9 @@ public static class EnemySquad
     // Bağıran düşmanı duyanlar (metre, yürüyerek)
     private const float CallRange = 14f;
 
+    // Aynı odadakiler birbirini bu mesafeye kadar fark eder (metre)
+    private const float RoomRange = 14f;
+
     public static readonly List<EnemyTactics> Members = new List<EnemyTactics>();
     private static readonly Dictionary<EnemyTactics, float> shooters = new Dictionary<EnemyTactics, float>();
     private static readonly List<EnemyTactics> expired = new List<EnemyTactics>();
@@ -85,7 +88,9 @@ public static class EnemySquad
             if (member == source || member.IsAware)
                 continue;
             float range = member.HearingRange * loudness;
-            if (WalkDistance(position, member.transform.position, range) <= range)
+            // Kendi odasında patlayan silahı, kulağı ne kadar az duyarsa duysun duyar
+            if (loudness >= 1f && IsSameRoom(position, member.transform.position)
+                || WalkDistance(position, member.transform.position, range) <= range)
                 member.Hear(position);
         }
     }
@@ -102,6 +107,29 @@ public static class EnemySquad
             if (WalkDistance(caller.transform.position, member.transform.position, range) <= range)
                 member.BeTold(position);
         }
+    }
+
+    // Aynı odada, oyuncuyla uğraşan bir arkadaşı var mı? Duyma mesafesine bakmaz: aralarında duvar yoksa haberi olur.
+    // Eşya duvar sayılmasın diye başların biraz üstünden de bakılır; kapı boşlukları 2,4 m
+    public static bool HasAlarmedFriend(EnemyTactics member)
+    {
+        foreach (EnemyTactics other in Members)
+            if (other != member && other.IsFacingPlayer && IsSameRoom(member.transform.position, other.transform.position))
+                return true;
+        return false;
+    }
+
+    private static bool IsSameRoom(Vector3 from, Vector3 to)
+    {
+        return Mathf.Abs(to.y - from.y) < 1.5f
+            && (to - from).sqrMagnitude < RoomRange * RoomRange
+            && (IsOpen(from, to, 1.55f) || IsOpen(from, to, 2.1f));
+    }
+
+    private static bool IsOpen(Vector3 from, Vector3 to, float height)
+    {
+        Vector3 up = Vector3.up * height;
+        return !Physics.Linecast(from + up, to + up, EnemyCover.SolidMask, QueryTriggerInteraction.Ignore);
     }
 
     private static NavMeshPath path;
