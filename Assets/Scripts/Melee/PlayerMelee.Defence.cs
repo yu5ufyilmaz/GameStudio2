@@ -213,6 +213,7 @@ namespace DotGalacticos.Melee
                     health.TakeDamage(leaked, blow.Point);
                 shove += Flat(blow.Direction) * ((isPicked ? 0.6f : 1.2f) * weight);
                 blocksDone++;
+                Tell(MeleeDeed.Blocked);
                 AddRage(isPicked ? 6f : 3f);
                 if (fighter.LoseBalance(blow.Move.Balance * (isPicked ? 0.4f : 0.75f)))
                     BreakGuard();
@@ -256,6 +257,7 @@ namespace DotGalacticos.Melee
             sweepUntil = Time.time + 0.2f;
             sweepSide = from != 0f ? from : 1f;
             parriesDone++;
+            Tell(MeleeDeed.Parried);
             // Keskin ses, bloklayan kol darbeyi dışarı iter
             arms.CameraReturn = 26f;
             arms.PushCamera(new Vector3(-1.2f, 1.6f * from, -1.4f * from) * settings.Camera);
@@ -333,7 +335,7 @@ namespace DotGalacticos.Melee
             PlaceStance(isBroken);
 
             body.Pace =
-                fighter.State == FighterState.Finishing || fighter.State == FighterState.Grabbed || IsLeaping ? 0f
+                fighter.State == FighterState.Finishing || fighter.State == FighterState.Grabbed || isBound || IsLeaping ? 0f
                 : flung != Vector3.zero || view.Floored > 0.05f ? 0.2f
                 : isBroken ? 0.25f
                 : Time.time - winceFrom < 0.4f ? 0.55f
@@ -371,6 +373,8 @@ namespace DotGalacticos.Melee
                     || fighter.State == FighterState.Recovery || Time.time < chainUntil && fighter.State == FighterState.Ready);
             float stoop = isStooping ? Mathf.InverseLerp(20f, 45f, Mathf.DeltaAngle(0f, view.EyeAngles.x))
                 : Mathf.Max(crouch, isBroken && Time.time < swayUntil - 0.3f ? KneeDrop : 0f);
+            if (isBound && !isToppled)
+                stoop = SeatedStoop;
             view.Stoop = Mathf.MoveTowards(view.Stoop, stoop, deltaTime / (isStooping ? 0.13f : 0.3f));
 
             TendRage(deltaTime);
@@ -437,6 +441,8 @@ namespace DotGalacticos.Melee
         // Öfke vurdukça, savuşturdukça ve öldürdükçe birikir. Çubuğu yok: eller titrer ve kanlanır, nefes sertleşir.
         private void AddRage(float amount)
         {
+            if (!IsRageUnlocked)
+                return;
             rage = Mathf.Min(100f, rage + amount);
             rageHeldUntil = Time.time + 5f;
             if (rage >= 100f)

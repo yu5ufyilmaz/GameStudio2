@@ -94,6 +94,7 @@ namespace DotGalacticos.Melee
         private void Reward()
         {
             AddRage(30f);
+            Tell(MeleeDeed.Executed);
             handBlood = Mathf.Min(1f, handBlood + 0.3f);
         }
 
