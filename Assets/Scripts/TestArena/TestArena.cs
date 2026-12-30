@@ -123,7 +123,7 @@ public class TestArena : MonoBehaviour
             ResetArena();
         if (Input.GetKeyDown(KeyCode.H))
             Refill();
-        if (Input.GetKeyDown(KeyCode.G))
+        if (Input.GetKeyDown(KeyCode.P))
             SetPeaceful(!isPeaceful);
         if (Input.GetKeyDown(KeyCode.N))
             isImmortal = !isImmortal;
@@ -165,8 +165,15 @@ public class TestArena : MonoBehaviour
 
     private void PlacePickups(GameObject[] prefabs, Transform[] stands)
     {
-        for (int i = 0; i < prefabs.Length && i < stands.Length; i++)
-            pickups.Add(Instantiate(prefabs[i], stands[i].position, stands[i].rotation));
+        // Kaidesi olmayanlar son kaidenin yanına, aynı sırayla yere dizilir
+        Transform last = stands[stands.Length - 1];
+        Vector3 step = stands.Length > 1 ? last.position - stands[stands.Length - 2].position : Vector3.right;
+        for (int i = 0; i < prefabs.Length; i++)
+        {
+            int extra = i - stands.Length + 1;
+            Transform stand = extra > 0 ? last : stands[i];
+            pickups.Add(Instantiate(prefabs[i], stand.position + step * Mathf.Max(0, extra), stand.rotation));
+        }
     }
 
     private GameObject SpawnEnemy(GameObject prefab, Transform point, bool passive)
@@ -270,8 +277,8 @@ public class TestArena : MonoBehaviour
     private void Refill()
     {
         player.GainHealth(player.MaxHealth);
-        AmmoScriptableObject ammo = guns.ActiveGun.AmmoConfig;
-        ammo.CurrentAmmo = ammo.MaxAmmo;
+        foreach (GunScriptableObject gun in guns.Carried)
+            gun.AmmoConfig.CurrentAmmo = gun.AmmoConfig.MaxAmmo;
     }
 
     private void OnPlayerHit(int damage)
@@ -342,11 +349,12 @@ public class TestArena : MonoBehaviour
                 "T: düşmanları ve silahları yenile\n"
                 + "H: can ve mermi doldur\n"
                 + "E: ölen düşmanın üstünü ara\n"
-                + $"G: düşmanlar {(isPeaceful ? "ateş etmiyor" : "ateş ediyor")}\n"
+                + $"P: düşmanlar {(isPeaceful ? "ateş etmiyor" : "ateş ediyor")}\n"
                 + $"N: ölümsüzlük {(isImmortal ? "açık" : "kapalı")}\n"
                 + "B: sıradaki boss\n"
-                + "1 / 2 / 3 / 5: silah seç (5: M1911)    F: yerdeki silahı al\n"
-                + "4: silahı kaldır    Eller boşken sol / sağ tık: direkt\n"
+                + "E: yerdeki silahı al    G: eldeki silahı fırlat\n"
+                + "1: uzun silah    2: tabanca    3: silahı kaldır\n"
+                + "Eller boşken sol / sağ tık: direkt\n"
                 + "Basılı tut, bırak: kroşe    Yukarı tekerlek: it    V: tekme (silahla da)\n"
                 + "Koşarken tık: sıçrayarak yumruk    Koşarken V: uçan tekme\n"
                 + "Boşluk: blok, kollar vuruşun geldiği yana döner\n"

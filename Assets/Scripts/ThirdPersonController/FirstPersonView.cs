@@ -252,6 +252,12 @@ namespace DotGalacticos
         private float equipTime;
         private float kick;
 
+        // Fırlatma: geçen süre, eksiyse fırlatılmıyor
+        private float throwTime = -1f;
+        private bool isThrown;
+        private Action throwReleased;
+        private Action throwEnded;
+
         // Görünen gövde
         private Transform body;
         private Transform bodySkeleton;
@@ -937,6 +943,7 @@ namespace DotGalacticos
             lastShotCount = gun.ShotCount;
             equipTime = 0f;
             kick = 0f;
+            throwTime = -1f;
 
             pose = Array.Find(Poses, p => p.Type == gun.Type) ?? Poses[0];
 
@@ -977,6 +984,72 @@ namespace DotGalacticos
         // Fişek fişek dolan silahta ateş tuşu dolumu keser
         public void StopReloading() => handling?.StopEarly();
 
+        #region Silah fırlatma
+
+        // Kabzanın normal yerine göre kayması (metre) ve silahın dönüşü (derece); + x açısı namluyu indirir.
+        // Silah omuza çekilir, kol öne savrulur; elden çıktıktan sonra boş el aşağı, görüşün dışına iner.
+        private static readonly (float Time, Vector3 Offset, Vector3 Angles)[] ThrowKeys =
+        {
+            (0f, Vector3.zero, Vector3.zero),
+            (0.17f, new Vector3(0.05f, 0.1f, -0.13f), new Vector3(-58f, 8f, -12f)),
+            (0.23f, new Vector3(0.055f, 0.115f, -0.14f), new Vector3(-64f, 8f, -12f)),
+            (0.32f, new Vector3(-0.03f, 0.13f, 0.15f), new Vector3(6f, -4f, 4f)),
+            (0.4f, new Vector3(-0.07f, 0.02f, 0.19f), new Vector3(42f, -10f, 12f)),
+            (0.58f, new Vector3(-0.1f, -0.38f, 0.02f), new Vector3(60f, -14f, 16f)),
+        };
+        private const float ThrowRelease = 0.32f;
+
+        // released: silahın elden çıktığı an, silah o karedeki yerindeyken. ended: kol indi.
+        public void BeginThrow(Action released, Action ended)
+        {
+            throwReleased = released;
+            throwEnded = ended;
+            throwTime = 0f;
+            isThrown = false;
+            handling.Abort();
+            handling.Nudge(new Vector3(-1.2f, 0.8f, 0.6f));
+        }
+
+        private void UpdateThrow(float deltaTime)
+        {
+            float before = throwTime;
+            throwTime += deltaTime;
+            // Düşük kare hızında elden çıkma anı atlanmasın
+            if (!isThrown && before < ThrowRelease)
+                throwTime = Mathf.Min(throwTime, ThrowRelease);
+        }
+
+        private void FinishThrowStep()
+        {
+            if (!isThrown && throwTime >= ThrowRelease)
+            {
+                isThrown = true;
+                handling.Nudge(new Vector3(3.2f, -1f, -0.8f));
+                throwReleased?.Invoke();
+            }
+            else if (throwTime >= ThrowKeys[ThrowKeys.Length - 1].Time)
+            {
+                throwTime = -1f;
+                throwEnded?.Invoke();
+            }
+        }
+
+        private void SampleThrow(out Vector3 offset, out Vector3 angles)
+        {
+            int next = 1;
+            while (next < ThrowKeys.Length - 1 && throwTime > ThrowKeys[next].Time)
+                next++;
+            var (from, fromOffset, fromAngles) = ThrowKeys[next - 1];
+            var (to, toOffset, toAngles) = ThrowKeys[next];
+            float t = Mathf.Clamp01((throwTime - from) / (to - from));
+            // Geriye yumuşak çekilir, öne hızlanarak çıkar, elden çıkınca savrulmaya devam eder
+            t = to <= 0.23f ? Mathf.SmoothStep(0f, 1f, t) : Mathf.Approximately(to, ThrowRelease) ? t * t : t;
+            offset = Vector3.Lerp(fromOffset, toOffset, t);
+            angles = Vector3.Lerp(fromAngles, toAngles, t);
+        }
+
+        #endregion
+
         private void OnGunHolstered()
         {
             gun = null;
@@ -985,6 +1058,7 @@ namespace DotGalacticos
             frontSight = null;
             equipTime = 0f;
             kick = 0f;
+            throwTime = -1f;
             pose = UnarmedPose;
             Melee.Clear();
 
@@ -1175,16 +1249,29 @@ namespace DotGalacticos
             handling.Pose(handling.RightGrip.Position);
 
             Placement place = new Placement(pose.HipPosition, Quaternion.identity) * handling.Gun;
+            bool isThrowing = throwTime >= 0f;
+            if (isThrowing)
+            {
+                SampleThrow(out Vector3 offset, out Vector3 angles);
+                place = new Placement(pose.HipPosition, Quaternion.identity)
+                    * Placement.Around(handling.RightGrip.Position, offset, angles);
+            }
             gunHolder.localPosition = place.Position;
             gunHolder.localRotation = place.Rotation * GunRig.ModelFacing;
 
             HandGrip right = handling.RightGrip;
             Placement rightHand = place * new Placement(right.Position, right.Rotation);
             Placement leftHand = new Placement(pose.HipPosition, Quaternion.identity) * handling.LeftWrist;
+            if (isThrowing)
+            {
+                // Sol el silahı bırakıp aşağı çekilir
+                float leave = Mathf.SmoothStep(0f, 1f, throwTime / 0.2f);
+                leftHand.Position += new Vector3(-0.06f, -0.3f, -0.1f) * leave;
+            }
             Quaternion rightRotation = rightHand.Rotation * handRests[1];
             Vector3 rightWrist = rightHand.Position;
 
-            float weight = bolt != null ? bolt.HandWeight : 0f;
+            float weight = bolt != null && !isThrowing ? bolt.HandWeight : 0f;
             if (weight > 0f)
             {
                 bolt.GetWrist(out Vector3 wrist, out Quaternion wristRotation);
@@ -1214,7 +1301,9 @@ namespace DotGalacticos
 
             HandGrip grip = handling.RightGrip;
             Quaternion[] fingers = FingersOf(grip, 1);
-            float open = bolt != null ? bolt.FingerWeight : 0f;
+            float open = bolt != null && throwTime < 0f ? bolt.FingerWeight : 0f;
+            // Silah elden çıkarken parmaklar açılır
+            float release = Mathf.InverseLerp(ThrowRelease - 0.03f, ThrowRelease + 0.05f, throwTime) * 0.75f;
             for (int i = 0; i < fingers.Length; i++)
             {
                 Quaternion rotation = fingers[i];
@@ -1223,6 +1312,8 @@ namespace DotGalacticos
                     rotation = Quaternion.Slerp(restingIndex[joint], rotation, triggerBlend);
                 if (open > 0f)
                     rotation = Quaternion.Slerp(rotation, workingFingers[i], open);
+                if (release > 0f)
+                    rotation = Quaternion.Slerp(rotation, restRotations[handFingers[1][i]], release);
                 handFingers[1][i].localRotation = rotation;
             }
         }
@@ -1486,6 +1577,8 @@ namespace DotGalacticos
                 else
                     PlaceEmptyHands();
                 PlaceViewModel();
+                if (throwTime >= 0f)
+                    FinishThrowStep();
             }
             LimbsPlaced?.Invoke();
         }
@@ -1495,16 +1588,18 @@ namespace DotGalacticos
             // Şarjör değişirken silah aşağı inmez; nişan ve koşu duruşu bekler, eller görünür.
             bool isWorking = bolt != null && bolt.HandWeight > 0f;
             handling?.Update(deltaTime);
+            if (throwTime >= 0f)
+                UpdateThrow(deltaTime);
             bool isBusy = IsReloadingGun;
             bool isRunning = player.isRunning;
             bool isAiming =
-                gun != null && shootController.isAiming && !isBusy && !isWorking && !isRunning;
+                gun != null && shootController.isAiming && !isBusy && !isWorking && !isRunning && throwTime < 0f;
 
             aimBlend = Mathf.MoveTowards(aimBlend, isAiming ? 1f : 0f, AimSpeed * 0.5f * deltaTime);
             triggerBlend = Approach(
                 triggerBlend, isAiming || shootController.IsFiring && !isBusy && !isRunning ? 1f : 0f, 18f, deltaTime);
             workBlend = Approach(workBlend, isWorking ? 1f : 0f, 8f, deltaTime);
-            sprintBlend = Approach(sprintBlend, isRunning && !isBusy ? 1f : 0f, 8f, deltaTime);
+            sprintBlend = Approach(sprintBlend, isRunning && !isBusy && throwTime < 0f ? 1f : 0f, 8f, deltaTime);
             equipTime += deltaTime;
 
             // Geri tepme

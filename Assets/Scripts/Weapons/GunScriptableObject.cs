@@ -101,8 +101,8 @@ namespace DotGalacticos.Guns
             // We do a bunch of other stuff on the same frame, so we really want it to be immediately destroyed, not at Unity's convenience.
             SetActiveModel(false);
 
-            Debug.Log($"Destroying {Model.name}");
             Destroy(Model);
+            Model = null;
             TrailPool.Clear();
 
             SoundManager.instance.UnregisterAudioSource(modelAudioSource);
