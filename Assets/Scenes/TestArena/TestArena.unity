@@ -12144,6 +12144,7 @@ MonoBehaviour:
   - {fileID: 2959661137238905750, guid: 86cc108603a760b4b95dc2b468fb537f, type: 3}
   - {fileID: 2959661137238905750, guid: ab4122c3bb84b99ecdc2060879e0babb, type: 3}
   - {fileID: 2959661137238905750, guid: 057c11306fc73ada6d7f3c07dfe05c05, type: 3}
+  - {fileID: 2959661137238905750, guid: d6be7e2acc627ef9a3fc71dcefbec38e, type: 3}
   AmmoAndHealth:
   - {fileID: 1584728826485307282, guid: a138e05834409054dade414bbf54160f, type: 3}
   - {fileID: 6022204153629739359, guid: 51fab48ef23865948a6a4a1a26257ab7, type: 3}

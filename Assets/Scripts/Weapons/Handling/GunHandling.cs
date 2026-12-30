@@ -88,6 +88,10 @@ namespace DotGalacticos.Guns
                     RightGrip = GunGrips.M1911Grip;
                     LeftGrip = GunGrips.M1911Support;
                     break;
+                case GunType.G18:
+                    RightGrip = GunGrips.G18Grip;
+                    LeftGrip = GunGrips.G18Support;
+                    break;
                 default:
                     RightGrip = GunGrips.RifleGrip;
                     LeftGrip = GunGrips.RifleHandguard;
@@ -99,6 +103,9 @@ namespace DotGalacticos.Guns
             isFresh = true;
         }
 
+        // Son mermiden sonra sürgüsü geride kalan tabancalar
+        private bool LocksOpen => gun.Type == GunType.M1911 || gun.Type == GunType.G18;
+
         // Mermi sayısı silah ele alındıktan hemen sonra yükleniyor; ilk karede okunur.
         private bool isFresh;
 
@@ -106,7 +113,7 @@ namespace DotGalacticos.Guns
         {
             isFresh = false;
             int count = gun.AmmoConfig.CurrentClipAmmo;
-            isLocked = gun.Type == GunType.M1911 && count == 0;
+            isLocked = LocksOpen && count == 0;
             for (int i = 0; i < chambers.Length; i++)
                 chambers[i] = i < chambers.Length - count ? ChamberState.Spent : ChamberState.Loaded;
             TurnTo(ChamberState.Loaded, FiringAngle);
@@ -254,7 +261,7 @@ namespace DotGalacticos.Guns
         private void OnFired()
         {
             recoilTime = 0f;
-            isLocked = gun.Type == GunType.M1911 && gun.AmmoConfig.CurrentClipAmmo == 0;
+            isLocked = LocksOpen && gun.AmmoConfig.CurrentClipAmmo == 0;
             int chamber = System.Array.IndexOf(chambers, ChamberState.Loaded);
             if (chamber < 0)
                 return;
@@ -367,7 +374,10 @@ namespace DotGalacticos.Guns
             switch (part)
             {
                 case GunPart.Slide:
-                    offset.z = -SlideTravel * (isLocked ? Mathf.Clamp01(recoilTime / 0.03f) : Recoil(0.03f, 0.07f));
+                    offset.z = -SlideTravel * (isLocked ? Mathf.Clamp01(recoilTime / 0.03f)
+                        // Seri atışta sürgü bir sonraki mermiden önce yerine dönmeli
+                        : gun.Type == GunType.G18 ? Recoil(0.02f, 0.035f)
+                        : Recoil(0.03f, 0.07f));
                     break;
                 case GunPart.Bolt:
                     offset.z = -BoltTravel * Recoil(0.025f, 0.05f);

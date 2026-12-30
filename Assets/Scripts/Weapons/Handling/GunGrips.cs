@@ -229,6 +229,77 @@ namespace DotGalacticos.Guns
             }
         );
 
+        // G18 kabzası
+        public static readonly HandGrip G18Grip = new HandGrip(
+            new Vector3(0.0149f, 0.052f, -0.1175f),
+            new Quaternion(-0.52309f, -0.41389f, -0.39826f, 0.62965f),
+            new[]
+            {
+                new Vector3(50.1f, -15.7f, -35.5f), new Vector3(0f, -14.8f, 8.9f), new Vector3(0f, -20f, 12f),
+                new Vector3(0f, 3.6f, -23.7f), new Vector3(0f, 0f, -20.6f), new Vector3(0f, 0f, -62.7f),
+                new Vector3(0f, 7.7f, -50.8f), new Vector3(0f, 0f, -47.9f), new Vector3(0f, 0f, -51.7f),
+                new Vector3(0f, -7.9f, -61.8f), new Vector3(0f, 0f, -39.1f), new Vector3(0f, 0f, -52f),
+                new Vector3(0f, -14f, -55.8f), new Vector3(0f, 0f, -32.2f), new Vector3(0f, 0f, -24.7f),
+            },
+            new[] { new Vector3(0f, -6.8f, 5.5f), new Vector3(0f, 0f, -55.1f), new Vector3(0f, 0f, -24.7f) }
+        );
+
+        // Sağ elin üstünden, başparmak ileride
+        public static readonly HandGrip G18Support = new HandGrip(
+            new Vector3(-0.0635f, 0.0459f, -0.0703f),
+            new Quaternion(-0.33816f, 0.47377f, 0.68443f, 0.43903f),
+            new[]
+            {
+                new Vector3(1.4f, 2.7f, -3.1f), new Vector3(0f, -9.8f, 5.9f), new Vector3(0f, 17.9f, -10.8f),
+                new Vector3(0f, -7.2f, 33.3f), new Vector3(0f, 0f, 57.5f), new Vector3(0f, 0f, 35.7f),
+                new Vector3(0f, -7.2f, 49.9f), new Vector3(0f, 0f, 57f), new Vector3(0f, 0f, 37.5f),
+                new Vector3(0f, -4.2f, 55.5f), new Vector3(0f, 0f, 57.8f), new Vector3(0f, 0f, 35.1f),
+                new Vector3(0f, -2.1f, 60.8f), new Vector3(0f, 0f, 58.7f), new Vector3(0f, 0f, 34.5f),
+            }
+        );
+
+        // Uzun şarjörün altı avuçta, işaret parmağı önünde
+        public static readonly HandGrip G18Magazine = new HandGrip(
+            new Vector3(0.0053f, -0.1266f, -0.0728f),
+            new Quaternion(-0.60761f, 0.33023f, 0.66483f, -0.28241f),
+            new[]
+            {
+                new Vector3(62.8f, -18f, -4.4f), new Vector3(0f, 14.8f, -8.9f), new Vector3(0f, -36.1f, 21.6f),
+                new Vector3(0f, -14f, -14.8f), new Vector3(0f, 0f, 68.5f), new Vector3(0f, 0f, 34.8f),
+                new Vector3(0f, 14f, 22.2f), new Vector3(0f, 0f, 105.9f), new Vector3(0f, 0f, 39f),
+                new Vector3(0f, 2f, 23f), new Vector3(0f, 0f, 103.2f), new Vector3(0f, 0f, 59.8f),
+                new Vector3(0f, 1.1f, 23.2f), new Vector3(0f, 0f, 102f), new Vector3(0f, 0f, 56.9f),
+            }
+        );
+
+        // Avuçla şarjörü yerine iten el
+        public static readonly HandGrip G18Push = new HandGrip(
+            new Vector3(0.0057f, -0.0886f, -0.0513f),
+            new Quaternion(-0.45129f, 0.15228f, 0.79152f, -0.38294f),
+            new[]
+            {
+                new Vector3(60.5f, 8.5f, -49.6f), new Vector3(0f, -5f, 3f), new Vector3(0f, -5f, 3f),
+                new Vector3(0f, 0.1f, 11.6f), new Vector3(0f, 0f, 9.6f), new Vector3(0f, 0f, 5.7f),
+                new Vector3(0f, 0.1f, 7.6f), new Vector3(0f, 0f, 9.6f), new Vector3(0f, 0f, 5.7f),
+                new Vector3(0f, 0.1f, 7.7f), new Vector3(0f, 0f, 9.6f), new Vector3(0f, 0f, 5.7f),
+                new Vector3(0f, 0f, 7.7f), new Vector3(0f, 0f, 9.6f), new Vector3(0f, 0f, 5.7f),
+            }
+        );
+
+        // Sürgüyü üstten kavrayan el
+        public static readonly HandGrip G18Slide = new HandGrip(
+            new Vector3(-0.0745f, 0.1729f, -0.0671f),
+            new Quaternion(0.10312f, 0.95079f, -0.10262f, 0.27357f),
+            new[]
+            {
+                new Vector3(21.5f, -16.7f, -10f), new Vector3(0f, -55f, 33f), new Vector3(0f, -45.6f, 27.4f),
+                new Vector3(0f, -10.5f, 13.9f), new Vector3(0f, 0f, 95.3f), new Vector3(0f, 0f, 45.3f),
+                new Vector3(0f, -3.5f, 26.8f), new Vector3(0f, 0f, 76.2f), new Vector3(0f, 0f, 75f),
+                new Vector3(0f, -10.2f, 51.5f), new Vector3(0f, 0f, 88.6f), new Vector3(0f, 0f, 54.2f),
+                new Vector3(0f, -6.8f, 36.5f), new Vector3(0f, 0f, 83.4f), new Vector3(0f, 0f, 63f),
+            }
+        );
+
         // Pompalının dipçik boynu
         public static readonly HandGrip ShotgunGrip = new HandGrip(
             new Vector3(0.0475f, 0.0123f, -0.2499f),

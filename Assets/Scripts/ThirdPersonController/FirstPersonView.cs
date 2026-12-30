@@ -146,6 +146,17 @@ namespace DotGalacticos
                 Length = 0.68f,
                 Kick = 0.035f,
             },
+            new GunPose
+            {
+                Type = GunType.G18,
+                BodyYaw = 5f,
+                BodyOffset = new Vector3(0.05f, -0.05f, 0.12f),
+                HipPosition = new Vector3(0.1f, -0.225f, 0.4f),
+                EyeRelief = 0.42f,
+                AimFieldOfView = 48f,
+                Length = 0.68f,
+                Kick = 0.018f,
+            },
         };
 
         private const string Prefix = "CC_Base_";
