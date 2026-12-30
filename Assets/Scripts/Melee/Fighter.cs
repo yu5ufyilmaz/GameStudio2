@@ -88,6 +88,12 @@ namespace DotGalacticos.Melee
             return true;
         }
 
+        // Dengesi hemen tamamlanır
+        public void Refill()
+        {
+            Balance = MaxBalance;
+        }
+
         public void SetMaxBalance(float amount)
         {
             MaxBalance = amount;

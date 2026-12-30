@@ -209,6 +209,30 @@ public class EnemyMelee : MonoBehaviour
     private float lastHitTime;
 
     public MeleeStyle Style { get; private set; }
+
+    // Eğitimdeki düşman (LessonStep): bloklamaz, tutuştan sıyrılmaz. Receive: vurmaz, dibinde durup dayak yer.
+    // Attack: ağır ağır, tek tek vurur ki blok ve savuşturma denenebilsin.
+    public enum Lesson
+    {
+        None,
+        Receive,
+        Attack,
+    }
+
+    private static readonly Hit[][] LessonCombos = { new[] { LS }, new[] { RS }, new[] { RH }, new[] { LH } };
+    private const float LessonWindup = 0.75f;
+    private const float LessonRest = 0.9f;
+    private const float LessonDistance = 1.5f;
+
+    private Lesson lesson;
+
+    public void Teach(Lesson part)
+    {
+        if (lesson == part)
+            return;
+        lesson = part;
+        nextAttack = Time.time + (part == Lesson.Attack ? 1f : 0.4f);
+    }
     public bool IsEngaged { get; private set; }
     public bool HasGun => aim != null && aim.Gun != null;
     public bool IsGripping => phase == Phase.Grip && IsEngaged && isActiveAndEnabled;
@@ -428,14 +452,14 @@ public class EnemyMelee : MonoBehaviour
         Vector3 side = Vector3.Cross(Vector3.up, forward);
 
         bool isRetreating = Time.time < retreatUntil;
-        bool hasTurn = !isRetreating && Time.time >= nextAttack && (MeleeRing.HasTurn(this) || MeleeRing.TryTake(this));
+        bool hasTurn = !isRetreating && lesson != Lesson.Receive && Time.time >= nextAttack && (MeleeRing.HasTurn(this) || MeleeRing.TryTake(this));
         if (Time.time >= nextCircle)
         {
             nextCircle = Time.time + Random.Range(1.2f, 3f);
             circleSide = Random.value < 0.25f ? 0f : Random.value < 0.5f ? -1f : 1f;
         }
 
-        float want = isRetreating ? LeaveRange + 1f : hasTurn ? AttackDistance : WaitDistance;
+        float want = isRetreating ? LeaveRange + 1f : hasTurn ? AttackDistance : lesson != Lesson.None ? LessonDistance : WaitDistance;
         float gap = distance - want;
         float speed = character.Speed * (isRetreating ? 1.2f : hasTurn && gap > 1.2f ? 1.5f : 1f);
         Vector3 velocity = forward * Mathf.Clamp(gap * 3f, -speed, speed);
@@ -450,6 +474,8 @@ public class EnemyMelee : MonoBehaviour
             combo = character.Combos[Random.Range(0, character.Combos.Length)];
             if (opponent.IsBlocking && Style != MeleeStyle.Rookie && Random.value < OpenGuard)
                 combo = Random.value < 0.6f ? GuardGrab : GuardShove;
+            if (lesson != Lesson.None)
+                combo = LessonCombos[Random.Range(0, LessonCombos.Length)];
             comboIndex = 0;
             BeginHit();
         }
@@ -509,6 +535,8 @@ public class EnemyMelee : MonoBehaviour
         swing = SwingOf(hit.Kind);
         phase = Phase.Windup;
         float windup = Mathf.Max(0.45f, character.Windup * (comboIndex > 0 ? 0.85f : 1f)) + swing.ExtraWindup;
+        if (lesson != Lesson.None)
+            windup = LessonWindup;
         windup *= Settings.EnemyWindup;
         phaseEnd = Time.time + windup;
         fighter.State = FighterState.Windup;
@@ -647,7 +675,7 @@ public class EnemyMelee : MonoBehaviour
         fighter.State = FighterState.Ready;
         pose.MoveTo(FightPose.Guard, 0.3f);
         moving = Vector3.zero;
-        nextAttack = Time.time + Random.Range(character.RestMin, character.RestMax) * Settings.EnemyRest;
+        nextAttack = Time.time + (lesson != Lesson.None ? LessonRest : Random.Range(character.RestMin, character.RestMax) * Settings.EnemyRest);
         MeleeRing.Release(this);
         // Acemi, silahı varsa dövüşü uzatmaz: geri çekilip ateş eder
         if (Style == MeleeStyle.Rookie && HasGun && Random.value < 0.35f)
@@ -771,7 +799,7 @@ public class EnemyMelee : MonoBehaviour
         lastSeenKind = kind;
         lastSeenRight = isRight;
 
-        if (!IsEngaged || IsAttacking || phase == Phase.Contact || phase == Phase.Grip || reactions.IsDazed || reactions.IsHeld || !reactions.CanPose)
+        if (lesson != Lesson.None || !IsEngaged || IsAttacking || phase == Phase.Contact || phase == Phase.Grip || reactions.IsDazed || reactions.IsHeld || !reactions.CanPose)
             return;
         // Üst üste darbe yerken ancak birkaç vuruş sonra kendini toplar
         if (controller.IsReacting && hitsInRow < 2)
@@ -831,7 +859,7 @@ public class EnemyMelee : MonoBehaviour
     // yakalamaya uzanırken ve boş dururken yakalanır. İri, dengesi yarıya inmeden sıyrılır.
     public bool SlipsGrab()
     {
-        if (reactions.IsDazed || controller.IsReacting || block != BlockSide.None)
+        if (lesson != Lesson.None || reactions.IsDazed || controller.IsReacting || block != BlockSide.None)
             return false;
         if (Style == MeleeStyle.Heavy && fighter.Share > 0.45f)
             return true;

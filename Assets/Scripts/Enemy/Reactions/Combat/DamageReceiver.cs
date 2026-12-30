@@ -106,6 +106,14 @@ namespace Gelibolu.Combat
             ResetPerformed?.Invoke();
         }
 
+        /// <summary>Yaralar silinir; gövde ve fizik olduğu gibi kalır.</summary>
+        public void HealInjuries()
+        {
+            EnsureInitialized();
+            if (IsDead || IsDying) return;
+            for (int i = 0; i < regions.Length; i++) regions[i].health = regions[i].maximumHealth;
+        }
+
         public BodyRegionInjury GetInjury(BodyRegion region)
         {
             EnsureInitialized();

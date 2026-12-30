@@ -48,7 +48,17 @@ namespace Gelibolu.Actors
         public ActorRecoveryBlock RecoveryBlock { get; private set; }
 
         // A body that cannot find a free spot must not stay on the floor forever.
-        const float ForcedRecoveryTime = 12f;
+        // Darbeler bu saati sıfırlamaz.
+        const float ForcedRecoveryTime = 3f;
+        // Yerdeyken gelen darbe kalkışı en çok bu kadar geciktirir (EnemyReactions.DownTime'dan geriye kalan, saniye).
+        const float HitDelay = 1f;
+        // Kökün oturacağı yer doluysa bu uzaklıklarda boş yer aranır (metre)
+        static readonly float[] Shifts = { 0f, .2f, .4f, .6f, .85f, 1.05f };
+
+        /// <summary>Yerde bu kadar yattıktan sonra kalkmak ister (saniye).</summary>
+        [NonSerialized] public float RestTime = 2f;
+        /// <summary>Kalkış hareketinin hız çarpanı.</summary>
+        [NonSerialized] public float Hurry = 1f;
 
         ActorMotionPlayer motion;
         GetUpPose getUp;
@@ -62,7 +72,7 @@ namespace Gelibolu.Actors
         Quaternion[] blendRotations = Array.Empty<Quaternion>();
         Vector3 travelDirection, stumbleVelocity, consumedStumbleImpact;
         int movementStumbleSequence = -1;
-        float downClock, retryClock, recoveryClock, releaseClock;
+        float downClock, waitClock, retryClock, recoveryClock, releaseClock;
         bool wasPhysical, wantsGetUp, releasing;
         BodyRegion recoveryWound;
 
@@ -86,7 +96,7 @@ namespace Gelibolu.Actors
         {
             StopRecovery();
             wasPhysical = wantsGetUp = false;
-            downClock = retryClock = CurrentSpeed = 0f;
+            downClock = waitClock = retryClock = CurrentSpeed = 0f;
             RecoveryBlock = ActorRecoveryBlock.None;
             State = ActorMobilityState.Moving;
             travelDirection = transform.forward;
@@ -117,7 +127,8 @@ namespace Gelibolu.Actors
 
         void OnHit(DamageHit hit, DamageHitbox box)
         {
-            downClock = 0f;
+            downClock = Mathf.Min(downClock, Mathf.Max(0f, RestTime - HitDelay));
+            wantsGetUp = false;
             if (!IsRecovering) return;
             StopRecovery();
             if (Damage.IsDead || Reactions.IsIncapacitated) return;
@@ -136,10 +147,10 @@ namespace Gelibolu.Actors
             if (Rig.IsPhysical)
             {
                 if (IsRecovering) StopRecovery();
-                if (!wasPhysical) { downClock = 0f; wantsGetUp = false; }
+                if (!wasPhysical) { downClock = waitClock = 0f; wantsGetUp = false; }
                 wasPhysical = true; CurrentSpeed = 0f; State = ActorMobilityState.Down;
                 downClock += deltaTime; retryClock = Mathf.Max(0f, retryClock - deltaTime);
-                if (wantsGetUp && !Damage.IsDying && retryClock <= 0f && Profile.HasGetUp) TryBeginRecovery();
+                if (wantsGetUp && !Damage.IsDying && retryClock <= 0f && Profile.HasGetUp) { waitClock += deltaTime; TryBeginRecovery(); }
                 return;
             }
             wasPhysical = false;
@@ -222,7 +233,7 @@ namespace Gelibolu.Actors
 
         void TryBeginRecovery()
         {
-            bool forced = downClock > ForcedRecoveryTime;
+            bool forced = waitClock > ForcedRecoveryTime;
             Rigidbody hips = Rig.Hips != null ? Rig.Hips.GetComponent<Rigidbody>() : null;
             if (hips == null) return;
             if (!forced && (Rig.FallPhase == FallReflexPhase.RecoverBalance || Rig.FallPhase == FallReflexPhase.BraceImpact
@@ -254,12 +265,7 @@ namespace Gelibolu.Actors
             if (!FindGround(root + Vector3.up, 2.5f, out var landing))
             { RecoveryBlock = ActorRecoveryBlock.NoGround; return; }
             root.y = landing.point.y;
-            float radius = Profile.CapsuleRadius * BodyScale;
-            int count = Physics.OverlapCapsuleNonAlloc(root + Vector3.up * (radius + .1f),
-                root + Vector3.up * (Profile.StandingHeight * BodyScale - radius), radius, overlaps, Profile.WorldMask, QueryTriggerInteraction.Ignore);
-            bool blocked = false;
-            for (int i = 0; i < count; i++) if (!IsActor(overlaps[i])) blocked = true;
-            if (blocked && !forced) { RecoveryBlock = ActorRecoveryBlock.NoSpace; State = ActorMobilityState.WaitingForSpace; return; }
+            if (!FindRoom(ref root, hips.position) && !forced) { RecoveryBlock = ActorRecoveryBlock.NoSpace; State = ActorMobilityState.WaitingForSpace; return; }
             RecoveryBlock = ActorRecoveryBlock.None;
             recoveryWound = Reactions.WoundRegion;
             // Only the skeleton blends. Other children, such as the map icon, keep their place on the root.
@@ -272,7 +278,7 @@ namespace Gelibolu.Actors
             transform.SetPositionAndRotation(root, facing);
             StopRecovery();
             getUp = authored;
-            getUpSpeed = UnityEngine.Random.Range(.92f, 1.12f);
+            getUpSpeed = UnityEngine.Random.Range(1.1f, 1.3f) * Hurry;
             if (getUp == null)
             {
                 recoveryClip = faceUp ? Profile.FaceUpGetUp : Profile.FaceDownGetUp;
@@ -285,6 +291,36 @@ namespace Gelibolu.Actors
             IsRecovering = true; wantsGetUp = false;
             State = ActorMobilityState.GettingUp; CurrentSpeed = 0f;
             Physics.SyncTransforms();
+        }
+
+        // Duvar dibinde yatan, köküne en yakın boş yerde doğrulur; kemikler oraya PoseBlendDuration içinde kayar.
+        bool FindRoom(ref Vector3 root, Vector3 hips)
+        {
+            Vector3 inward = Vector3.ProjectOnPlane(hips - root, Vector3.up);
+            inward = inward.sqrMagnitude > .0001f ? inward.normalized : transform.forward;
+            foreach (float shift in Shifts)
+                for (int i = 0; i < (shift > 0f ? 8 : 1); i++)
+                {
+                    // Önce gövdenin olduğu yana, sonra sırayla iki yana açılır
+                    float angle = (i + 1) / 2 * 45f * (i % 2 == 0 ? 1f : -1f);
+                    Vector3 spot = root + Quaternion.AngleAxis(angle, Vector3.up) * inward * shift;
+                    if (!IsFree(spot) || !FindGround(spot + Vector3.up * .5f, 1f, out var ground)) continue;
+                    // Duvarın öbür yanında kalkmasın
+                    Vector3 from = new Vector3(hips.x, ground.point.y + .5f, hips.z), to = new Vector3(spot.x, ground.point.y + .5f, spot.z);
+                    if (Physics.Linecast(from, to, Profile.WorldMask, QueryTriggerInteraction.Ignore)) continue;
+                    root = new Vector3(spot.x, ground.point.y, spot.z);
+                    return true;
+                }
+            return false;
+        }
+
+        bool IsFree(Vector3 spot)
+        {
+            float radius = Profile.CapsuleRadius * BodyScale;
+            int count = Physics.OverlapCapsuleNonAlloc(spot + Vector3.up * (radius + .1f),
+                spot + Vector3.up * (Profile.StandingHeight * BodyScale - radius), radius, overlaps, Profile.WorldMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++) if (!IsActor(overlaps[i])) return false;
+            return true;
         }
 
         void BeginRelease()
