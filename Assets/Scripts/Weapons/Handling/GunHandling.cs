@@ -143,6 +143,19 @@ namespace DotGalacticos.Guns
             shouldStop = true;
         }
 
+        // Silah fırlatılırken yarım kalan doldurma bırakılır; mermi verilmemişse verilmez
+        public void Abort()
+        {
+            clip = null;
+            queue.Clear();
+        }
+
+        // Kameraya küçük bir itme (derece)
+        public void Nudge(Vector3 angles)
+        {
+            nudgeSpeed += angles * 30f;
+        }
+
         private void Play(GunClip next, float elapsed)
         {
             clip = next;

@@ -17,7 +17,7 @@ MonoBehaviour:
   Name: Kar98
   ModelPrefab: {fileID: 9100000000000000001, guid: 8434ebc67f1b8d5854e531837fba9da0,
     type: 3}
-  PickupPrefab: {fileID: 0}
+  PickupPrefab: {fileID: 2959661137238905750, guid: ab4122c3bb84b99ecdc2060879e0babb, type: 3}
   SpawnPosition: {x: 2.0117, y: -4.6746, z: 0.1915}
   SpawnRotation: {x: 75.639, y: -132.223, z: -141.168}
   SecondHandPositionOffset: {x: 0, y: 0, z: 0}

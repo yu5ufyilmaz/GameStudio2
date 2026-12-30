@@ -173,6 +173,9 @@ namespace DotGalacticos
 
         private DoorController currentDoor; // Şu an baktığımız kapı
         private CorpseLoot currentCorpse; // Şu an baktığımız, üstü aranabilir ceset
+        private GunPickup currentGun; // Şu an baktığımız, yerdeki silah
+        private string gunPrompt;
+        private PlayerGunSelector _guns;
         private string lootMessage;
         private float lootMessageUntil;
         private const float CorpseReach = 2.4f;
@@ -527,8 +530,21 @@ namespace DotGalacticos
                 )
             )
                 currentDoor = hit.collider.GetComponentInParent<DoorController>();
+            // Cesedin yanındaki silah önce gelir; alınınca sıra cesede geçer
+            currentGun = null;
+            gunPrompt = null;
+            if (currentDoor == null && Time.timeScale > 0f && !_isDying)
+            {
+                if (_guns == null)
+                    TryGetComponent(out _guns);
+                currentGun = GunPickup.Find(eye, CorpseReach, out _);
+                if (currentGun != null && _guns != null)
+                    gunPrompt = _guns.PromptFor(currentGun);
+                if (gunPrompt == null)
+                    currentGun = null;
+            }
             currentCorpse =
-                currentDoor == null && Time.timeScale > 0f && !_isDying
+                currentDoor == null && currentGun == null && Time.timeScale > 0f && !_isDying
                     ? CorpseLoot.Find(eye, CorpseReach)
                     : null;
 
@@ -539,7 +555,7 @@ namespace DotGalacticos
         {
             if (doorPrompt == null)
             {
-                if (currentDoor == null && currentCorpse == null)
+                if (currentDoor == null && currentGun == null && currentCorpse == null)
                     return;
                 doorPrompt = InteractPrompt.Create();
             }
@@ -549,6 +565,8 @@ namespace DotGalacticos
                 text = currentDoor.IsOpen ? "[E] Close" : "[E] Open";
             else if (Time.time < lootMessageUntil)
                 text = lootMessage;
+            else if (currentGun != null)
+                text = gunPrompt;
             else if (currentCorpse != null)
                 text = "[E] Search body";
             doorPrompt.Show(text);
@@ -562,6 +580,12 @@ namespace DotGalacticos
                 return;
             if (currentDoor != null)
                 currentDoor.ToggleDoor(transform.position);
+            else if (currentGun != null)
+            {
+                _guns.Take(currentGun);
+                currentGun = null;
+                lootMessageUntil = 0f;
+            }
             else if (currentCorpse != null)
             {
                 lootMessage = currentCorpse.TakeAll(gameObject);

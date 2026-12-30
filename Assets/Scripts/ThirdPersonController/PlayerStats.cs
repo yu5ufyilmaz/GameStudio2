@@ -75,37 +75,17 @@ public class PlayerStats : MonoBehaviour
     // Tüm silahların mermi kapasitelerini yarıya indiren veya normale döndüren metod
     private void ModifyAmmoCapacity(bool reduce)
     {
-        // Aktif silahı güncelle
-        if (playerGunSelector.ActiveGun != null)
-        {
-            UpdateGunAmmoCapacity(playerGunSelector.ActiveGun, reduce);
+        foreach (GunScriptableObject gun in playerGunSelector.Carried)
+            UpdateGunAmmoCapacity(gun, reduce);
+    }
 
-            // Aktif silahın durumunu güncelle
-            int activeGunIndex = GetGunIndex(playerGunSelector.ActiveGun);
-            if (activeGunIndex > 0)
-            {
-                SaveAmmoState(activeGunIndex, playerGunSelector.ActiveGun);
-            }
-        }
-
-        // Birinci el silahını güncelle
-        if (playerGunSelector.FirstHandGun != null)
-        {
-            UpdateGunAmmoCapacity(playerGunSelector.FirstHandGun, reduce);
-            SaveAmmoState(1, playerGunSelector.FirstHandGun);
-        }
-
-        // İkinci el silahını güncelle
-        if (playerGunSelector.SecondHandGun != null)
-        {
-            UpdateGunAmmoCapacity(playerGunSelector.SecondHandGun, reduce);
-            SaveAmmoState(2, playerGunSelector.SecondHandGun);
-        }
-
-        if (playerGunSelector.ThirdHandGun != null)
-            UpdateGunAmmoCapacity(playerGunSelector.ThirdHandGun, reduce);
-        if (playerGunSelector.FourthHandGun != null)
-            UpdateGunAmmoCapacity(playerGunSelector.FourthHandGun, reduce);
+    // Sonradan alınan silah da o anki cezaları taşır
+    public void ApplyTo(GunScriptableObject gun)
+    {
+        if (isAmmoCapacityReduced)
+            UpdateGunAmmoCapacity(gun, true);
+        if (aimSpreadMultiplier > 1f)
+            UpdateGunSpread(gun);
     }
 
     // Belirtilen silahın mermi kapasitelerini günceller
@@ -138,37 +118,6 @@ public class PlayerStats : MonoBehaviour
         }
     }
 
-    // Silahın indeksini döndürür (1: birinci el, 2: ikinci el, 0: bilinmeyen)
-    private int GetGunIndex(GunScriptableObject gun)
-    {
-        if (
-            gun == playerGunSelector.FirstHandGun
-            || gun.Type == playerGunSelector.FirstHandGun?.Type
-        )
-            return 1;
-        else if (
-            gun == playerGunSelector.SecondHandGun
-            || gun.Type == playerGunSelector.SecondHandGun?.Type
-        )
-            return 2;
-        else
-            return 0; // Bilinmeyen silah
-    }
-
-    // Silah durumunu kaydet
-    private void SaveAmmoState(int index, GunScriptableObject gun)
-    {
-        // AmmoState sınıfı PlayerGunSelector içinde olduğundan, doğrudan erişmek yerine
-        // playerGunSelector.ammoStates dictionary'sini güncellememiz gerekir.
-        // Ancak bu değişken private olduğu için bu metodu PlayerGunSelector sınıfına eklemeniz gerekebilir
-        // veya playerGunSelector için böyle bir metod yazabilirsiniz:
-
-        // Örnek: playerGunSelector.SaveAmmoState(index, gun.AmmoConfig);
-
-        // PlayerGunSelector'da gerekli method yoksa, şu şekilde uygulayabilirsiniz:
-        // (Bu durumda PlayerGunSelector sınıfında ammoStates dictionary'sini public yapmanız veya
-        // bir property aracılığıyla erişilebilir yapmanız gerekir)
-    }
     #endregion
     #region Aim Difficulty Methods
     public void IncreaseAimDifficulty(float amount = 0.1f)
@@ -200,34 +149,8 @@ public class PlayerStats : MonoBehaviour
     // Tüm silahların spread değerlerini günceller
     private void UpdateAllGunsSpread()
     {
-        // Aktif silahı güncelle
-        if (playerGunSelector.ActiveGun != null && playerGunSelector.ActiveGun.ShootConfig != null)
-        {
-            UpdateGunSpread(playerGunSelector.ActiveGun);
-        }
-
-        // Birinci el silahını güncelle
-        if (
-            playerGunSelector.FirstHandGun != null
-            && playerGunSelector.FirstHandGun.ShootConfig != null
-        )
-        {
-            UpdateGunSpread(playerGunSelector.FirstHandGun);
-        }
-
-        // İkinci el silahını güncelle
-        if (
-            playerGunSelector.SecondHandGun != null
-            && playerGunSelector.SecondHandGun.ShootConfig != null
-        )
-        {
-            UpdateGunSpread(playerGunSelector.SecondHandGun);
-        }
-
-        if (playerGunSelector.ThirdHandGun != null)
-            UpdateGunSpread(playerGunSelector.ThirdHandGun);
-        if (playerGunSelector.FourthHandGun != null)
-            UpdateGunSpread(playerGunSelector.FourthHandGun);
+        foreach (GunScriptableObject gun in playerGunSelector.Carried)
+            UpdateGunSpread(gun);
     }
 
     // Belirli bir silahın spread değerlerini günceller

@@ -19,7 +19,7 @@ namespace DotGalacticos.Guns.Demo
 
         void Update()
         {
-            if (GunSelector.IsUnarmed)
+            if (GunSelector.IsUnarmed || GunSelector.ActiveGun == null)
             {
                 _ammoText.SetText(string.Empty);
                 return;
