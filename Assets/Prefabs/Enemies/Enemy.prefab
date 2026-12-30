@@ -163,7 +163,7 @@ MonoBehaviour:
   bulletPrefab: {fileID: 3238607791281430393, guid: 8be4e3fe77ae2eb4ea535e94719937c2,
     type: 3}
   Damage: 10
-  detectionRange: 15
+  detectionRange: 24
   attackRange: 8
   fireRate: 1
   patrolSpeed: 1.4
@@ -202,6 +202,19 @@ MonoBehaviour:
   - {fileID: 0}
   waypointStopDistance: 0.5
   waitTime: 2
+  gun: {fileID: 0}
+  gunChoices:
+  - {fileID: 11400000, guid: cff60c0f33b963e0f290ff2ad4cbe71e, type: 2}
+  - {fileID: 11400000, guid: cff60c0f33b963e0f290ff2ad4cbe71e, type: 2}
+  - {fileID: 11400000, guid: 0bf32b5d4f44b3b855bae50bc45bd1d7, type: 2}
+  - {fileID: 11400000, guid: b0d331779baedd84a80ab537192c9854, type: 2}
+  - {fileID: 11400000, guid: b0d331779baedd84a80ab537192c9854, type: 2}
+  - {fileID: 11400000, guid: 0e8f2aa8ade87594382fba24c05432be, type: 2}
+  - {fileID: 11400000, guid: af06463ad2f6ac349a9409829a5a4551, type: 2}
+  isUnarmed: 0
+  tactic: 0
+  postRadius: 5
+  hearingRange: 16
   FootstepAudioClips:
   - {fileID: 8300000, guid: 72f526a6a9890f643a88e85a61c86c8a, type: 3}
   - {fileID: 8300000, guid: 85016e0f2b01da248b9663dd49a161b0, type: 3}

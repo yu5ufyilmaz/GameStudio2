@@ -532,6 +532,17 @@ namespace Gelibolu.Actors
             PoseRestored?.Invoke();
         }
 
+        /// <summary>Puts the bones where they were last drawn, outside LateUpdate; undo with HidePose.</summary>
+        public void ShowPose()
+        {
+            if (!IsPhysical) PoseReady?.Invoke();
+        }
+
+        public void HidePose()
+        {
+            if (!IsPhysical) PoseRestored?.Invoke();
+        }
+
         internal void RestoreAnimatedOffsets()
         {
             injuryPose?.RestoreAnimated();
