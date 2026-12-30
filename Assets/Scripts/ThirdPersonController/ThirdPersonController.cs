@@ -370,6 +370,7 @@ namespace DotGalacticos
                 // Nişan alırken görüş daraldığı için hassasiyet de aynı oranda düşer
                 float sensitivity =
                     LookSensitivity
+                    * GameSettings.Sensitivity
                     * deltaTimeMultiplier
                     * (_firstPersonView != null ? _firstPersonView.ZoomFactor : 1f);
 

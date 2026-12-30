@@ -387,7 +387,7 @@ public class TestArena : MonoBehaviour
         text += string.Join("\n", hits);
 
         int lines = text.Split('\n').Length;
-        var area = new Rect(line, Screen.height * 0.28f, width, lines * line);
+        var area = new Rect(line, Screen.height * 0.02f, width, lines * line);
         GUI.color = new Color(0f, 0f, 0f, 0.55f);
         GUI.DrawTexture(area, Texture2D.whiteTexture);
         GUI.color = Color.white;
