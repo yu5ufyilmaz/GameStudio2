@@ -142,6 +142,7 @@ namespace DotGalacticos.Melee
             rightAction = input.actions["Aim"];
 
             view.LimbsPlaced += OnLimbsPlaced;
+            gameObject.AddComponent<HandContact>().Initialize(view, this);
             health.OnDeath += OnDeath;
         }
 

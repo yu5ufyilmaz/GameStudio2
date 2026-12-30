@@ -145,7 +145,51 @@ public class EnemyFightPose : MonoBehaviour
     public void StopPull()
     {
         pull = 0f;
+        blocks.Clear();
         HandSpread = 0.075f;
+    }
+
+    // Dövüştüğü yerdeki duvar ve tezgâh: elleri ve ayakları içine girmez
+    private struct Block
+    {
+        public Vector3 Point;
+        public Vector3 Outward;
+        public float Top; // Bundan yukarısı boş (dünya yüksekliği)
+    }
+
+    private const float HandRoom = 0.06f;
+    private const float FootRoom = 0.13f;
+    private readonly System.Collections.Generic.List<Block> blocks = new System.Collections.Generic.List<Block>();
+
+    // point: yüzün üstünde bir nokta, outward: yüzden dışarı yatay yön
+    public void KeepOut(Vector3 point, Vector3 outward, float top = float.PositiveInfinity)
+    {
+        blocks.Add(new Block { Point = point, Outward = outward, Top = top });
+    }
+
+    // Eli ya en yakın yüzün önüne ya da üstüne çıkarır
+    private Vector3 HandOutside(Vector3 point)
+    {
+        foreach (Block block in blocks)
+        {
+            float deep = HandRoom - Vector3.Dot(point - block.Point, block.Outward);
+            float under = block.Top + HandRoom - point.y;
+            if (deep <= 0f || under <= 0f)
+                continue;
+            if (deep < under)
+                point += block.Outward * deep;
+            else
+                point.y += under;
+        }
+        return point;
+    }
+
+    private Vector3 FootOutside(Vector3 point)
+    {
+        foreach (Block block in blocks)
+            if (float.IsPositiveInfinity(block.Top))
+                point += block.Outward * Mathf.Max(0f, FootRoom - Vector3.Dot(point - block.Point, block.Outward));
+        return point;
     }
 
     // Kafatasının ortası ve yüzün yönü, ekranda en son görünen duruşta
@@ -452,6 +496,8 @@ public class EnemyFightPose : MonoBehaviour
             Vector3 grip = Upright(StrikePoint) + facing * new Vector3(left ? -HandSpread : HandSpread, 0f, 0f);
             point += Vector3.ClampMagnitude(grip - point, 0.4f) * Current.Clinch;
         }
+        if (blocks.Count > 0)
+            point = HandOutside(point);
         arms.Reach(left, point, facing * arm.Elbow, (facing * arm.Palm).normalized, blend, true);
     }
 
@@ -546,7 +592,7 @@ public class EnemyFightPose : MonoBehaviour
         int i = left ? 0 : 1;
         Foot foot = feet[i];
         float lift = Mathf.Sin(Mathf.PI * foot.Step) * StepHeight;
-        Vector3 ankle = foot.Point + Vector3.up * (foot.AnkleHeight + lift);
+        Vector3 ankle = (blocks.Count > 0 ? FootOutside(foot.Point) : foot.Point) + Vector3.up * (foot.AnkleHeight + lift);
         Quaternion rotation = Quaternion.Euler(lift * 160f, foot.Yaw, 0f);
         Vector3 knee = Quaternion.Euler(0f, foot.Yaw, 0f) * Vector3.forward;
 

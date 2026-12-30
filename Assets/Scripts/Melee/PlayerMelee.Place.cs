@@ -160,6 +160,9 @@ namespace DotGalacticos.Melee
             return spot.transform.position + Vector3.Cross(Vector3.up, spot.Inward) * side + Vector3.up * up - spot.Inward * outward;
         }
 
+        // Eşyanın oyuncuya bakan kenarı; ocakta çarpma noktası gözün ortasıdır, kenar daha öndedir
+        private static Vector3 EdgeOf(FinishSpot spot) => At(spot, 0f, 0f, spot.Kind == FinishKind.Stove ? 0.28f : 0.02f);
+
         private IEnumerator FinishAt(EnemyReactions enemy, FinishSpot spot)
         {
             spot.Uses++;
@@ -167,6 +170,16 @@ namespace DotGalacticos.Melee
             HasPlaceRoom(spot, out isMainRight);
             MeleeRing.Quiet(4.5f);
             arms.GripWeight = 0f;
+            // Düşmanın elleri tezgâhın üstünde ve duvarın önünde kalır
+            if (spot.Kind == FinishKind.Basin || spot.Kind == FinishKind.Edge || spot.Kind == FinishKind.Stove)
+                enemy.FightPose.KeepOut(EdgeOf(spot), -spot.Inward, spot.transform.position.y);
+            if (
+                spot.Kind != FinishKind.Hook && spot.Kind != FinishKind.Railing
+                && Physics.Raycast(At(spot, 0f, 0.3f, 0.2f), spot.Inward, out RaycastHit back, 1.2f, body.GroundLayers, QueryTriggerInteraction.Ignore)
+            )
+                enemy.FightPose.KeepOut(back.point, -spot.Inward);
+            eyeStep = 0f;
+            eyeWay = Vector3.zero;
             switch (spot.Kind)
             {
                 case FinishKind.Basin:
@@ -198,6 +211,8 @@ namespace DotGalacticos.Melee
         }
 
         private bool tookNoise;
+        private float eyeStep;
+        private Vector3 eyeWay;
 
         #region Kafayı taşıma
 
@@ -344,9 +359,22 @@ namespace DotGalacticos.Melee
         // Bakış, kafayla vurulacak yerin arasında gezer; kaldırılan kafa ekrandan çıkmaz
         private void Watch(float speed) => Look(Vector3.Lerp(drag.Skull, gaze, 0.3f), speed);
 
+        // Göz, düşmanın bedenine bundan çok yaklaşmaz (metre): eğilen sırt ekranı kaplamasın, kollar içinden geçmesin
+        private const float EyeRoom = 0.33f;
+
         private void WalkTo()
         {
             Vector3 way = stand - transform.position;
+            BodyShape shape = TouchedBody;
+            if (shape != null)
+            {
+                float room = shape.Distance(view.EyePosition, false, out Vector3 away);
+                eyeStep = Mathf.MoveTowards(eyeStep, Mathf.Clamp(eyeStep + EyeRoom - room, 0f, 0.4f), 2f * Time.deltaTime);
+                away.y = 0f;
+                if (away.sqrMagnitude > 0.01f)
+                    eyeWay = Vector3.Slerp(eyeWay == Vector3.zero ? away.normalized : eyeWay, away.normalized, 1f - Mathf.Exp(-10f * Time.deltaTime));
+                way += eyeWay * eyeStep;
+            }
             way.y = 0f;
             body.Lunge = Vector3.ClampMagnitude(way / Mathf.Max(Time.deltaTime, 0.008f), 5f);
         }
@@ -515,7 +543,7 @@ namespace DotGalacticos.Melee
             Vector3 edge = spot.transform.position;
             crouch = 0.4f;
             Drag raised = Pose(spot, At(spot, 0f, 0.46f, 0.24f), 26f, 0.14f, 0.62f);
-            yield return DragTo(enemy, spot, raised, At(spot, -0.42f * Hand, 0f, 0.72f), 0.6f);
+            yield return DragTo(enemy, spot, raised, At(spot, -0.54f * Hand, 0f, 0.76f), 0.6f);
             crouch = 0.5f;
             gaze = edge + Vector3.up * 0.12f;
             enemy.FightPose.StrikePoint = At(spot, 0f, 0.02f, -0.04f);

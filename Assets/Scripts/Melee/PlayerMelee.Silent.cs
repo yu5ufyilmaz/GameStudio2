@@ -119,8 +119,11 @@ namespace DotGalacticos.Melee
                 // Eller dümdüz değil, dışarıdan dolanarak kapanır
                 float swing = Mathf.Sin(Mathf.PI * t);
                 HandPose l = HandPose.Lerp(leftFrom, left, t);
+                // Sol el önce başın yanından öne geçer, ağza sonra kapanır
+                l.Wrist.x = Mathf.Lerp(leftFrom.Wrist.x, left.Wrist.x, t * t) + 0.09f * swing;
+                l.Wrist.z = Mathf.Lerp(leftFrom.Wrist.z, left.Wrist.z, Glide(t * 1.4f));
                 HandPose r = HandPose.Lerp(rightFrom, right, t);
-                l.Wrist += new Vector3(0.07f, 0.03f, 0f) * swing;
+                l.Wrist.y += 0.03f * swing;
                 r.Wrist += new Vector3(0.08f, 0.02f, 0f) * swing;
                 arms.Script(l, r, 0f, new Vector3(0f, -0.02f, 0.08f * t));
                 yield return null;
@@ -213,7 +216,7 @@ namespace DotGalacticos.Melee
             CarryHead(enemy, 1f);
             PlaceChoke(skull, face, squeeze, wrap, out HandPose left, out HandPose right);
             // Boğulan, boynundaki kola asılır
-            enemy.FightPose.StrikePoint = skull + face * new Vector3(0f, -0.17f, 0.13f);
+            enemy.FightPose.StrikePoint = skull + face * new Vector3(0f, -0.15f, 0.2f);
             OpenHands(0.7f, 0f);
             arms.Script(left, right, bodyYaw, new Vector3(0f, -0.02f, 0.08f));
         }
@@ -222,7 +225,7 @@ namespace DotGalacticos.Melee
         private void PlaceChoke(Vector3 skull, Quaternion face, float squeeze, float wrap, out HandPose left, out HandPose right)
         {
             Vector3 mouth = skull + face * new Vector3(-0.015f, -0.085f, 0.112f - squeeze);
-            left = PalmAt(false, mouth, face * new Vector3(0.95f, 0.02f, 0.1f).normalized, face * Vector3.back);
+            left = PalmAt(false, mouth, face * new Vector3(0.93f, 0.03f, -0.32f).normalized, face * Vector3.back);
             left.Elbow = new Vector3(1f, -0.7f, -0.1f);
             // wrap: sağ el boynun sağından önüne dolanır, içinden geçmez
             Vector3 beside = new Vector3(0.135f, -0.15f, 0.03f);
