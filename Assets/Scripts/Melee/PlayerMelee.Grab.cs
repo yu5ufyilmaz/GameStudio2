@@ -32,7 +32,7 @@ namespace DotGalacticos.Melee
         private Coroutine routine;
 
         // Eller doluyken silah değiştirilemez
-        public bool HasBusyHands => held != null || fighter != null && (fighter.State == FighterState.Grabbing || fighter.State == FighterState.Finishing || fighter.State == FighterState.Grabbed);
+        public bool HasBusyHands => held != null || fighter != null && (fighter.State == FighterState.Grabbing || fighter.State == FighterState.Finishing || fighter.State == FighterState.Grabbed || isBound);
 
         private void StopRoutine()
         {
@@ -151,6 +151,7 @@ namespace DotGalacticos.Melee
             isSure = wasDazed;
             holdUntil = Time.time + settings.HoldTime * (IsEnraged ? 2f : 1f) * (isSure ? SureTime : 1f);
             holdsDone++;
+            Tell(MeleeDeed.Grabbed);
             holdHits = 0;
             isFolded = false;
             arms.GripWeight = 1f;

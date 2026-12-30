@@ -16,6 +16,9 @@ namespace DotGalacticos.Melee
 
         // Düşman yakasından tuttu
         Grabbed,
+
+        // Sandalyeye bağlı
+        Bound,
     }
 
     // Kendi sağına ya da soluna göre; Front direktleri ve aparkatı, yanlar kroşe ile tekmeyi durdurur
