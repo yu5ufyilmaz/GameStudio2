@@ -257,6 +257,26 @@ namespace DotGalacticos.Guns
             }
         }
 
+        // Dayanmış namludan tek el: ışık, ses, geri tepme ve mermi sayısı buradan, yarayı çağıran açar. Boşsa false döner.
+        public bool FireTouching()
+        {
+            if (AmmoConfig.CurrentClipAmmo <= 0 || Bolt != null && Bolt.IsBusy)
+                return false;
+            LastShootTime = Clock;
+            ShotCount++;
+            VignetteController.SpecialEffects.ShakeCamera(0.5f, 0.5f);
+            ShootSystem.Play();
+            AudioConfig.PlayShotingClip(modelAudioSource, AmmoConfig.CurrentClipAmmo == 1);
+            AmmoConfig.CurrentClipAmmo--;
+            if (Bolt != null)
+                Bolt.OnFired();
+            return true;
+        }
+
+        public bool HasRound => AmmoConfig.CurrentClipAmmo > 0 && (Bolt == null || !Bolt.IsBusy);
+
+        public void DryFire() => AudioConfig.PlayOutOfAmmoClip(modelAudioSource);
+
         // rate: elin dünyaya göre hızı, shotPower: merminin hasar katı
         public void Tick(bool WantsToShoot, Ray aim, float rate = 1f, float shotPower = 1f, float hipSpread = 0f)
         {

@@ -191,7 +191,8 @@ namespace DotGalacticos.Melee
             BlockSide from = Fighter.Needed(kind, isOnRight);
             hud.ShowThreat(from != BlockSide.Right ? threat : 0f, from != BlockSide.Left ? threat : 0f);
             hud.ShowHint(pinner != null ? "[Q] [Q] [Q] Throw him off" : isBound || HidesHints ? null
-                : SilentTarget() != null ? "[F] Silent kill" : isUnarmed ? Hint(isThreatened, kind) : null);
+                : SilentTarget() != null ? "[F] Silent kill" : isUnarmed ? Hint(isThreatened, kind)
+                : IsReadyToFinish && armedTarget != null && armedTarget.IsOpenToFinish ? $"[F] {FinishName(armedTarget)}" : null);
         }
 
         private string Hint(bool isThreatened, StrikeKind kind)

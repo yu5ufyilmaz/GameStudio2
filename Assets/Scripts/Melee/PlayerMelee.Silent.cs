@@ -60,8 +60,7 @@ namespace DotGalacticos.Melee
             if (enemy == null)
                 return false;
             // Silah inince Update vuruşu iptal etmesin diye eller boş sayılır
-            hasGunAway = guns.PutDown();
-            wasUnarmed = guns.IsUnarmed;
+            StowGun();
             DropStrike();
             isBuffered = false;
             side = picked = BlockSide.None;
@@ -79,6 +78,12 @@ namespace DotGalacticos.Melee
             }
             routine = StartCoroutine(KillSilently(enemy));
             return true;
+        }
+
+        private void StowGun()
+        {
+            hasGunAway = guns.PutDown();
+            wasUnarmed = guns.IsUnarmed;
         }
 
         private void TakeUpGun()

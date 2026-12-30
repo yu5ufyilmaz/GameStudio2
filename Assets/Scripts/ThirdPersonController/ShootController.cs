@@ -161,6 +161,9 @@ namespace DotGalacticos.Guns.Demo
         // Yere devrilmişken ateş edilemez; PlayerMelee ayarlar
         public bool IsBlocked { get; set; }
 
+        // Silahla infaz sürerken tetik ve şarjör PlayerMelee'nindir
+        public bool IsFinishing { get; set; }
+
         void Update()
         {
             // Yükleme ekranı açıkken ateş ve nişan çalışmasın
@@ -172,7 +175,7 @@ namespace DotGalacticos.Guns.Demo
                 return;
 
             // Eller boşken ve silah fırlatılırken ateş ve şarjör yok
-            if (GunSelector.IsUnarmed || GunSelector.IsThrowing)
+            if (GunSelector.IsUnarmed || GunSelector.IsThrowing || IsFinishing)
             {
                 Aim();
                 return;
