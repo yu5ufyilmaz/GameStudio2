@@ -129,3 +129,15 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 268ef6b1a7d25b002a047e5ab06a6621, type: 3}
   - {fileID: 8300000, guid: 7c19d2d326d2b30c146795d801626b49, type: 3}
   Breath: {fileID: 8300000, guid: 3b690bd00d03c28863a303c803f5a67b, type: 3}
+  HurtVoice:
+  - {fileID: 8300000, guid: a3fdbc5e98f14fa24b53b68f66df3556, type: 3}
+  - {fileID: 8300000, guid: 3bc21dd8d6bb9da207e4d9632d118f78, type: 3}
+  - {fileID: 8300000, guid: 3df97c707c4d6de2cc23996b15636528, type: 3}
+  HurtSkull:
+  - {fileID: 8300000, guid: 711b3554d067328a2b44333332e40458, type: 3}
+  - {fileID: 8300000, guid: f5b8c10e02cd6da315e0ede6427fedb2, type: 3}
+  HurtRing: {fileID: 8300000, guid: 3e7fc1402f076024d398d235ba9d7e60, type: 3}
+  HurtBlood:
+  - {fileID: 2800000, guid: c4eca4af578fd06250a1da1b9dbfe6f6, type: 3}
+  - {fileID: 2800000, guid: 56b9ba3e36267f11668b7bc2d05a8fa5, type: 3}
+  - {fileID: 2800000, guid: 2e9c53d0b0ba57d672b662358430aa9d, type: 3}

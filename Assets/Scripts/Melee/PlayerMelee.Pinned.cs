@@ -45,7 +45,10 @@ namespace DotGalacticos.Melee
 
             // Sırtı yere çarpar: önce geriye düşen baş, sonra bütün gövdeyi sarsan darbe
             arms.CameraReturn = 9f;
-            arms.PushCamera(new Vector3(-9f, 2f, -6f) * settings.Camera);
+            Jerk(new Vector3(-13f, 2f, -7f), new Vector3(0f, -0.04f, -0.08f), 0.06f);
+            flinch.Daze(0.3f);
+            hurtScreen.Hit(0f, 1.3f, 0f);
+            Groan(1.4f);
             arms.Jolt(new Vector3(0.04f, 0.08f, -0.06f));
             Play(settings.Thud, 1f, 0.45f);
             Play(settings.Flesh, 0.8f, 0.6f);
@@ -95,12 +98,14 @@ namespace DotGalacticos.Melee
                 return;
             float turn = Random.value < 0.5f ? -1f : 1f;
             arms.CameraReturn = 13f;
-            arms.PushCamera(new Vector3(-3f, 5f * turn, 5f * turn) * settings.Camera);
+            Jerk(new Vector3(-4f, 8f * turn, 6f * turn), new Vector3(0.04f * turn, -0.02f, 0f), 0.05f);
+            hurtScreen.Hit(-turn, 1.1f, 0.8f);
             arms.Jolt(new Vector3(0.03f * turn, -0.04f, -0.05f));
             Play(settings.Flesh, 1f, 0.8f);
             Play(settings.Thud, 0.9f, 0.62f);
             AddRage(5f);
             health.TakeDamage(damage, point);
+            Groan(1f);
         }
 
         // Düşman kendi kalktı

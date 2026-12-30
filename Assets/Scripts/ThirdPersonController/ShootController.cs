@@ -123,8 +123,8 @@ namespace DotGalacticos.Guns.Demo
             if (Time.timeScale == 0f)
                 return;
 
-            // Eller boşken ateş ve şarjör yok
-            if (GunSelector.IsUnarmed)
+            // Eller boşken ve silah fırlatılırken ateş ve şarjör yok
+            if (GunSelector.IsUnarmed || GunSelector.IsThrowing)
             {
                 Aim();
                 return;
@@ -192,7 +192,7 @@ namespace DotGalacticos.Guns.Demo
             }
 
             // Silah bu sırada değiştirildiyse yeni silahın durumuna dokunma.
-            if (bolt == null || GunSelector.ActiveGun != gun)
+            if (bolt == null || GunSelector.ActiveGun != gun || GunSelector.IsThrowing)
                 yield break;
 
             gun.canShoot = true;
@@ -203,7 +203,12 @@ namespace DotGalacticos.Guns.Demo
         private IEnumerator HandleGunReload(GunScriptableObject gun)
         {
             reloadElapsedTime = 0f;
-            while (GunSelector.ActiveGun == gun && !GunSelector.IsUnarmed && firstPersonView.IsReloadingGun)
+            while (
+                GunSelector.ActiveGun == gun
+                && !GunSelector.IsUnarmed
+                && !GunSelector.IsThrowing
+                && firstPersonView.IsReloadingGun
+            )
             {
                 reloadElapsedTime += Time.deltaTime;
                 // Pompalıda ateş tuşu dolumu keser; şarjördeki fişek kadar ateş edilir
@@ -213,7 +218,7 @@ namespace DotGalacticos.Guns.Demo
             }
 
             // Silah bu sırada değiştirildiyse yeni silahın durumuna dokunma.
-            if (GunSelector.ActiveGun != gun || GunSelector.IsUnarmed)
+            if (GunSelector.ActiveGun != gun || GunSelector.IsUnarmed || GunSelector.IsThrowing)
                 yield break;
 
             gun.canShoot = true;

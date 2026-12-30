@@ -35,10 +35,29 @@ namespace DotGalacticos.Events
         [SerializeField]
         private float pushHeight = 0.6f;
 
+        private Pose[] places;
+
         public override void Prepare(GameEvent owner)
         {
             if (change != Change.Push)
+            {
                 Set(change == Change.Hide);
+                return;
+            }
+            if (places == null)
+            {
+                places = System.Array.ConvertAll(
+                    objects, item => item != null ? new Pose(item.transform.position, item.transform.rotation) : Pose.identity);
+                return;
+            }
+            // Olay yeniden kurulursa devrilen yerine döner
+            for (int i = 0; i < objects.Length; i++)
+            {
+                if (objects[i] == null || !objects[i].TryGetComponent(out Rigidbody fallen))
+                    continue;
+                fallen.isKinematic = true;
+                objects[i].transform.SetPositionAndRotation(places[i].position, places[i].rotation);
+            }
         }
 
         public override IEnumerator Play(GameEvent owner)

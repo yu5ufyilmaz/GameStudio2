@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   Type: 0
   Place: 1
-  Name: Glock
+  Name: Pistol
   ModelPrefab: {fileID: 3334806332911964957, guid: 5c0c434feda081d40bffea9dc866bbe6,
     type: 3}
   PickupPrefab: {fileID: 2959661137238905750, guid: 22321b0189bb87f4f80b4bd9e150e338,

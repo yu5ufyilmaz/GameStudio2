@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using DotGalacticos;
+using DotGalacticos.Events;
 using DotGalacticos.Guns;
 using DotGalacticos.Guns.Demo;
 using Gelibolu.Combat;
@@ -123,7 +124,7 @@ public class TestArena : MonoBehaviour
             ResetArena();
         if (Input.GetKeyDown(KeyCode.H))
             Refill();
-        if (Input.GetKeyDown(KeyCode.G))
+        if (Input.GetKeyDown(KeyCode.P))
             SetPeaceful(!isPeaceful);
         if (Input.GetKeyDown(KeyCode.N))
             isImmortal = !isImmortal;
@@ -131,6 +132,11 @@ public class TestArena : MonoBehaviour
             SpawnBoss();
         if (Input.GetKeyDown(KeyCode.Y))
             SpawnBrawler(0f, 3.5f, nextStyle);
+        if (Input.GetKeyDown(KeyCode.J))
+            SpawnPouncer();
+        if (Input.GetKeyDown(KeyCode.K))
+            foreach (GameEvent gameEvent in FindObjectsByType<GameEvent>(FindObjectsSortMode.None))
+                gameEvent.Rearm();
         if (Input.GetKeyDown(KeyCode.U))
             for (int i = 0; i < 3; i++)
                 SpawnBrawler((i - 1) * 35f, 4.5f, i);
@@ -165,8 +171,15 @@ public class TestArena : MonoBehaviour
 
     private void PlacePickups(GameObject[] prefabs, Transform[] stands)
     {
-        for (int i = 0; i < prefabs.Length && i < stands.Length; i++)
-            pickups.Add(Instantiate(prefabs[i], stands[i].position, stands[i].rotation));
+        // Kaidesi olmayanlar son kaidenin yanına, aynı sırayla yere dizilir
+        Transform last = stands[stands.Length - 1];
+        Vector3 step = stands.Length > 1 ? last.position - stands[stands.Length - 2].position : Vector3.right;
+        for (int i = 0; i < prefabs.Length; i++)
+        {
+            int extra = i - stands.Length + 1;
+            Transform stand = extra > 0 ? last : stands[i];
+            pickups.Add(Instantiate(prefabs[i], stand.position + step * Mathf.Max(0, extra), stand.rotation));
+        }
     }
 
     private GameObject SpawnEnemy(GameObject prefab, Transform point, bool passive)
@@ -238,13 +251,13 @@ public class TestArena : MonoBehaviour
     };
 
     // Oyuncunun önüne yumruklarıyla dövüşen bir düşman koyar; her basışta sıradaki tip gelir
-    private void SpawnBrawler(float angle, float distance, int style)
+    private GameObject SpawnBrawler(float angle, float distance, int style)
     {
         nextStyle = (style + 1) % Styles.Length;
         Vector3 way = Quaternion.Euler(0f, player.transform.eulerAngles.y + angle, 0f) * Vector3.forward;
         Vector3 spot = player.transform.position + way * distance;
         if (!NavMesh.SamplePosition(spot, out NavMeshHit ground, 3f, NavMesh.AllAreas))
-            return;
+            return null;
         GameObject enemy = Instantiate(EnemyPrefab, ground.position, Quaternion.LookRotation(-way));
         EnemyController controller = enemy.GetComponent<EnemyController>();
         controller.Style = Styles[style];
@@ -257,6 +270,15 @@ public class TestArena : MonoBehaviour
             Destroy(gun);
         }
         fighters.Add(enemy);
+        return enemy;
+    }
+
+    // Beş metre öteden koşup üstüne atlayan düşman
+    private void SpawnPouncer()
+    {
+        GameObject enemy = SpawnBrawler(0f, 5f, 1);
+        if (enemy != null)
+            EnemyPounce.Begin(enemy.GetComponent<EnemyController>(), new DotGalacticos.Melee.PounceSettings());
     }
 
     private void SetPeaceful(bool peaceful)
@@ -270,8 +292,8 @@ public class TestArena : MonoBehaviour
     private void Refill()
     {
         player.GainHealth(player.MaxHealth);
-        AmmoScriptableObject ammo = guns.ActiveGun.AmmoConfig;
-        ammo.CurrentAmmo = ammo.MaxAmmo;
+        foreach (GunScriptableObject gun in guns.Carried)
+            gun.AmmoConfig.CurrentAmmo = gun.AmmoConfig.MaxAmmo;
     }
 
     private void OnPlayerHit(int damage)
@@ -342,11 +364,12 @@ public class TestArena : MonoBehaviour
                 "T: düşmanları ve silahları yenile\n"
                 + "H: can ve mermi doldur\n"
                 + "E: ölen düşmanın üstünü ara\n"
-                + $"G: düşmanlar {(isPeaceful ? "ateş etmiyor" : "ateş ediyor")}\n"
+                + $"P: düşmanlar {(isPeaceful ? "ateş etmiyor" : "ateş ediyor")}\n"
                 + $"N: ölümsüzlük {(isImmortal ? "açık" : "kapalı")}\n"
                 + "B: sıradaki boss\n"
-                + "1 / 2 / 3 / 5: silah seç (5: M1911)    F: yerdeki silahı al\n"
-                + "4: silahı kaldır    Eller boşken sol / sağ tık: direkt\n"
+                + "E: yerdeki silahı al    G: eldeki silahı fırlat\n"
+                + "1: uzun silah    2: tabanca    3: silahı kaldır\n"
+                + "Eller boşken sol / sağ tık: direkt\n"
                 + "Basılı tut, bırak: kroşe    Yukarı tekerlek: it    V: tekme (silahla da)\n"
                 + "Koşarken tık: sıçrayarak yumruk    Koşarken V: uçan tekme\n"
                 + "Boşluk: blok, kollar vuruşun geldiği yana döner\n"
@@ -356,6 +379,8 @@ public class TestArena : MonoBehaviour
                 + "Düşman seni yakalarsa Q'ya art arda bas\n"
                 + "F: infaz (sersemlemiş, yerdeki ya da tuttuğun düşman)\n"
                 + $"Y: yumruklu rakip (sıradaki: {StyleNames[nextStyle]})    U: üç kişilik grup\n"
+                + "J: üstüne atlayan düşman (Q'ya art arda: üstünden at)\n"
+                + "K: arkandaki evin event'lerini yeniden kur\n"
                 + "F2: yumruk ayarları\n"
                 + "F1: bu listeyi gizle\n\n"
                 + text;

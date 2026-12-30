@@ -16,7 +16,7 @@ MonoBehaviour:
   Place: 1
   Name: M1911
   ModelPrefab: {fileID: 9200000000000000001, guid: 8663d4ee992ab7f1401f652a9d204402, type: 3}
-  PickupPrefab: {fileID: 0}
+  PickupPrefab: {fileID: 2959661137238905750, guid: 057c11306fc73ada6d7f3c07dfe05c05, type: 3}
   SpawnPosition: {x: 0.9090971, y: 3.519565, z: -2.02375}
   SpawnRotation: {x: 60.08128, y: 130.9912, z: 127.9399}
   SecondHandPositionOffset: {x: 0, y: 0, z: 0}

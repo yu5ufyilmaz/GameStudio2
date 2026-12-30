@@ -41,6 +41,27 @@ namespace DotGalacticos.Events
         [SerializeField]
         private AudioClip sound;
 
+        private bool[] wereOpen;
+        private bool[] wereLocked;
+
+        // Olay yeniden kurulursa kapılar ilk haline döner
+        public override void Prepare(GameEvent owner)
+        {
+            if (wereOpen == null)
+            {
+                wereOpen = System.Array.ConvertAll(doors, door => door != null && door.IsOpen);
+                wereLocked = System.Array.ConvertAll(doors, door => door != null && door.IsLocked);
+                return;
+            }
+            for (int i = 0; i < doors.Length; i++)
+            {
+                if (doors[i] == null)
+                    continue;
+                doors[i].SetOpen(wereOpen[i], transform.position);
+                doors[i].IsLocked = wereLocked[i];
+            }
+        }
+
         // Kapı, adımın durduğu yerden uzağa doğru açılır
         public override IEnumerator Play(GameEvent owner)
         {
