@@ -16,7 +16,7 @@ namespace DotGalacticos
     // şarjör değiştirirken silahı ve sol eli GunHandling oynatır. Nişan, geri tepme ve sallanma kopyanın
     // tamamına uygulanır.
     [DefaultExecutionOrder(-100)]
-    public class FirstPersonView : MonoBehaviour
+    public partial class FirstPersonView : MonoBehaviour
     {
         // Bütün konumlar kamera uzayında ve metre cinsindendir (x sağ, y yukarı, z ileri).
         [Serializable]
@@ -281,6 +281,7 @@ namespace DotGalacticos
         private bool isHipMoved;
         private Transform bodyHip;
         private Transform bodyWaist;
+        private Transform bodyNeck;
         private Quaternion waistRotation;
         private Transform sourceHip;
         private Transform leftToe;
@@ -395,7 +396,6 @@ namespace DotGalacticos
         public MeleeArms Melee { get; } = new MeleeArms();
 
         // Kol ve parmak kemikleri; HandContact elleri tuttuğu bedenin yüzeyinde durdurur. Parmaklar önce sağ, sonra sol
-        public bool HasEmptyHands => gun == null && fingerJoints != null;
         public Transform Limb(string bone) => bones[Prefix + bone];
         public Transform[] FingerJoints => fingerJoints;
         public Quaternion[] FistHand => fistHand;
@@ -682,6 +682,7 @@ namespace DotGalacticos
 
             // Belden yukarısı nişan animasyonuyla öne eğilmesin, yoksa bacakların önünü kapatır.
             bodyWaist = copies[Prefix + "Waist"];
+            bodyNeck = copies[Prefix + "NeckTwist01"];
             waistRotation = bodyWaist.rotation;
             bodyWaist.localScale = new Vector3(1f, 1f, 0.85f);
 
@@ -863,8 +864,8 @@ namespace DotGalacticos
             }
         }
 
-        // Atlarken bütün gövde gözün çevresinde atlanan yöne yatar; açı, ayakları yer hizasında tutacak kadardır,
-        // yerdeyken gövde boylu boyunca uzanır. Geriye atlayınca bacaklar önde görünür.
+        // Atlarken gövde boynun çevresinde atlanan yöne yatar. Boyun göze hep ayaktaki kadar yakındır, yoksa gövde
+        // kameradan kopmuş görünür. Yerdeyken boylu boyunca uzanır; geriye atlayınca bacaklar önde kalır.
         private void TipBody()
         {
             float prone = Moves.Prone;
@@ -876,19 +877,28 @@ namespace DotGalacticos
                 LyingAngle,
                 prone * prone * (1f - 0.5f * Moves.Gather));
             Quaternion turn = Quaternion.AngleAxis(angle, Vector3.Cross(Vector3.up, Moves.LeapDirection));
-            Vector3 standingEye = transform.TransformPoint(new Vector3(0f, eyeHeight, CameraForward));
-            Vector3 eye = standingEye + Vector3.down * (eyeHeight - height);
-            // Yatınca kalça yere değecek yüksekliğe gelir; ne havada durur ne yere girer
-            float hip = (eye + turn * (bodyHip.position - standingEye)).y;
-            eye.y += (transform.position.y + LyingHip - hip) * prone;
-            // Sırtüstüyken yaka gözün önünde değil altında ve gerisinde kalır
-            eye += Moves.LeapDirection * (0.2f * prone * Mathf.Clamp01(-Vector3.Dot(Moves.LeapDirection, transform.forward)));
+            Vector3 neck = bodyNeck.position;
+            Vector3 lowered = neck + Vector3.down * (eyeHeight - height);
             foreach (Transform tipped in new[] { body, Skeleton })
-                tipped.SetPositionAndRotation(eye + turn * (tipped.position - standingEye), turn * tipped.rotation);
+                tipped.SetPositionAndRotation(lowered + turn * (tipped.position - neck), turn * tipped.rotation);
+
+            // Ayak yere girmez, diz bükülür
+            float floor = transform.position.y + LyingAnkle;
+            foreach (Leg leg in legs)
+            {
+                Vector3 ankle = leg.Foot.position;
+                if (ankle.y >= floor)
+                    continue;
+                ankle.y = floor;
+                BendLeg(leg, ankle, leg.Calf.position - (leg.Thigh.position + leg.Foot.position) * 0.5f + body.forward * 0.02f);
+                leg.Sources[0].rotation = leg.Thigh.rotation;
+                leg.Sources[1].rotation = leg.Calf.rotation;
+                leg.Sources[2].rotation = leg.Foot.rotation;
+            }
         }
 
         private const float LyingAngle = 87f;
-        private const float LyingHip = 0.16f;
+        private const float LyingAnkle = 0.08f;
 
         // Sağ bacağı tekmeye, gövdeyi geriye koyar; sol ayak bastığı yerde kalır. Aynı karede yeniden çağrılabilir.
         public void PlaceKick()
@@ -1145,6 +1155,9 @@ namespace DotGalacticos
             gun.Model.transform.localRotation = Quaternion.identity;
             handling = new GunHandling(gun, characterController);
             restingIndex = BendFinger(handFingers[1], 3, handling.RightGrip.RestingIndex, 0);
+            inHand = 0f;
+            GunInHand = false;
+            BuildHands();
 
             ResetHands();
             if (bolt != null)
@@ -1161,6 +1174,7 @@ namespace DotGalacticos
             }
             gunBody = PlaceShoulders();
             PlaceGun();
+            ReadGunEnds();
             FindSights();
         }
 
@@ -1250,6 +1264,14 @@ namespace DotGalacticos
             pose = UnarmedPose;
             Melee.Clear();
 
+            BuildHands();
+            PlaceShoulders();
+        }
+
+        private void BuildHands()
+        {
+            if (fingerJoints != null)
+                return;
             // Gevşek parmaklar ile yumruk bir kez hesaplanır, sonra aralarında geçilir
             ResetHands();
             fingerJoints = FindFingers("R", "L");
@@ -1274,7 +1296,6 @@ namespace DotGalacticos
             WrapThumb("R", -8f, 12f, 8f);
             WrapThumb("L", -8f, 12f, 8f);
             openHand = LocalRotations(fingerJoints);
-            PlaceShoulders();
         }
 
         // PlaceGun'dan hemen sonra çağrılmalı: kopya sıfır noktasındayken dünya uzayı = kamera uzayı.
@@ -1471,6 +1492,7 @@ namespace DotGalacticos
             PlaceArm("R", rightArm, rightWrist, rightRotation, RightElbowHint);
             PlaceArm("L", leftArm, leftHand.Position, leftHand.Rotation * handRests[0], LeftElbowHint);
             PlaceFingers();
+            NoteGunHands(rightHand, leftHand);
         }
 
         private void PlaceArm(string side, Transform[] arm, Vector3 wrist, Quaternion rotation, Vector3 elbowHint)
@@ -1676,8 +1698,15 @@ namespace DotGalacticos
                 1f
             );
             Vector3 bend = Vector3.ProjectOnPlane(elbowHint, direction).normalized;
-            if (gun == null)
-                bend = FollowElbow(side == "R" ? 1 : 0, bend, direction);
+            int elbowSide = side == "R" ? 1 : 0;
+            if (gun == null || inHand > 0f)
+                bend = FollowElbow(elbowSide, bend, direction);
+            else
+            {
+                elbowBend[elbowSide] = bend;
+                armWay[elbowSide] = direction;
+                elbowTime[elbowSide] = Time.time;
+            }
             Vector3 elbow =
                 shoulder
                 + direction * (upperLength * cos)
@@ -1711,15 +1740,16 @@ namespace DotGalacticos
             else if (lastTwist[arm] - twist > 180f && twist < -120f)
                 twist += 360f;
             lastTwist[arm] = twist;
-            if (gun == null)
+            float limited = gun == null ? 1f : side == "L" ? InHandShare * (1f - leftOnGun) : 0f;
+            if (limited > 0f)
             {
                 // Boş el gerçek bir bileğin dönebileceğinden fazla dönmez, yoksa kumaş sıkılmış gibi durur
-                float turned = SoftLimit(twist, 75f, 105f);
+                float turned = Mathf.Lerp(twist, SoftLimit(twist, 75f, 105f), limited);
                 hand.rotation = Quaternion.AngleAxis(turned - twist, forearmDirection) * hand.rotation;
                 twist = turned;
                 Vector3 knuckles = hand.rotation * Quaternion.Inverse(handRest) * (bodyRotation * outward);
                 float bent = Vector3.Angle(forearmDirection, knuckles);
-                float allowed = SoftLimit(bent, 35f, 58f);
+                float allowed = Mathf.Lerp(bent, SoftLimit(bent, 35f, 58f), limited);
                 if (bent > allowed)
                     hand.rotation =
                         Quaternion.AngleAxis(allowed - bent, Vector3.Cross(forearmDirection, knuckles)) * hand.rotation;
@@ -1742,8 +1772,9 @@ namespace DotGalacticos
             }
 
             float deltaTime = Time.deltaTime;
+            // Eller düşmandayken kurma kolu bekler, silah omza dönünce çekilir
             if (bolt != null)
-                bolt.Rate = Moves.HandRate;
+                bolt.Rate = inHand > 0f ? 0f : Moves.HandRate;
             if (deltaTime > 0f && pose != null)
             {
                 UpdateSteps(deltaTime);
@@ -1763,7 +1794,9 @@ namespace DotGalacticos
 
             if (pose != null)
             {
-                if (gun != null)
+                if (gun != null && inHand > 0f)
+                    PlaceGunInHand();
+                else if (gun != null)
                     PlaceGun();
                 else
                     PlaceEmptyHands();
@@ -1781,11 +1814,16 @@ namespace DotGalacticos
             handling?.Update(deltaTime);
             if (throwTime >= 0f)
                 UpdateThrow(deltaTime);
-            bool isBusy = IsReloadingGun;
+            float shareBefore = inHand;
+            UpdateGunInHand(deltaTime);
+            if (shareBefore > 0f && inHand <= 0f && gun != null)
+                gunBody = PlaceShoulders();
+            bool isBusy = IsReloadingGun || GunInHand;
             bool isRunning = player.isRunning;
             bool isAiming =
                 gun != null && shootController.isAiming && !isBusy && !isWorking && !isRunning && throwTime < 0f;
 
+            wallBlend *= 1f - InHandShare;
             aimBlend = Mathf.MoveTowards(aimBlend, isAiming ? 1f : 0f, AimSpeed * 0.5f * deltaTime);
             triggerBlend = Approach(
                 triggerBlend, isAiming || shootController.IsFiring && !isBusy && !isRunning ? 1f : 0f, 18f, deltaTime);
@@ -1816,7 +1854,8 @@ namespace DotGalacticos
             // Silah duvarın içine girmesin.
             float obstacle = 0f;
             if (
-                Physics.Raycast(
+                inHand <= 0f
+                && Physics.Raycast(
                     CameraRoot.position,
                     CameraRoot.forward,
                     out RaycastHit hit,
@@ -1882,7 +1921,7 @@ namespace DotGalacticos
             float lookDown = Mathf.InverseLerp(-0.4f, -0.95f, CameraRoot.forward.y) * held;
             offset += Vector3.up * (0.14f * lookDown * (1f - aim));
             offset += new Vector3(-sway.x, sway.y, 0f) * (0.006f * steady);
-            offset += Vector3.back * (pose.Kick * kick);
+            offset += Vector3.back * (pose.Kick * kick * (1f - InHandShare));
             if (gun != null)
                 offset += Melee.GunTremor * steady;
             offset += leapLag * Mathf.Lerp(1f, 0.15f, aim);
@@ -1900,7 +1939,7 @@ namespace DotGalacticos
                     - 4f * workBlend
                     + 12f * sprint
                     + 25f * wall
-                    - kick * pose.Kick * 60f * Mathf.Lerp(1f, 0.6f, aim)
+                    - (1f - InHandShare) * kick * pose.Kick * 60f * Mathf.Lerp(1f, 0.6f, aim)
                     - sway.y * steady
                     + Mathf.Sin(Time.time * 1.3f) * BreathAngle * aim,
                 -20f * sprint

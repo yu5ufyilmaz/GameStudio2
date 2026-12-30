@@ -7,7 +7,7 @@ using UnityEngine;
 namespace DotGalacticos.Events
 {
     // Oyuncu bölüme sandalyeye bağlı başlar. Önce sandalyeyi iki yana sallayıp devirir (A, D), sonra yerde
-    // ipleri koparır (Q). Sandalye bu adımın altındaki küplerdir; adımın baktığı yön oyuncunun baktığı yöndür.
+    // ipleri koparır (Q). Sırtı dönük bekleyen düşman, sandalye devrilince döner. Sandalye bu adımın altındaki küplerdir; adımın baktığı yön oyuncunun baktığı yöndür.
     // Olayın başından beri bağlıdır, bu adım oynayınca kurtulmaya başlayabilir.
     [StepName("Sandalyeye bağlı başlangıç")]
     [AddComponentMenu("Sins/Event Steps/Bound To Chair")]
@@ -76,7 +76,7 @@ namespace DotGalacticos.Events
             LessonHud hud = LessonHud.Get();
 
             // Aynı yana üst üste basmak sallamaz; durunca sandalye yavaş yavaş yerine oturur
-            hud.Show("[A] [D] Rock the chair", "Left, right, left, right. Do not stop.");
+            hud.Show("[A] [D] Rock the chair", "His back is turned. Left, right, left, right. Do not stop.");
             float swing = 0f;
             float last = 0f;
             while (swing < rocks)
@@ -102,6 +102,7 @@ namespace DotGalacticos.Events
             view.Melee.PushCamera(new Vector3(-4f, 3f * last, -22f * last));
             yield return new WaitForSeconds(0.28f);
             Break(last);
+            TurnGuards(owner);
             GameAudio.Play("Impact.Wood", transform.position, 1f, 0.7f);
             GameAudio.Play("Finish.HeadOnWood", transform.position, 0.8f, 0.8f);
             GameAudio.PlayOwn("Body.Fall");
@@ -126,6 +127,20 @@ namespace DotGalacticos.Events
             hud.Hide();
             melee.Unbind();
             yield return new WaitForSeconds(0.5f);
+        }
+
+        // Sırtı dönük bekleyenler gürültüye döner
+        private void TurnGuards(GameEvent owner)
+        {
+            foreach (EnemyController enemy in owner.Enemies)
+            {
+                if (IsDead(enemy) || !enemy.IsPassive)
+                    continue;
+                Vector3 way = transform.position - enemy.transform.position;
+                way.y = 0f;
+                if (way.sqrMagnitude > 0.01f)
+                    enemy.HoldPost(enemy.transform.position, Quaternion.LookRotation(way));
+            }
         }
 
         // Sandalye parçalarına ayrılır
