@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using System.Collections.Generic;
 using DotGalacticos;
 using DotGalacticos.Melee;
@@ -148,6 +149,7 @@ public class EnemyReactions : MonoBehaviour
         rig.RootCollider = GetComponent<CharacterController>();
         reactions = gameObject.AddComponent<PhysicalReactionController>();
         reactions.Profile = Reaction;
+        gameObject.AddComponent<BodyFallSound>().Follow(this, reactions);
         locomotion = gameObject.AddComponent<ActorLocomotion>();
         locomotion.Profile = Mobility;
         locomotion.BodyScale = ActorRigBuilder.LegLength(animator) / Mobility.ReferenceLegLength;
@@ -664,6 +666,7 @@ public class EnemyReactions : MonoBehaviour
     {
         IsHeld = false;
         fightPose.StopTumble();
+        fightPose.StopPull();
         // Fizik gövdesi, düşmeden önceki halini hatırlar; çarpışma gövdesi açık olmalı
         if (root != null)
             root.enabled = true;
@@ -815,13 +818,59 @@ public class EnemyReactions : MonoBehaviour
         }
     }
 
+    // Oyuncunun farkında değil: arkasından sessizce yaklaşılıp öldürülebilir. Kurşunla ölmeyen adlı düşmanlar hariç.
+    public bool IsUnaware =>
+        CanBeKnockedDown && IsStanding && !IsHeld && !IsDazed && !IsLeaping && !RefusesBullets
+        && !receiver.IsDying && !reactions.IsStumbling && !locomotion.IsRecovering
+        && (tactics == null || !tactics.IsAware)
+        && (melee == null || !melee.IsEngaged);
+
+    // Kancada asılı kaldı; cesedi yere gömülmez
+    public bool IsHung { get; private set; }
+
+    // İnfaz: kancaya takılır ve orada asılı kalır. point: kancanın ucu
+    public void HangOn(Vector3 point)
+    {
+        Finish(Vector3.down, 0f, false);
+        Rigidbody part = rig.FindBody(BodyRegion.Torso, ChestPoint);
+        if (part == null || !rig.IsPhysical)
+            return;
+        IsHung = true;
+        part.linearVelocity = Vector3.zero;
+        ConfigurableJoint hook = part.gameObject.AddComponent<ConfigurableJoint>();
+        hook.anchor = part.transform.InverseTransformPoint(point);
+        hook.autoConfigureConnectedAnchor = false;
+        hook.connectedAnchor = point;
+        hook.xMotion = hook.yMotion = hook.zMotion = ConfigurableJointMotion.Locked;
+        CombatEffects.BloodSpurt(ChestPoint + transform.forward * 0.12f, transform.forward + Vector3.up * 0.2f, 1f);
+    }
+
+    // Ölen gövdenin son kasılması
+    public void Twitch(Vector3 impulse)
+    {
+        if (rig.IsPhysical)
+            rig.ApplyImpulse(rig.FindBody(BodyRegion.Pelvis, hips.position), impulse, hips.position);
+    }
+
+    // İnfaz: korkuluğun üstünden boşluğa atılır, düşerken ölür
+    public void Fling(Vector3 velocity)
+    {
+        Finish(Vector3.down, 0f, false);
+        rig.ApplyImpulse(rig.FindBody(BodyRegion.Torso, chest.position), velocity * 22f, chest.position);
+        rig.ApplyImpulse(rig.FindBody(BodyRegion.Pelvis, hips.position), velocity * 22f, hips.position);
+    }
+
     // İnfazın son anı: hemen ölür, gövde verilen yöne yığılır. bursts: kafa dağılır
     public void Finish(Vector3 direction, float force, bool bursts)
     {
         if (!IsReady || health.CurrentHealth <= 0)
             return;
+        // Gövde, ellerdeki son duruşundan yığılsın; animasyondaki dik haline sıçramasın
         if (IsHeld)
+        {
+            fightPose.ApplyNow();
             EndHold();
+        }
         isBlowPending = false;
         blowPose.Release();
         int dealt = health.CurrentHealth;
@@ -958,12 +1007,8 @@ public class EnemyReactions : MonoBehaviour
         blowPose.Strike(HeadPoint, shoveWay, 1f, 1.2f * settings.Reaction);
         blowPose.Release();
         staggerUntil = Time.time + 0.6f;
-        if (settings.Thud.Length > 0)
-            AudioSource.PlayClipAtPoint(
-                settings.Thud[Random.Range(0, settings.Thud.Length)],
-                wall.point,
-                settings.Volume * PlayerPrefs.GetFloat("SFXVolume", 1f)
-            );
+        MeleeSettings.PlayAt(settings.Thud, wall.point, 1f, 0.6f);
+        GameAudio.Play(Surfaces.Of(wall) == SurfaceKind.Metal ? "Finish.HeadOnSteel" : "Finish.HeadOnWood", wall.point, 0.5f);
 
         bool isFinal = SlamDamage >= health.CurrentHealth;
         if (isFinal)

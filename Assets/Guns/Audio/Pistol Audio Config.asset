@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Pistol Audio Config
   m_EditorClassIdentifier: 
   Volume: 0.515
+  FireEvent: Gun.Pistol
   FireClips:
   - {fileID: 8300000, guid: 9024b5d5ce49ff049996a67dd6eb2733, type: 3}
   - {fileID: 8300000, guid: 01f907a19fd90344dadd36f0529b35dc, type: 3}

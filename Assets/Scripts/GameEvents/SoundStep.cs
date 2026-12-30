@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using System.Collections;
 using UnityEngine;
 
@@ -7,6 +8,10 @@ namespace DotGalacticos.Events
     [AddComponentMenu("Sins/Event Steps/Sound")]
     public class SoundStep : EventStep
     {
+        [Tooltip("Katmanlı ses (Assets/Resources/Audio). Seçilirse aşağıdaki dosyaların yerine o çalar")]
+        [SerializeField]
+        private SoundEvent sound;
+
         [Tooltip("Birden fazlaysa rastgele biri çalar")]
         [SerializeField]
         private AudioClip[] clips = new AudioClip[0];
@@ -23,26 +28,23 @@ namespace DotGalacticos.Events
         [SerializeField]
         private float range = 25f;
 
-        private AudioSource source;
-
         public override IEnumerator Play(GameEvent owner)
         {
-            if (clips.Length == 0)
-                yield break;
-            if (source == null)
+            if (sound != null)
             {
-                source = gameObject.AddComponent<AudioSource>();
-                source.playOnAwake = false;
+                if (isInWorld)
+                    GameAudio.Play(sound, transform.position, volume);
+                else
+                    GameAudio.PlayOwn(sound, volume);
+                yield break;
             }
-            AudioClip clip = clips[Random.Range(0, clips.Length)];
+            AudioClip clip = clips.Length > 0 ? clips[Random.Range(0, clips.Length)] : null;
             if (clip == null)
                 yield break;
-            source.clip = clip;
-            source.volume = volume * SoundVolume;
-            source.spatialBlend = isInWorld ? 1f : 0f;
-            source.minDistance = 1.5f;
-            source.maxDistance = range;
-            source.Play();
+            if (isInWorld)
+                GameAudio.PlayClip(clip, transform.position, volume, SoundBus.World, 1f, range);
+            else
+                GameAudio.PlayOwnClip(clip, volume, SoundBus.World);
             yield return new WaitForSeconds(clip.length);
         }
     }

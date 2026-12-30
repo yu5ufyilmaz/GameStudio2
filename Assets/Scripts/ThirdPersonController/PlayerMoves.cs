@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using DotGalacticos.Guns.Demo;
 using DotGalacticos.Melee;
 using System.Collections.Generic;
@@ -144,6 +145,7 @@ namespace DotGalacticos
 
         private bool IsSliding => stance == Stance.Lying && stanceTime < LieTime;
         public float ShotPower => stance == Stance.Leaping || IsSliding ? LeapDamage : 1f;
+        public bool IsDiving => stance == Stance.Leaping || IsSliding;
         public float Evasion => stance == Stance.Leaping || IsSliding ? LeapEvasion : 0f;
 
         // Kalkarken bacaklar gövdenin altına toplanır (0-1)
@@ -272,7 +274,8 @@ namespace DotGalacticos
                     {
                         Enter(Stance.Lying);
                         Jolt(new Vector3(6f, 0f, 5f * Side), new Vector3(0f, -0.07f, 0f));
-                        MeleeSettings.PlayAt(MeleeSettings.Current.Thud, transform.position, 0.8f, 0.6f);
+                        GameAudio.PlayOwn("Body.Fall", 0.6f);
+                        GameAudio.PlayOwn("Step.Land");
                     }
                     break;
 
@@ -323,7 +326,8 @@ namespace DotGalacticos
             Enter(Stance.Leaping);
             player.Hop(LeapHeight);
             Jolt(new Vector3(-3f, 0f, -4f * Side), new Vector3(0f, -0.05f, 0f));
-            MeleeSettings.PlayAt(MeleeSettings.Current.Whoosh, transform.position + Vector3.up, 0.9f, 0.5f);
+            GameAudio.PlayOwn("Melee.Whoosh", 0.9f, 0.75f);
+            GameAudio.PlayOwn("Foley.Raise");
         }
 
         private float Side => Vector3.Dot(LeapDirection, transform.right);

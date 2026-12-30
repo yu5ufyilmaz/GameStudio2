@@ -22,7 +22,13 @@ namespace DotGalacticos.Guns
         // Silah modellerinin namlusu kendi -Z yönüne bakar; tutuşlar ise namlu +Z yazılır.
         public static readonly Quaternion ModelFacing = Quaternion.Euler(0f, 180f, 0f);
 
-        // Pompalının beş fişeği, ateş sırasıyla, ve tamburdaki açıları (derece)
+        // Altıncı yuvanın karşısındaki fişek (ShellNames'teki sırası)
+        private const int OppositeShell = 2;
+
+        // Karşılıklı iki yuvanın arası (metre)
+        private const float ShellDistance = 0.0806f;
+
+        // Pompalının modeldeki beş fişeği, ateş sırasıyla
         private static readonly string[] ShellNames =
         {
             "Cercle.015", "Cercle.014", "Cercle.012", "Cercle.011", "Cercle.013",
@@ -71,9 +77,20 @@ namespace DotGalacticos.Guns
                     foreach (Transform child in parts[GunPart.Cylinder].Node)
                         if (child.name == shell)
                             shells.Add(child);
+                // Modelde altı yuva ama beş fişek var; altıncısı, tam karşıdaki fişeğin eşi
+                if (shells.Count == ShellNames.Length)
+                    shells.Add(CopyAcross(shells[OppositeShell]));
                 Shells = shells.ToArray();
                 Show(GunPart.Shell, false);
             }
+        }
+
+        private Transform CopyAcross(Transform shell)
+        {
+            Transform copy = UnityEngine.Object.Instantiate(shell.gameObject, shell.parent).transform;
+            copy.name = "Cercle.016";
+            copy.localPosition = shell.localPosition + Vector3.right * (ShellDistance / unit);
+            return copy;
         }
 
         private static Dictionary<GunPart, Part> Describe(GunType type)
@@ -173,6 +190,7 @@ namespace DotGalacticos.Guns
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.linearVelocity = velocity + (owner != null ? owner.velocity : Vector3.zero);
             body.angularVelocity = spin;
+            dropped.AddComponent<Sound.DropSound>().Sound = mass < 0.06f ? "Prop.Casing" : "Prop.MagazineDrop";
             UnityEngine.Object.Destroy(dropped, DroppedLifetime);
         }
     }

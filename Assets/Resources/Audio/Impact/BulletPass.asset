@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: BulletPass
+  m_EditorClassIdentifier: 
+  Bus: 1
+  Volume: 1.1
+  MinDistance: 2.5
+  Range: 12
+  Occlusion: 0
+  Reverb: 0.4
+  Priority: 60
+  Cooldown: 0.04
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "V\u0131nlama"
+    Clips:
+    - {fileID: 8300000, guid: b86a8cd68234d44da9002542e3a59703, type: 3}
+    - {fileID: 8300000, guid: fdc79969dab2986d97e4028fb78b4fe2, type: 3}
+    - {fileID: 8300000, guid: 1181c63bb0ec9a1e14995e3bb17b69dd, type: 3}
+    - {fileID: 8300000, guid: ce6538d59bb6d712e4ef0fedb9671220, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.09
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 3

@@ -1,0 +1,104 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: PorcelainBreak
+  m_EditorClassIdentifier: 
+  Bus: 2
+  Volume: 0.75
+  MinDistance: 2.5
+  Range: 40
+  Occlusion: 1
+  Reverb: 1
+  Priority: 30
+  Cooldown: 0
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "K\u0131r\u0131lma"
+    Clips:
+    - {fileID: 8300000, guid: 7b21e8f6bd1d2be6ecba118d0ceef102, type: 3}
+    - {fileID: 8300000, guid: 53a7c171668aa6e77ba00c3723639174, type: 3}
+    - {fileID: 8300000, guid: 0488326887fda55f3b39b8a72115efdb, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Par\u00e7alar"
+    Clips:
+    - {fileID: 8300000, guid: 383b1a3b4947f18159ca169b37c9f7da, type: 3}
+    - {fileID: 8300000, guid: 9d5f97e2b44ed66a334162e86a28d000, type: 3}
+    - {fileID: 8300000, guid: cfeb1253fcd74e68932d9ac57c6fd284, type: 3}
+    Volume: 0.6
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0.18
+    DelaySpread: 0.1
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Darbe"
+    Clips:
+    - {fileID: 8300000, guid: b44910d6f331fb456e9fe5268bde58bf, type: 3}
+    - {fileID: 8300000, guid: a47e232117d28f4a2698ef050a2da106, type: 3}
+    - {fileID: 8300000, guid: 60ec49982d00079645608472cae1ba74, type: 3}
+    Volume: 0.6
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Bas"
+    Clips:
+    - {fileID: 8300000, guid: 2159d7b5ed7b1f4562dd6176f95065ab, type: 3}
+    - {fileID: 8300000, guid: 24594fd55c382373a6003afab64bdc46, type: 3}
+    - {fileID: 8300000, guid: f4fe18d6e24776abd1b50f343a1a80f1, type: 3}
+    - {fileID: 8300000, guid: 334c78c2f1df77234280d3d04715dd0c, type: 3}
+    Volume: 0.7
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0

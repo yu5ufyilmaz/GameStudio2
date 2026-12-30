@@ -1,0 +1,127 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: Flesh
+  m_EditorClassIdentifier: 
+  Bus: 2
+  Volume: 0.58
+  MinDistance: 2
+  Range: 32
+  Occlusion: 1
+  Reverb: 1
+  Priority: 50
+  Cooldown: 0.02
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Ten"
+    Clips:
+    - {fileID: 8300000, guid: a7c21b42b71a7f493ff8a4259b5cfd95, type: 3}
+    - {fileID: 8300000, guid: 50559cbb0221e14949379ae4519f1086, type: 3}
+    - {fileID: 8300000, guid: 17492d6b0b18b5c84914aa24c1166eba, type: 3}
+    - {fileID: 8300000, guid: c05bb48e2da984a1a705297f4a151dd0, type: 3}
+    Volume: 0.85
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.06
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Et"
+    Clips:
+    - {fileID: 8300000, guid: de121a3d4c13e93cf78d587cb0139d6a, type: 3}
+    - {fileID: 8300000, guid: 49202428ed0dda4935d75c60f28f40e2, type: 3}
+    - {fileID: 8300000, guid: 96d9e7e1e34b3a56b1d288050f665dda, type: 3}
+    - {fileID: 8300000, guid: 572ab35a508addc1440fd1883694fa5c, type: 3}
+    Volume: 0.9
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.06
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0.35
+    Limit: 0
+  - Name: "Kuma\u015f"
+    Clips:
+    - {fileID: 8300000, guid: 9b9a5d14bd323c454c29621cb5b21920, type: 3}
+    - {fileID: 8300000, guid: 7ad3b9a47e6d5fee5e058c655f48e970, type: 3}
+    - {fileID: 8300000, guid: 6f635955369388b65eb70ecee36bb29f, type: 3}
+    - {fileID: 8300000, guid: c1a31ed2fa2671458f090e6b220fbe41, type: 3}
+    Volume: 0.45
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Bas"
+    Clips:
+    - {fileID: 8300000, guid: 2159d7b5ed7b1f4562dd6176f95065ab, type: 3}
+    - {fileID: 8300000, guid: 24594fd55c382373a6003afab64bdc46, type: 3}
+    - {fileID: 8300000, guid: f4fe18d6e24776abd1b50f343a1a80f1, type: 3}
+    - {fileID: 8300000, guid: 334c78c2f1df77234280d3d04715dd0c, type: 3}
+    Volume: 0.6
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0.6
+    Limit: 2
+  - Name: "Islak"
+    Clips:
+    - {fileID: 8300000, guid: 9a64ac45bb99fd4d4039c906d266041e, type: 3}
+    - {fileID: 8300000, guid: b384329d48f1d9ad1fb3eb961511c61e, type: 3}
+    - {fileID: 8300000, guid: f473e51a2d16055feb8f24cabe859870, type: 3}
+    - {fileID: 8300000, guid: 34bf98c57d48120711c312d64236777c, type: 3}
+    Volume: 0.4
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0.02
+    DelaySpread: 0.02
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0.9
+    Limit: 0

@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: Soft
+  m_EditorClassIdentifier: 
+  Bus: 1
+  Volume: 0.85
+  MinDistance: 2.5
+  Range: 60
+  Occlusion: 1
+  Reverb: 1
+  Priority: 90
+  Cooldown: 0
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Vuru\u015f"
+    Clips:
+    - {fileID: 8300000, guid: 8ec9cf0b86a5ec333c4dfb531957cc67, type: 3}
+    - {fileID: 8300000, guid: 92ef28069da6fcb39118a6fa314c962f, type: 3}
+    - {fileID: 8300000, guid: 971c6244f9555d39652e4f459a020cd6, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.07
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 4
+  - Name: "K\u0131r\u0131nt\u0131"
+    Clips:
+    - {fileID: 8300000, guid: 7c404f80c26f0a1e6bcaca611c975e1c, type: 3}
+    - {fileID: 8300000, guid: 19af2cdea28004b3bec3a7c0eb4d83f3, type: 3}
+    - {fileID: 8300000, guid: ba40b13e21896b75d780b37af06d4cb6, type: 3}
+    Volume: 0.55
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.08
+    Delay: 0.05
+    DelaySpread: 0.08
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 22
+    Fade: 10
+    MinStrength: 0
+    Limit: 3

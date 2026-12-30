@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: Wood
+  m_EditorClassIdentifier: 
+  Bus: 1
+  Volume: 0.85
+  MinDistance: 2.5
+  Range: 60
+  Occlusion: 1
+  Reverb: 1
+  Priority: 90
+  Cooldown: 0
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Vuru\u015f"
+    Clips:
+    - {fileID: 8300000, guid: ba7225e9dc4616923516c411d9d2f791, type: 3}
+    - {fileID: 8300000, guid: 6b3105cbdd628412d442ca1588aa93b2, type: 3}
+    - {fileID: 8300000, guid: c11ae80284339ba2b855c3e31c65c436, type: 3}
+    - {fileID: 8300000, guid: c4e5575e6f64c7b5055bfacb92a17cda, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.07
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 4
+  - Name: "K\u0131r\u0131nt\u0131"
+    Clips:
+    - {fileID: 8300000, guid: 7fa819ce5fb60f5258176f959d5f2e68, type: 3}
+    - {fileID: 8300000, guid: f5f80c3287324b7da1aaadf2f372524b, type: 3}
+    - {fileID: 8300000, guid: 9df11e8d9c4773d7244fa54d114b3929, type: 3}
+    - {fileID: 8300000, guid: b0e50bbd71d99f756f8b67eaf5d2bd1c, type: 3}
+    Volume: 0.55
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.08
+    Delay: 0.05
+    DelaySpread: 0.08
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 22
+    Fade: 10
+    MinStrength: 0
+    Limit: 3

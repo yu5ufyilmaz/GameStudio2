@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using DotGalacticos.Guns.Demo;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -75,8 +76,6 @@ namespace DotGalacticos.Melee
         private Fighter fighter;
         private InputAction leftAction;
         private InputAction rightAction;
-        private AudioSource[] voices;
-        private int nextVoice;
 
         private readonly Collider[] found = new Collider[64];
 
@@ -141,14 +140,6 @@ namespace DotGalacticos.Melee
             PlayerInput input = GetComponent<PlayerInput>();
             leftAction = input.actions["Shoot"];
             rightAction = input.actions["Aim"];
-
-            voices = new AudioSource[9];
-            for (int i = 0; i < voices.Length; i++)
-            {
-                voices[i] = gameObject.AddComponent<AudioSource>();
-                voices[i].playOnAwake = false;
-                voices[i].spatialBlend = 0f;
-            }
 
             view.LimbsPlaced += OnLimbsPlaced;
             health.OnDeath += OnDeath;
@@ -1008,15 +999,7 @@ namespace DotGalacticos.Melee
 
         private void Play(AudioClip[] clips, float volume, float pitch)
         {
-            if (clips == null || clips.Length == 0)
-                return;
-            AudioSource voice = voices[nextVoice];
-            nextVoice = (nextVoice + 1) % voices.Length;
-            voice.pitch = pitch * Random.Range(0.94f, 1.06f);
-            voice.PlayOneShot(
-                clips[Random.Range(0, clips.Length)],
-                volume * settings.Volume * PlayerPrefs.GetFloat("SFXVolume", 1f)
-            );
+            CombatSounds.Melee(clips, transform.position, volume, pitch, true);
         }
     }
 }

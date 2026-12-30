@@ -89,6 +89,10 @@ namespace DotGalacticos.Melee
         // Kafa kavrarken parmaklar yumruk olmaz
         public bool IsOpen { get; set; }
 
+        // Tek elin parmaklarının açılma payı: 0 öteki elle aynı, 1 gevşek ve açık. Bir el kafayı kavrarken öteki kumaşı sıkar.
+        public float LeftOpen { get; set; }
+        public float RightOpen { get; set; }
+
         // Dövüşte parmakların ne kadar kapanacağı: 1 yumruk, 0.5 bir şey kavrıyor
         public float Curl { get; set; } = 1f;
 

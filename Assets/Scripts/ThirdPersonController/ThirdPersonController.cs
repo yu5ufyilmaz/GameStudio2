@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using System.Collections;
 using DotGalacticos.Guns.Demo;
 using UnityEngine;
@@ -32,18 +33,6 @@ namespace DotGalacticos
 
         [Tooltip("Hareket girişini yumuşatma hızını ayarlayın")]
         public float SmoothInputSpeed = 0.2f;
-
-        public AudioClip LandingAudioClip;
-        public AudioClip[] FootstepAudioClips;
-
-        [Range(0, 1)]
-        public float FootstepAudioVolume = 0.5f;
-
-        [Range(0, 1)]
-        public float DieAudioVolume = 0.5f;
-
-        [Range(0, 1)]
-        public float HurtAudioVolume = 0.5f;
 
         [Space(10)]
         [Tooltip("The height the player can jump")]
@@ -616,7 +605,6 @@ namespace DotGalacticos
 
         IEnumerator JumpAwayRoutine(bool isRight)
         {
-            FootstepAudioVolume = PlayerPrefs.GetFloat("SFXVolume") * 0.5f;
             if (isJumpAway)
                 yield break; // Eğer zaten jumping durumundaysak, işlemi durdur
 
@@ -637,11 +625,7 @@ namespace DotGalacticos
             _shootController.DodgeIK(0f);
 
             float timer = 0;
-            AudioSource.PlayClipAtPoint(
-                dodgeAuido,
-                transform.TransformPoint(_controller.center),
-                FootstepAudioVolume
-            );
+            GameAudio.PlayOwnClip(dodgeAuido, 0.5f, SoundBus.Foley);
 
             while (timer < dodgeTimer)
             {
@@ -773,68 +757,32 @@ namespace DotGalacticos
 
         private void OnFootStep(AnimationEvent animationEvent)
         {
-            FootstepAudioVolume = PlayerPrefs.GetFloat("SFXVolume") * 0.5f;
             // Yürüme ve koşma karışırken iki klip de aynı adımı bildirir, bir kez çalsın.
             if (animationEvent.animatorClipInfo.weight > 0.3f && Time.time > _nextFootstepTime)
             {
-                if (FootstepAudioClips.Length > 0)
-                {
-                    _nextFootstepTime = Time.time + 0.15f;
-                    var index = Random.Range(0, FootstepAudioClips.Length);
-                    AudioSource.PlayClipAtPoint(
-                        FootstepAudioClips[index],
-                        transform.TransformPoint(_controller.center),
-                        FootstepAudioVolume
-                    );
-                }
+                _nextFootstepTime = Time.time + 0.15f;
+                Vector3 velocity = _controller.velocity;
+                velocity.y = 0f;
+                CombatSounds.Step(transform.position, velocity.magnitude, true);
             }
         }
 
         private void OnDieSound(AnimationEvent animationEvent)
         {
-            DieAudioVolume = PlayerPrefs.GetFloat("SFXVolume") * 0.5f;
-            if (animationEvent.animatorClipInfo.weight > 0.5f)
-            {
-                if (DieAudioClips.Length > 0)
-                {
-                    var index = Random.Range(0, DieAudioClips.Length);
-                    AudioSource.PlayClipAtPoint(
-                        DieAudioClips[index],
-                        transform.TransformPoint(_controller.center),
-                        DieAudioVolume
-                    );
-                }
-            }
+            if (animationEvent.animatorClipInfo.weight > 0.5f && DieAudioClips.Length > 0)
+                GameAudio.PlayOwnClip(DieAudioClips[Random.Range(0, DieAudioClips.Length)], 0.5f);
         }
 
         private void OnHurtSound(AnimationEvent animationEvent)
         {
-            HurtAudioVolume = PlayerPrefs.GetFloat("SFXVolume") * 0.5f;
-            if (animationEvent.animatorClipInfo.weight > 0.5f)
-            {
-                if (HurtAudioClips.Length > 0)
-                {
-                    var index = Random.Range(0, HurtAudioClips.Length);
-                    AudioSource.PlayClipAtPoint(
-                        HurtAudioClips[index],
-                        transform.TransformPoint(_controller.center),
-                        HurtAudioVolume
-                    );
-                }
-            }
+            if (animationEvent.animatorClipInfo.weight > 0.5f && HurtAudioClips.Length > 0)
+                GameAudio.PlayOwnClip(HurtAudioClips[Random.Range(0, HurtAudioClips.Length)], 0.5f);
         }
 
         private void OnLand(AnimationEvent animationEvent)
         {
-            FootstepAudioVolume = PlayerPrefs.GetFloat("SFXVolume") * 0.5f;
             if (animationEvent.animatorClipInfo.weight > 0.5f)
-            {
-                AudioSource.PlayClipAtPoint(
-                    LandingAudioClip,
-                    transform.TransformPoint(_controller.center),
-                    FootstepAudioVolume
-                );
-            }
+                GameAudio.PlayOwn("Step.Land");
         }
 
         // Video bittiğinde çağrılacak metod

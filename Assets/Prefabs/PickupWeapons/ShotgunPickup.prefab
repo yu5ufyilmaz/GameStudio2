@@ -45,5 +45,5 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Gun: {fileID: 11400000, guid: 0e8f2aa8ade87594382fba24c05432be, type: 2}
-  currentClipAmmo: 5
+  currentClipAmmo: 6
   currentAmmo: 10

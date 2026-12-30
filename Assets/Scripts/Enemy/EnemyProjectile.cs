@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using UnityEngine;
 
 namespace DotGalacticos.Enemy
@@ -36,6 +37,7 @@ namespace DotGalacticos.Enemy
         private float travelled;
         private EnemyController owner;
         private LineRenderer tracer;
+        private bool hasPassed;
 
         public void Launch(Vector3 origin, Vector3 aimDirection, float bulletSpeed, float bulletDamage, EnemyController shooter)
         {
@@ -73,6 +75,7 @@ namespace DotGalacticos.Enemy
                 {
                     int before = player.CurrentHealth;
                     player.TakeDamage(Mathf.RoundToInt(damage), hit.point);
+                    GameAudio.PlayOwn("Impact.Flesh");
                     if (owner != null)
                         owner.ReportHurt(before);
                 }
@@ -82,6 +85,8 @@ namespace DotGalacticos.Enemy
                 return;
             }
 
+            if (!hasPassed)
+                hasPassed = CombatSounds.BulletPass(start + direction * travelled, start + direction * (travelled + step));
             travelled += step;
             tracer.enabled = true;
             tracer.SetPosition(0, start + direction * Mathf.Max(0f, travelled - TracerLength));

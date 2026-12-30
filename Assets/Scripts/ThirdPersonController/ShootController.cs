@@ -60,6 +60,7 @@ namespace DotGalacticos.Guns.Demo
         private Camera mainCamera;
         private ThirdPersonController thirdPersonController;
         private FirstPersonView firstPersonView;
+        private CharacterController body;
 
         [Header("Referanslar")]
         [SerializeField]
@@ -87,6 +88,7 @@ namespace DotGalacticos.Guns.Demo
             mainCamera = Camera.main;
             thirdPersonController = GetComponent<ThirdPersonController>();
             firstPersonView = GetComponent<FirstPersonView>();
+            body = GetComponent<CharacterController>();
             audioSource = gameObject.AddComponent<AudioSource>();
             rig1 = GameObject.Find("Aim Rig").GetComponent<Rig>();
             rig2 = GameObject.Find("Left Hand Rig").GetComponent<Rig>();
@@ -110,6 +112,52 @@ namespace DotGalacticos.Guns.Demo
             Cursor.lockState = CursorLockMode.Locked;
         }
 
+        // Nişan almadan ateşin sapmasını değiştiren haller
+        private const float MovingSpread = 0.12f; // saniyede bir metre hız başına
+        private const float CrouchedSpread = 0.75f;
+        private const float DivingSpread = 0.4f; // atlayış nişansız ateş içindir
+        private const float BloomRecovery = 5f; // derece/saniye
+
+        private float bloom;
+        private int seenShots;
+        private GunScriptableObject bloomGun;
+
+        // Merminin ekranın ortasından en çok ne kadar sapabileceği (derece); nişan alınca sıfıra iner
+        public float HipSpread { get; private set; }
+
+        private void UpdateHipSpread(GunScriptableObject gun)
+        {
+            if (gun != bloomGun)
+            {
+                bloomGun = gun;
+                seenShots = gun.ShotCount;
+                bloom = 0f;
+            }
+
+            ShootScriptableObject config = gun.ShootConfig;
+            float rate = firstPersonView != null ? firstPersonView.Moves.HandRate : 1f;
+            bloom = Mathf.Max(0f, bloom - BloomRecovery * rate * Time.deltaTime);
+            bloom = Mathf.Min(bloom + (gun.ShotCount - seenShots) * config.HipBloom, config.HipSpread);
+            seenShots = gun.ShotCount;
+
+            float spread = config.HipSpread + bloom;
+            if (firstPersonView != null)
+            {
+                PlayerMoves moves = firstPersonView.Moves;
+                if (moves.IsDiving)
+                    spread *= DivingSpread;
+                else
+                {
+                    Vector3 velocity = body != null ? body.velocity : Vector3.zero;
+                    velocity.y = 0f;
+                    spread *= 1f + velocity.magnitude * MovingSpread;
+                    spread *= Mathf.Lerp(1f, CrouchedSpread, moves.CrouchAmount);
+                }
+                spread *= 1f - firstPersonView.AimAmount;
+            }
+            HipSpread = spread;
+        }
+
         // Yere devrilmişken ateş edilemez; PlayerMelee ayarlar
         public bool IsBlocked { get; set; }
 
@@ -129,6 +177,8 @@ namespace DotGalacticos.Guns.Demo
                 Aim();
                 return;
             }
+
+            UpdateHipSpread(GunSelector.ActiveGun);
 
             AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
 
@@ -177,7 +227,8 @@ namespace DotGalacticos.Guns.Demo
                                 mainCamera.transform.forward
                             ),
                         firstPersonView != null ? firstPersonView.Moves.HandRate : 1f,
-                        firstPersonView != null ? firstPersonView.Moves.ShotPower : 1f
+                        firstPersonView != null ? firstPersonView.Moves.ShotPower : 1f,
+                        HipSpread
                     );
 
                 Aim();

@@ -335,7 +335,7 @@ namespace DotGalacticos.Melee
 
             arms.Loose = Mathf.MoveTowards(arms.Loose, fighter.State == FighterState.Ready ? 1f : 0f, 6f * deltaTime);
             // Yakasından tutulunca düşmanın bileklerini kavrar
-            arms.Curl = fighter.State == FighterState.Grabbed ? 0.55f : 1f;
+            arms.Curl = fighter.State == FighterState.Grabbed ? 0.55f : fighter.State == FighterState.Finishing ? grasp : 1f;
             TendFlung(deltaTime);
 
             // Darbenin ittiği kadar kayar. Vuruşun kendi atılması sürerken onu bozmaz.

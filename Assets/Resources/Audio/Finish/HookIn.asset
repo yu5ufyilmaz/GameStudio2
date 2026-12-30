@@ -1,0 +1,106 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: HookIn
+  m_EditorClassIdentifier: 
+  Bus: 2
+  Volume: 1
+  MinDistance: 2.5
+  Range: 40
+  Occlusion: 1
+  Reverb: 1
+  Priority: 30
+  Cooldown: 0
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Kanca"
+    Clips:
+    - {fileID: 8300000, guid: 65dc89e899bd184c0f69ea8c900c9106, type: 3}
+    - {fileID: 8300000, guid: 8b07937191ed3e0588f6145a8be1be00, type: 3}
+    - {fileID: 8300000, guid: c12874a24ad97eef14328c1c02d52408, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Islak"
+    Clips:
+    - {fileID: 8300000, guid: 9a64ac45bb99fd4d4039c906d266041e, type: 3}
+    - {fileID: 8300000, guid: b384329d48f1d9ad1fb3eb961511c61e, type: 3}
+    - {fileID: 8300000, guid: f473e51a2d16055feb8f24cabe859870, type: 3}
+    - {fileID: 8300000, guid: 34bf98c57d48120711c312d64236777c, type: 3}
+    Volume: 0.8
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0.02
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Kemik"
+    Clips:
+    - {fileID: 8300000, guid: 73b121e72222c58f7de2bf91f95aa9aa, type: 3}
+    - {fileID: 8300000, guid: d4047a7456d1f981e7062e9e8f0a4c1a, type: 3}
+    - {fileID: 8300000, guid: 2eb2946acaa1dd939c9d6f715ac1c5aa, type: 3}
+    - {fileID: 8300000, guid: e056b87f98aba6b02339c4e2ff44f97f, type: 3}
+    Volume: 0.4
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0.03
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Zincir"
+    Clips:
+    - {fileID: 8300000, guid: ff5e6a6fc2abacfa68a0cd1c5c0d25f0, type: 3}
+    - {fileID: 8300000, guid: dd46f79814f12b5ebe268cbd21a3298a, type: 3}
+    - {fileID: 8300000, guid: b29d0dac77d3e246fa995416a2c6d74c, type: 3}
+    - {fileID: 8300000, guid: b2cff16a046d1e28d777434540566223, type: 3}
+    Volume: 0.7
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0.14
+    DelaySpread: 0.06
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0

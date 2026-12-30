@@ -1,0 +1,14 @@
+Bu klasördeki sesler gerçek kayıtlardan kesildi ve işlendi. Hepsi CC0: ticari oyunda ücretsiz,
+isim vermeden kullanılabilir.
+
+Silahlar, mekanik sesler, kovanlar
+  The Free Firearm Sound Library (Ben Jaszczak ve ekibi), CC0 1.0
+  https://opengameart.org/content/the-free-firearm-sound-library
+
+Darbe, adım, kapı, cam, su, ortam ve arayüz
+  CC0 ses koleksiyonu: Kenney (Impact Sounds, RPG Audio), Ben Burnes (Organic Wooshes, Kitchen Knives),
+  Red Eclipse ambience (garsipal), Warfork oyuncu sesleri, sfx-kit, Karoryfer perküsyon ve numaralı CC0 paketler
+  https://github.com/robj1925/free-sfx-library
+
+Tamamen kayıt olmayan, kodla üretilen ya da kodla tamamlanan katmanlar:
+  silahların "Punch" bası, "TailIn" oda yankısı, mermi sekmesinin tınısı, "Sizzle" cızırtısı.

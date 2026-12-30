@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using System.Collections;
 using UnityEngine;
 
@@ -37,8 +38,7 @@ namespace DotGalacticos.Events
 
         public override IEnumerator Play(GameEvent owner)
         {
-            if (sound != null)
-                AudioSource.PlayClipAtPoint(sound, transform.position, SoundVolume);
+            GameAudio.PlayClip(sound, transform.position);
             float end = Time.time + flickerTime;
             bool isOn = false;
             while (Time.time < end)

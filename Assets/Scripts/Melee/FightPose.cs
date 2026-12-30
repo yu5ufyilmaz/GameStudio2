@@ -332,5 +332,61 @@ namespace DotGalacticos.Melee
             Right = new FightArm(V(0.18f, 0.0f, 0.32f), V(-0.7f, 0f, 0.4f), V(0.8f, -0.7f, 0f)),
             Yaw = 0f, Lean = -14f, HeadPitch = -30f, Hips = V(0f, -0.06f, 0.05f),
         };
+
+        // Kafasından sürüklenen: kollar önünde tutunacak bir şey arar
+        public static readonly FightPose Dragged = new FightPose
+        {
+            Left = new FightArm(V(-0.24f, -0.20f, 0.36f), V(0.3f, -0.9f, 0.4f), V(-0.9f, -0.4f, -0.3f)),
+            Right = new FightArm(V(0.26f, -0.14f, 0.30f), V(-0.3f, -0.9f, 0.4f), V(0.9f, -0.4f, -0.3f)),
+            Lean = 20f, Hips = V(0f, -0.10f, -0.04f),
+        };
+
+        // İki eliyle önündeki kenara dayanıp kendini geri itmeye çalışır
+        public static readonly FightPose Braced = new FightPose
+        {
+            Left = new FightArm(V(-0.26f, -0.34f, 0.20f), V(0f, -1f, 0.3f), V(-1f, 0.3f, -0.6f)),
+            Right = new FightArm(V(0.26f, -0.34f, 0.20f), V(0f, -1f, 0.3f), V(1f, 0.3f, -0.6f)),
+            Lean = 30f, Hips = V(0f, -0.10f, 0f), Clinch = 1f,
+        };
+
+        // Gücü bitti: kollar yere sarkar
+        public static readonly FightPose Limp = new FightPose
+        {
+            Left = new FightArm(V(-0.22f, -0.46f, 0.02f), V(0.9f, 0f, -0.3f), V(-0.5f, 0f, -1f)),
+            Right = new FightArm(V(0.21f, -0.45f, 0.05f), V(-0.9f, 0f, -0.3f), V(0.5f, 0f, -1f)),
+            Lean = 26f, HeadPitch = 26f, Hips = V(0f, -0.16f, 0f),
+        };
+
+        // Yere bırakılan: dizler çözülür, oturur gibi iner
+        public static readonly FightPose Slumped = new FightPose
+        {
+            Left = new FightArm(V(-0.26f, -0.44f, 0.08f), V(0.9f, 0f, -0.3f), V(-0.8f, 0f, -0.6f)),
+            Right = new FightArm(V(0.27f, -0.42f, 0.12f), V(-0.9f, 0f, -0.3f), V(0.8f, 0f, -0.6f)),
+            HeadPitch = 20f, Hips = V(0f, -0.66f, 0f),
+        };
+
+        // Arkadan boğulan: iki eliyle boynundaki kola asılır
+        public static readonly FightPose Choked = new FightPose
+        {
+            Left = new FightArm(V(-0.08f, 0.04f, 0.20f), V(0.3f, 0.1f, -1f), V(-1f, -0.6f, 0.1f)),
+            Right = new FightArm(V(0.10f, 0.00f, 0.21f), V(-0.3f, 0.1f, -1f), V(1f, -0.6f, 0.1f)),
+            Lean = -8f, Hips = V(0f, -0.08f, 0f),
+        };
+
+        // Boğazından kaldırılmış: iki eliyle oyuncunun bileğine asılır
+        public static readonly FightPose Lifted = new FightPose
+        {
+            Left = new FightArm(V(-0.05f, -0.08f, 0.21f), V(0.6f, 0.2f, -0.6f), V(-0.9f, -0.6f, 0f)),
+            Right = new FightArm(V(0.10f, -0.10f, 0.22f), V(-0.7f, 0.2f, -0.5f), V(0.9f, -0.6f, 0f)),
+            Lean = -4f, HeadPitch = -20f,
+        };
+
+        // Sırtından kancaya geçmiş
+        public static readonly FightPose Hooked = new FightPose
+        {
+            Left = new FightArm(V(-0.36f, -0.06f, 0.26f), V(0.3f, -0.6f, 0.6f), V(-0.8f, -0.5f, -0.4f)),
+            Right = new FightArm(V(0.38f, -0.14f, 0.20f), V(-0.3f, -0.6f, 0.6f), V(0.8f, -0.5f, -0.4f)),
+            Lean = -16f, HeadPitch = -34f, HeadYaw = 10f,
+        };
     }
 }
