@@ -341,7 +341,14 @@ public class EnemyMelee : MonoBehaviour
     {
         if (reactions == null || !reactions.IsReady)
             return;
-        pose.IsOn = (IsEngaged || reactions.IsDazed || reactions.IsHeld) && reactions.CanPose;
+        pose.IsOn = (IsEngaged || reactions.IsDazed || reactions.IsHeld || reactions.IsLeaping) && reactions.CanPose;
+        // Sıçrarken duruşu, bakışı ve parmakları EnemyPounce yönetir
+        if (reactions.IsLeaping)
+        {
+            pose.Unsteady = 0f;
+            block = BlockSide.None;
+            return;
+        }
         pose.Unsteady = Mathf.MoveTowards(pose.Unsteady, reactions.IsDazed ? 1f : reactions.IsHeld ? 0.6f : 0f, 3f * Time.deltaTime);
         // Tutan ve iten el yumruk değildir
         bool isOpenHanded = (IsAttacking || phase == Phase.Contact) && IsTwoHanded(hit.Kind);

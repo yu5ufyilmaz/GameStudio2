@@ -28,6 +28,9 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     // İnfaz sürerken gelen hasar azalır; 1 normal
     public float DamageFactor { get; set; } = 1f;
 
+    // Son hasarın değdiği nokta; gösterge hasarın yönünü bundan bulur
+    public Vector3 LastHitPoint { get; private set; }
+
     public event IDamageable.TakeDamageEvent OnTakeDamage;
     public event IDamageable.DeathEvent OnDeath;
 
@@ -46,6 +49,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         int damageTaken = Mathf.Clamp(Mathf.RoundToInt(Damage * DamageFactor), 0, CurrentHealth);
 
         CurrentHealth -= damageTaken;
+        LastHitPoint = hitPoint;
 
         if (damageTaken != 0)
         {

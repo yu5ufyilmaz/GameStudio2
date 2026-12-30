@@ -285,6 +285,16 @@ public class EnemyController : MonoBehaviour
         ChangeState(EnemyState.Chase);
     }
 
+    // Oyuncunun nerede olduğunu öğrenir ve üstüne gelir; görmesi gerekmez
+    public void Alert()
+    {
+        if (isDie || playerTransform == null || navMeshAgent == null || !navMeshAgent.isOnNavMesh)
+            return;
+        lastKnownPlayerPosition = playerTransform.position;
+        if (currentState != EnemyState.Attack && currentState != EnemyState.Fight)
+            ChangeState(EnemyState.Chase);
+    }
+
     public void SetPassive(bool passive)
     {
         IsPassive = passive;

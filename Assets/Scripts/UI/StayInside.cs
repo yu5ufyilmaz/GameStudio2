@@ -10,7 +10,14 @@ public class StayInside1 : MonoBehaviour
 
     void Start()
     {
-        MinimapCam = GameObject.Find("MinimapCamera").transform;
+        // Harita kapalıyken kamerası da kapalıdır
+        GameObject map = GameObject.Find("MinimapCamera");
+        if (map == null)
+        {
+            gameObject.SetActive(false);
+            return;
+        }
+        MinimapCam = map.transform;
     }
 
     void Update()

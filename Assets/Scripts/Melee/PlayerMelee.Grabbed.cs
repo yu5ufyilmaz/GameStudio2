@@ -26,7 +26,8 @@ namespace DotGalacticos.Melee
 
         // Düşmanın iki elinin gideceği yer: köprücük kemiklerinin arası
         public Vector3 CollarPoint =>
-            view.EyePosition + Vector3.down * 0.27f + Quaternion.Euler(0f, view.EyeAngles.y, 0f) * Vector3.forward * 0.1f;
+            view.EyePosition + Vector3.down * Mathf.Lerp(0.27f, 0.16f, view.Floored)
+            + Quaternion.Euler(0f, view.EyeAngles.y, 0f) * Vector3.forward * Mathf.Lerp(0.1f, 0.2f, view.Floored);
 
         // Düşmanın elleri yetişti. Blok yakalamayı durdurmaz, ama tam anında basılan blok elleri savurur.
         public BlowResult ReceiveGrab(EnemyMelee enemy)
@@ -61,6 +62,11 @@ namespace DotGalacticos.Melee
 
         private void TendGrabbed()
         {
+            if (pinner != null)
+            {
+                TendPinned();
+                return;
+            }
             guardUntil = Time.time + settings.GuardTime;
             if (grabber == null || !grabber.IsGripping || Time.time - grabbedAt > LongestGrab)
             {
@@ -178,7 +184,7 @@ namespace DotGalacticos.Melee
             float threat = isThreatened && settings.ShowThreat ? Mathf.InverseLerp(0.55f, 0.12f, timeLeft) : 0f;
             BlockSide from = Fighter.Needed(kind, isOnRight);
             hud.ShowThreat(from != BlockSide.Right ? threat : 0f, from != BlockSide.Left ? threat : 0f);
-            hud.ShowHint(!isUnarmed ? null : Hint(isThreatened, kind));
+            hud.ShowHint(pinner != null ? "[Q] [Q] [Q] Throw him off" : !isUnarmed ? null : Hint(isThreatened, kind));
         }
 
         private string Hint(bool isThreatened, StrikeKind kind)

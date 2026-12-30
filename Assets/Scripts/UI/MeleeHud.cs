@@ -1,4 +1,3 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,7 +9,7 @@ public class MeleeHud : MonoBehaviour
 
     private Image leftEdge;
     private Image rightEdge;
-    private TextMeshProUGUI label;
+    private KeyText label;
     private float left;
     private float right;
 
@@ -31,11 +30,7 @@ public class MeleeHud : MonoBehaviour
     // Boş metin yazıyı gizler
     public void ShowHint(string text)
     {
-        bool isVisible = !string.IsNullOrEmpty(text);
-        if (isVisible && label.text != text)
-            label.text = text;
-        if (label.enabled != isVisible)
-            label.enabled = isVisible;
+        label.Show(text);
     }
 
     private static float Fade(Image edge, float now, float goal)
@@ -48,33 +43,12 @@ public class MeleeHud : MonoBehaviour
 
     private void Build()
     {
-        var canvas = gameObject.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 4;
-        var scaler = gameObject.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight = 1f;
+        UiKit.MakeCanvas(gameObject, 4, false);
+        leftEdge = Edge("Left", 0f);
+        rightEdge = Edge("Right", 1f);
 
-        const int size = 64;
-        var texture = new Texture2D(size, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-        for (int x = 0; x < size; x++)
-        {
-            float fall = 1f - x / (size - 1f);
-            texture.SetPixel(x, 0, new Color(1f, 1f, 1f, fall * fall));
-        }
-        texture.Apply();
-        Sprite gradient = Sprite.Create(texture, new Rect(0f, 0f, size, 1f), new Vector2(0.5f, 0.5f));
-        leftEdge = Edge("Left", gradient, 0f);
-        rightEdge = Edge("Right", gradient, 1f);
-
-        label = Child("Hint").AddComponent<TextMeshProUGUI>();
-        label.fontSize = 28f;
-        label.alignment = TextAlignmentOptions.Center;
-        label.raycastTarget = false;
-        label.enabled = false;
-        label.rectTransform.sizeDelta = new Vector2(1100f, 60f);
-        label.rectTransform.anchoredPosition = new Vector2(0f, -200f);
+        label = KeyText.Create(transform, "Hint", UiKit.Center, new Vector2(0f, -215f), 40f, true);
+        label.Show(null);
     }
 
     private GameObject Child(string childName)
@@ -84,10 +58,10 @@ public class MeleeHud : MonoBehaviour
         return child;
     }
 
-    private Image Edge(string edgeName, Sprite gradient, float side)
+    private Image Edge(string edgeName, float side)
     {
         Image edge = Child(edgeName).AddComponent<Image>();
-        edge.sprite = gradient;
+        edge.sprite = UiKit.Shade;
         edge.raycastTarget = false;
         edge.enabled = false;
         RectTransform rect = edge.rectTransform;

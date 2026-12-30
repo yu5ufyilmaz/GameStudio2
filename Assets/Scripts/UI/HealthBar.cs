@@ -7,11 +7,15 @@ public class HealthBar : MonoBehaviour
 
     void Start()
     {
-        slider = GameObject.Find("HealthBar").GetComponent<Slider>();
+        // Eski çubuk kapalı; canı artık GameHud gösteriyor
+        GameObject bar = GameObject.Find("HealthBar");
+        if (bar != null)
+            slider = bar.GetComponent<Slider>();
     }
 
     public void SetHealth(int health)
     {
-        slider.value = health;
+        if (slider != null)
+            slider.value = health;
     }
 }
