@@ -39,6 +39,8 @@ namespace DotGalacticos.Melee
         {
             float weight = blow.Move.Weight;
             float power = Mathf.Clamp(Mathf.Pow(weight, 0.75f) * Mathf.Lerp(0.55f, 1f, share), 0.5f, 1.7f);
+            // Öfkeliyken yediğini daha az hisseder
+            power *= Mathf.Lerp(1f, 0.6f, fury);
             // Direkt her seferinde aynı yere inmez
             float drift = from != 0f ? from : Random.value < 0.5f ? 1f : -1f;
             bool isLow = blow.Kind == StrikeKind.Kick;
@@ -75,7 +77,7 @@ namespace DotGalacticos.Melee
             isWinceLow = isLow;
 
             if (!isLow)
-                flinch.Daze(0.13f * weight * weight * share);
+                flinch.Daze(0.13f * weight * weight * share * (1f - 0.6f * fury));
             hurtScreen.Hit(from, power, isLow ? 0f : share * weight);
 
             Play(settings.Flesh, 1f, 0.82f);
@@ -124,7 +126,7 @@ namespace DotGalacticos.Melee
         private void TendPain(float deltaTime)
         {
             flinch.Tick(deltaTime);
-            hurtScreen.Tick(flinch.Dizzy, deltaTime);
+            hurtScreen.Tick(flinch.Dizzy, Mathf.SmoothStep(0f, 1f, fury), deltaTime);
         }
 
         // Ağır çekimde sesler boğuklaşır (0-1)

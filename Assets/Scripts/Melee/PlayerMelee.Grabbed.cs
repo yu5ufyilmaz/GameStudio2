@@ -124,6 +124,12 @@ namespace DotGalacticos.Melee
             grabber = null;
             if (!IsAlive || fighter.State == FighterState.Finishing)
                 return;
+            // Yarıda kalan fırlatma, savrulurken kolları yönetmeyi sürdürmesin
+            if (fighter.State == FighterState.Grabbing)
+            {
+                StopRoutine();
+                arms.EndStrike();
+            }
             fighter.State = FighterState.Staggered;
             staggeredUntil = 0f;
             Stagger(stagger);

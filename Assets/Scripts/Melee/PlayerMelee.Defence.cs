@@ -41,11 +41,6 @@ namespace DotGalacticos.Melee
         private Vector3 shove;
         private float swayUntil;
 
-        private float rage;
-        private float rageHeldUntil;
-        private float handBlood;
-        private AudioSource breath;
-
         public bool IsAlive => enabled && health.CurrentHealth > 0;
         public bool IsUnarmed => guns.IsUnarmed;
 
@@ -56,12 +51,6 @@ namespace DotGalacticos.Melee
 
         // İnfaz sırasında kimse vuramaz
         public bool IsUntouchable => fighter != null && fighter.State == FighterState.Finishing;
-
-        public bool IsEnraged { get; private set; }
-
-        // 0-1; göstergede mühür bununla kızarır
-        public float Rage => rage / 100f;
-        private float RagePower => IsEnraged ? 1.2f : 1f;
 
         #region Blok
 
@@ -222,7 +211,7 @@ namespace DotGalacticos.Melee
 
             // Yanlış yanı kapatan blok darbenin yarısını keser
             float share = isUp ? settings.WrongBlockDamage : 1f;
-            health.TakeDamage(Mathf.Max(1, Mathf.RoundToInt(blow.Damage * share)), blow.Point);
+            health.TakeDamage(Mathf.Max(1, Mathf.RoundToInt(blow.Damage * share * RageHide)), blow.Point);
             AddRage(4f);
 
             float power = weight * Mathf.Lerp(0.6f, 1f, share);
@@ -235,7 +224,7 @@ namespace DotGalacticos.Melee
             bool isBroken = fighter.LoseBalance(blow.Move.Balance * 0.85f * share);
             if (isBroken)
                 BreakGuard();
-            else if (weight > 1.3f || fighter.State == FighterState.Windup)
+            else if (!IsEnraged && (weight > 1.3f || fighter.State == FighterState.Windup))
                 // Ağır darbe elindeki vuruşu yarıda keser; hafifi sadece sarsar
                 Stagger(0.18f + 0.1f * weight);
             if (weight > 1.5f && held != null)
@@ -341,6 +330,7 @@ namespace DotGalacticos.Melee
                 : Time.time - winceFrom < 0.4f ? 0.55f
                 : held != null ? 0.5f
                 : fighter.State == FighterState.Blocking ? 0.6f
+                : IsEnraged ? 1.15f
                 : 1f;
 
             arms.Loose = Mathf.MoveTowards(arms.Loose, fighter.State == FighterState.Ready ? 1f : 0f, 6f * deltaTime);
@@ -382,8 +372,8 @@ namespace DotGalacticos.Melee
 
         private void PlaceStance(bool isBroken)
         {
-            HandPose left = settings.LeftGuard;
-            HandPose right = settings.RightGuard;
+            HandPose left = arms.Guard(0);
+            HandPose right = arms.Guard(1);
             float turn = 0f;
             Vector3 lean = Vector3.zero;
             float speed = 17f;
@@ -428,6 +418,12 @@ namespace DotGalacticos.Melee
                 left = right = settings.Clutch;
                 speed = 24f;
             }
+            else if (IsRoaring && held == null)
+            {
+                left = right = RoarHands;
+                speed = 15f;
+                lean = new Vector3(0f, 0.02f, -0.02f);
+            }
             // Sol el yakadayken sağ yumruk vurmaya hazır, yüzün önünü kapatmadan yanda bekler
             else if (held != null)
                 right.Wrist += new Vector3(0.055f, -0.015f, -0.05f);
@@ -437,17 +433,6 @@ namespace DotGalacticos.Melee
         }
 
         #region Öfke
-
-        // Öfke vurdukça, savuşturdukça ve öldürdükçe birikir. Çubuğu yok: eller titrer ve kanlanır, nefes sertleşir.
-        private void AddRage(float amount)
-        {
-            if (!IsRageUnlocked)
-                return;
-            rage = Mathf.Min(100f, rage + amount);
-            rageHeldUntil = Time.time + 5f;
-            if (rage >= 100f)
-                IsEnraged = true;
-        }
 
         private void CountHit(EnemyReactions enemy, bool isHead, float weight)
         {
@@ -459,35 +444,6 @@ namespace DotGalacticos.Melee
             holdHits++;
             if (move.IsKnee)
                 FoldHeld();
-        }
-
-        private void TendRage(float deltaTime)
-        {
-            if (Time.time > rageHeldUntil)
-                rage = Mathf.MoveTowards(rage, 0f, 9f * deltaTime);
-            if (rage < 45f)
-                IsEnraged = false;
-            // Kan öfkeden çok daha yavaş kurur
-            handBlood = Mathf.MoveTowards(handBlood, 0f, deltaTime / 90f);
-            view.ShowBlood(handBlood);
-
-            if (settings.Breath == null)
-                return;
-            float loud = Mathf.InverseLerp(35f, 100f, rage);
-            if (breath == null)
-            {
-                if (loud <= 0f)
-                    return;
-                breath = gameObject.AddComponent<AudioSource>();
-                breath.clip = settings.Breath;
-                breath.loop = true;
-                breath.spatialBlend = 0f;
-                breath.volume = 0f;
-                breath.Play();
-            }
-            breath.volume = Mathf.MoveTowards(
-                breath.volume, loud * 0.5f * settings.Volume * PlayerPrefs.GetFloat("SFXVolume", 1f), 0.5f * deltaTime);
-            breath.pitch = Mathf.Lerp(0.9f, 1.25f, loud);
         }
 
         #endregion
