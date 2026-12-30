@@ -69,6 +69,23 @@ public class EnemyAim : MonoBehaviour
         Magazine = new Vector3(-0.0016f, 0f, -0.012f),
     };
 
+    // Otomatik tabanca, g18.fbx (metre ölçüsünde)
+    private static readonly GunShape G18 = new GunShape
+    {
+        Barrel = Vector3.back,
+        Top = Vector3.up,
+        Muzzle = new Vector3(0f, 0.118f, -0.136f),
+        GripTop = new Vector3(0f, 0.085f, 0.015f),
+        GripBottom = new Vector3(0f, 0.003f, 0.039f),
+        GripHalfDepth = 0.025f,
+        GripHalfWidth = 0.012f,
+        Trigger = new Vector3(0f, 0.077f, -0.032f),
+        ThumbRest = new Vector3(0.02f, 0.098f, -0.03f),
+        Scale = 1.05f,
+        Tilt = 14f,
+        Magazine = new Vector3(0f, -0.02f, 0.044f),
+    };
+
     // Adam'ın Senzora'daki tabancası, M1911.fbx (metre ölçüsünde, 21 cm)
     private static readonly GunShape M1911 = new GunShape
     {
@@ -257,7 +274,7 @@ public class EnemyAim : MonoBehaviour
     }
 
     private static bool IsKnown(GunType type) =>
-        type == GunType.Rifle || type == GunType.Shotgun || type == GunType.Kar98 || type == GunType.M1911;
+        type == GunType.G18 || type == GunType.Rifle || type == GunType.Shotgun || type == GunType.Kar98 || type == GunType.M1911;
 
     private static GunShape ShapeOf(GunType type)
     {
@@ -269,6 +286,8 @@ public class EnemyAim : MonoBehaviour
                 return Shotgun;
             case GunType.Kar98:
                 return Kar98;
+            case GunType.G18:
+                return G18;
             default:
                 return M1911;
         }

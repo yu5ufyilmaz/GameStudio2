@@ -83,6 +83,18 @@ public sealed class EnemyWeaponUse
                 WorksBolt = true;
                 spareClips = 2;
                 break;
+            case GunType.G18:
+                Interval = 0.1f;
+                BurstMin = 3;
+                BurstMax = 5;
+                RestMin = 0.7f;
+                RestMax = 1.4f;
+                Damage = 5f;
+                Error = 3.6f;
+                Closest = 3f;
+                Ideal = 7f;
+                Farthest = 18f;
+                break;
             case GunType.M1911:
                 spareClips = Random.Range(1, 3);
                 break;

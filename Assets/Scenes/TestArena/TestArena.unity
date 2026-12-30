@@ -12163,7 +12163,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 0e8f2aa8ade87594382fba24c05432be, type: 2}
   - {fileID: 11400000, guid: cff60c0f33b963e0f290ff2ad4cbe71e, type: 2}
   - {fileID: 11400000, guid: af06463ad2f6ac349a9409829a5a4551, type: 2}
-  - {fileID: 11400000, guid: cff60c0f33b963e0f290ff2ad4cbe71e, type: 2}
+  - {fileID: 11400000, guid: 0bf32b5d4f44b3b855bae50bc45bd1d7, type: 2}
   TargetRespawnTime: 4
   RestartAfterDeath: 3
 --- !u!4 &500000003
