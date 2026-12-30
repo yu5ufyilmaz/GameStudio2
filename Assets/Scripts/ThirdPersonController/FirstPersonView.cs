@@ -236,6 +236,19 @@ namespace DotGalacticos
         private const string FrontSightName = "FrontSight";
 
         private Transform viewModel;
+
+        // Dirsekte üst kol ile ön kolun ortasında duran kemik; deri burada ezilmesin
+        private readonly Dictionary<string, Quaternion> elbowRests = new Dictionary<string, Quaternion>();
+
+        // Bileğin son dönüşü; ters yöne sıçramasın
+        private readonly float[] lastTwist = new float[2];
+
+        // Dirseğin baktığı yön: önceki karede ve şimdi (kamera uzayı)
+        private readonly Vector3[] elbowFrom = new Vector3[2];
+        private readonly Vector3[] elbowBend = new Vector3[2];
+        private readonly Vector3[] armFrom = new Vector3[2];
+        private readonly Vector3[] armWay = new Vector3[2];
+        private readonly float[] elbowTime = new float[2];
         private Transform armRoot;
         private Vector3 armRootPosition;
         private Quaternion armRootRotation;
@@ -316,6 +329,15 @@ namespace DotGalacticos
         private Vector2 sway;
         private Vector3 lastLookAngles;
 
+        // Boş kolların ağırlığı: bakış dönerken, yürümeye başlarken ve yere inerken eller geriden gelir,
+        // biraz geçip yerine oturur (metre, kamera uzayı)
+        private Vector3 heft;
+        private Vector3 heftSpeed;
+        private Vector3 lastVelocity;
+        private Vector3 smoothPush;
+        private const float HeftRate = 11f;
+        private const float HeftDamping = 0.62f;
+
         private bool isDead;
         private float deathTime;
         private float eyeHeight;
@@ -379,7 +401,9 @@ namespace DotGalacticos
         // Dünyadaki bir noktanın, ellerin yazıldığı kamera uzayındaki yeri
         public Vector3 ToCamera(Vector3 point) => viewModel.InverseTransformPoint(point);
 
-        public Vector3 WristPoint(bool right) => bones[Prefix + (right ? "R" : "L") + "_Hand"].position;
+        // Duruşların yazıldığı bilek noktası. Görünen bilek bunun WristShift kadar önündedir.
+        public Vector3 WristPoint(bool right) =>
+            bones[Prefix + (right ? "R" : "L") + "_Hand"].position - FistDirection(right) * FirstPersonArms.WristShift;
 
         // Yumruğun önü: parmak köklerinin biraz ilerisi
         public Vector3 FistDirection(bool right)
@@ -499,12 +523,25 @@ namespace DotGalacticos
             viewModel.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
 
             armRoot = CopyBone(Skeleton, viewModel, bones);
+            FirstPersonArms.ShapeHands(bones);
             foreach (Transform bone in bones.Values)
                 restRotations[bone] = bone.localRotation;
             armRootPosition = armRoot.localPosition;
             armRootRotation = armRoot.localRotation;
 
-            // Bu kopyada sadece kollar görünür. Gövde, boyun ve bacaklar kameranın arkasındaki tek
+            foreach (string side in new[] { "R", "L" })
+                elbowRests[side] =
+                    Quaternion.Inverse(bones[Prefix + side + "_Upperarm"].rotation)
+                    * bones[Prefix + side + "_ElbowShareBone"].rotation;
+
+            if (FirstPersonArms.Build(viewModel, bones, Renderers[0]))
+            {
+                foreach (SkinnedMeshRenderer source in Renderers)
+                    source.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                return;
+            }
+
+            // Kol modeli yoksa karakterin kendi derisi çizilir. Gövde, boyun ve bacaklar kameranın arkasındaki tek
             // noktaya toplanır, yoksa aşağı bakınca görünen gövdenin üstüne binerler.
             Transform hidden = new GameObject("Hidden").transform;
             hidden.SetParent(viewModel, false);
@@ -977,10 +1014,10 @@ namespace DotGalacticos
             fistHand = LocalRotations(fingerJoints);
 
             ResetHands();
-            CurlFingers("R", 48f, 55f, 34f, 45f, 0f, 0f);
-            CurlFingers("L", 48f, 55f, 34f, 45f, 0f, 0f);
-            WrapThumb("R", 15f, 35f, 20f);
-            WrapThumb("L", 15f, 35f, 20f);
+            CurlFingers("R", 36f, 48f, 32f, 42f, 0f, 0f);
+            CurlFingers("L", 36f, 48f, 32f, 42f, 0f, 0f);
+            WrapThumb("R", 6f, 24f, 18f);
+            WrapThumb("L", 6f, 24f, 18f);
             looseHand = LocalRotations(fingerJoints);
 
             ResetHands();
@@ -1050,6 +1087,7 @@ namespace DotGalacticos
         {
             viewModel.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
             tension = Mathf.MoveTowards(tension, Mathf.SmoothStep(0f, 1f, Melee.Weight), 9f * Time.deltaTime);
+            Melee.SettleBody(Time.deltaTime);
             // Bakış aşağı inince sarkan kollar kamerayla dönmez, gövdeyle kalır
             toBody = Quaternion.Inverse(viewRotation) * transform.rotation;
             // Omuzlar kalçanın tersine döner: öne giden kolun omzu da öne gelir
@@ -1091,10 +1129,11 @@ namespace DotGalacticos
 
             return new HandPose
             {
-                Wrist = Vector3.Scale(shoulder, mirror) + ToBody(upper * upperLength + lower * lowerLength, mirror),
+                Wrist = Vector3.Scale(shoulder, mirror)
+                    + ToBody(upper * upperLength + lower * lowerLength - hand * FirstPersonArms.WristShift, mirror),
                 Fingers = ToBody(hand, mirror),
-                // Avuç uyluğa, koşarken biraz da yere bakar
-                Palm = ToBody(Vector3.Lerp(new Vector3(-1f, -0.1f, -0.28f), new Vector3(-0.75f, -0.75f, -0.1f), sprintBlend), mirror),
+                // Avuç uyluğa ve arkaya, el öne geldikçe ve koşarken yere bakar
+                Palm = ToBody(Vector3.Lerp(new Vector3(-0.65f, -0.4f - 0.25f * ahead, -0.7f + 0.45f * ahead), new Vector3(-0.75f, -0.75f, -0.1f), sprintBlend), mirror),
                 Elbow = ToBody(new Vector3(0.35f, -0.25f, -1f), mirror),
             };
         }
@@ -1135,7 +1174,8 @@ namespace DotGalacticos
 
             BendArm(
                 side,
-                Vector3.Scale(hand.Wrist, mirror),
+                Vector3.Scale(hand.Wrist + hand.Fingers.normalized * FirstPersonArms.WristShift, mirror)
+                    + heft * (Melee.IsStriking ? 0.35f : 1f),
                 handRotation,
                 Vector3.Scale(hand.Elbow, mirror),
                 bodyRotation
@@ -1199,7 +1239,7 @@ namespace DotGalacticos
                 * bones[Prefix + "L_Hand"].rotation;
             BendArm(
                 "L",
-                model.TransformPoint(pose.LeftPalm) - fingers * PalmToWrist,
+                model.TransformPoint(pose.LeftPalm) - fingers * (PalmToWrist - FirstPersonArms.WristShift),
                 leftRotation,
                 LeftElbowHint,
                 bodyRotation
@@ -1237,6 +1277,10 @@ namespace DotGalacticos
 
             model.SetPositionAndRotation(gunPose.position, gunPose.rotation);
             bolt.GetWrist(out Vector3 wrist, out Quaternion wristRotation);
+            Transform hand = bones[Prefix + "R_Hand"];
+            wrist += wristRotation
+                * (Quaternion.Inverse(hand.rotation) * (hand.position - bones[Prefix + "R_Forearm"].position).normalized)
+                * FirstPersonArms.WristShift;
             BendArm(
                 "R",
                 Vector3.Lerp(gripWrist, wrist, weight),
@@ -1331,6 +1375,40 @@ namespace DotGalacticos
             target.rotation = Quaternion.AngleAxis(angle, axis) * target.rotation;
         }
 
+        // Dirsek yeni yönüne bir anda dönmez. Kol dümdüzken yön bir karede tersine dönebiliyor, ön kol da
+        // onunla fırıl fırıl dönüyordu. Aynı karede yeniden çağrılınca (yumruk yüzeyde durunca) ikinci kez ilerlemez.
+        private Vector3 FollowElbow(int arm, Vector3 target, Vector3 direction)
+        {
+            if (elbowTime[arm] != Time.time)
+            {
+                elbowTime[arm] = Time.time;
+                elbowFrom[arm] = elbowBend[arm];
+                armFrom[arm] = armWay[arm];
+            }
+            // Kol yön değiştirince dirsek de onunla birlikte taşınır
+            Vector3 from = Vector3.ProjectOnPlane(
+                Quaternion.FromToRotation(armFrom[arm], direction) * elbowFrom[arm], direction).normalized;
+            if (from.sqrMagnitude > 0.5f)
+            {
+                float turn = Vector3.SignedAngle(from, target, direction) * (1f - Mathf.Exp(-20f * Time.deltaTime));
+                float most = 900f * Time.deltaTime;
+                target = Quaternion.AngleAxis(Mathf.Clamp(turn, -most, most), direction) * from;
+            }
+            elbowBend[arm] = target;
+            armWay[arm] = direction;
+            return target;
+        }
+
+        // easy'ye kadar olduğu gibi, ondan sonra yavaşlayarak limit'e yaklaşır
+        private static float SoftLimit(float angle, float easy, float limit)
+        {
+            float size = Mathf.Abs(angle);
+            if (size <= easy)
+                return angle;
+            float room = limit - easy;
+            return (limit - room * Mathf.Exp(-(size - easy) / room)) * (angle < 0f ? -1f : 1f);
+        }
+
         // İki kemikli kol çözümü: omuz sabit, bilek istenen yere, dirsek ipucu yönüne.
         private void BendArm(
             string side,
@@ -1354,7 +1432,12 @@ namespace DotGalacticos
 
             Vector3 toWrist = wrist - shoulder;
             Vector3 direction = toWrist.normalized;
-            float distance = Mathf.Min(toWrist.magnitude, (upperLength + lowerLength) * 0.999f);
+            // Kol sonuna kadar uzanırken dirsek birden kilitlenmez, sınıra yumuşak yaklaşır
+            float reach = (upperLength + lowerLength) * 0.998f;
+            float ease = reach * 0.05f;
+            float distance = toWrist.magnitude;
+            if (distance > reach - ease)
+                distance = reach - ease * Mathf.Exp(-(distance - reach + ease) / ease);
 
             float cos = Mathf.Clamp(
                 (upperLength * upperLength + distance * distance - lowerLength * lowerLength)
@@ -1363,6 +1446,8 @@ namespace DotGalacticos
                 1f
             );
             Vector3 bend = Vector3.ProjectOnPlane(elbowHint, direction).normalized;
+            if (gun == null)
+                bend = FollowElbow(side == "R" ? 1 : 0, bend, direction);
             Vector3 elbow =
                 shoulder
                 + direction * (upperLength * cos)
@@ -1389,8 +1474,31 @@ namespace DotGalacticos
                 Vector3.ProjectOnPlane(palmNow, forearmDirection),
                 forearmDirection
             );
+            // Yarım turun üstünde açı işaret değiştirir ve ön kol çırpınır; bir önceki karedeki yönde kalır
+            int arm = side == "R" ? 1 : 0;
+            if (twist - lastTwist[arm] > 180f && twist > 120f)
+                twist -= 360f;
+            else if (lastTwist[arm] - twist > 180f && twist < -120f)
+                twist += 360f;
+            lastTwist[arm] = twist;
+            if (gun == null)
+            {
+                // Boş el gerçek bir bileğin dönebileceğinden fazla dönmez, yoksa kumaş sıkılmış gibi durur
+                float turned = SoftLimit(twist, 75f, 105f);
+                hand.rotation = Quaternion.AngleAxis(turned - twist, forearmDirection) * hand.rotation;
+                twist = turned;
+                Vector3 knuckles = hand.rotation * Quaternion.Inverse(handRest) * (bodyRotation * outward);
+                float bent = Vector3.Angle(forearmDirection, knuckles);
+                float allowed = SoftLimit(bent, 35f, 58f);
+                if (bent > allowed)
+                    hand.rotation =
+                        Quaternion.AngleAxis(allowed - bent, Vector3.Cross(forearmDirection, knuckles)) * hand.rotation;
+            }
             Turn(side + "_ForearmTwist01", forearmDirection, twist * 0.35f);
             Turn(side + "_ForearmTwist02", forearmDirection, twist * 0.4f);
+
+            Transform share = bones[Prefix + side + "_ElbowShareBone"];
+            share.rotation = Quaternion.Slerp(upperArm.rotation * elbowRests[side], forearm.rotation * restRotations[share], 0.5f);
         }
 
         #endregion
@@ -1464,6 +1572,8 @@ namespace DotGalacticos
             Vector2 swayTarget = Vector2.ClampMagnitude(turn / deltaTime * 0.01f, 3f);
             sway = Vector2.Lerp(sway, swayTarget, 1f - Mathf.Exp(-10f * deltaTime));
 
+            UpdateHeft(turn / deltaTime, deltaTime);
+
             // Silah duvarın içine girmesin.
             float obstacle = 0f;
             if (
@@ -1478,6 +1588,31 @@ namespace DotGalacticos
             )
                 obstacle = pose.Length - hit.distance;
             wallBlend = Approach(wallBlend, obstacle, 15f, deltaTime);
+        }
+
+        // turnRate: bakışın dönme hızı (derece/sn; x sağa, y aşağı)
+        private void UpdateHeft(Vector2 turnRate, float deltaTime)
+        {
+            // Hareketin değişimi: hızlanınca eller geride kalır, yere inince çöker
+            Vector3 velocity = characterController.velocity;
+            Vector3 push = transform.InverseTransformDirection(velocity - lastVelocity) / deltaTime;
+            lastVelocity = velocity;
+            smoothPush = Vector3.Lerp(smoothPush, Vector3.ClampMagnitude(push, 30f), 1f - Mathf.Exp(-18f * deltaTime));
+
+            Vector2 drag = Vector2.ClampMagnitude(turnRate * 0.00016f, 0.045f);
+            var target = new Vector3(
+                -drag.x - smoothPush.x * 0.0011f,
+                drag.y - smoothPush.y * 0.0016f,
+                -smoothPush.z * 0.0014f
+            );
+            int steps = Mathf.Max(1, Mathf.CeilToInt(deltaTime / 0.005f));
+            float step = deltaTime / steps;
+            for (int i = 0; i < steps; i++)
+            {
+                heftSpeed += ((target - heft) * (HeftRate * HeftRate) - heftSpeed * (2f * HeftDamping * HeftRate)) * step;
+                heft += heftSpeed * step;
+            }
+            heft = Vector3.ClampMagnitude(heft, 0.07f);
         }
 
         private void PlaceViewModel()

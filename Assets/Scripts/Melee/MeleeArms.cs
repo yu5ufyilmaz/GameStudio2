@@ -7,7 +7,10 @@ namespace DotGalacticos.Melee
     public class MeleeArms
     {
         // Vuruşun sona doğru hızlanması; büyüdükçe yumruk geç ve sert çıkar
-        private const float Acceleration = 1.7f;
+        private const float Acceleration = 2f;
+
+        // Vuruştan önce gövdenin ters yana kurulma payı; güç omuzdan değil belden gelir
+        private const float WindupTurn = 0.3f;
 
         // Toparlanmanın bu kadarı savurup geçmeye gider
         private const float FollowShare = 0.3f;
@@ -76,9 +79,6 @@ namespace DotGalacticos.Melee
         // Darbe kollarda bu kadar asılı kalır, sonra kollar geri iter (saniye)
         private float braceLeft;
 
-        // Ellerin titremesi (metre): öfke, biten denge
-        public float Tremble { get; set; }
-
         // Gardda yaylanma payı; blokta kollar kaskatıdır
         public float Loose { get; set; } = 1f;
 
@@ -98,8 +98,18 @@ namespace DotGalacticos.Melee
         // Vuran yumruğun hedefe doğru kayması (sağ ele göre, metre)
         public Vector3 AimOffset { get; set; }
 
-        public float BodyYaw => yaw * Weight;
-        public Vector3 BodyPush => push * Weight;
+        public float BodyYaw { get; private set; }
+        public Vector3 BodyPush { get; private set; }
+
+        // Omuzlar da eller gibi yeni harekete hızını koruyarak geçer; yoksa kol gövdeden kopar gibi sıçrar
+        private bool isBodyJoining;
+        private float yawGap;
+        private float yawGapSpeed;
+        private float yawSpeed;
+        private Vector3 pushGap;
+        private Vector3 pushGapSpeed;
+        private Vector3 pushSpeed;
+        private float settledAt = -1f;
         public Vector3 CameraAngles => shake + lean;
 
         // Kameranın itilmeden sonra toplanma hızı
@@ -117,6 +127,39 @@ namespace DotGalacticos.Melee
 
         private static float Side(int hand) => hand == 1 ? 1f : -1f;
 
+        // Eller yerleştirilmeden önce her karede bir kez: omuzların gösterilecek yeri
+        public void SettleBody(float deltaTime)
+        {
+            if (settledAt == Time.time || deltaTime <= 0f)
+                return;
+            settledAt = Time.time;
+            float yawNow = yaw * Weight;
+            Vector3 pushNow = push * Weight;
+            if (isBodyJoining)
+            {
+                isBodyJoining = false;
+                yawGap = BodyYaw + yawSpeed * deltaTime - yawNow;
+                yawGapSpeed = yawSpeed;
+                pushGap = BodyPush + pushSpeed * deltaTime - pushNow;
+                pushGapSpeed = pushSpeed;
+            }
+            else
+            {
+                const float rate = 22f;
+                float decay = Mathf.Exp(-rate * deltaTime);
+                float yawPull = yawGapSpeed + yawGap * rate;
+                yawGap = (yawGap + yawPull * deltaTime) * decay;
+                yawGapSpeed = (yawGapSpeed - yawPull * rate * deltaTime) * decay;
+                Vector3 pull = pushGapSpeed + pushGap * rate;
+                pushGap = (pushGap + pull * deltaTime) * decay;
+                pushGapSpeed = (pushGapSpeed - pull * (rate * deltaTime)) * decay;
+            }
+            yawSpeed = (yawNow + yawGap - BodyYaw) / deltaTime;
+            pushSpeed = (pushNow + pushGap - BodyPush) / deltaTime;
+            BodyYaw = yawNow + yawGap;
+            BodyPush = pushNow + pushGap;
+        }
+
         // FirstPersonView her karede gevşek duruşu verir, gösterilecek duruşu alır
         public HandPose Show(bool right, HandPose relaxed)
         {
@@ -133,9 +176,7 @@ namespace DotGalacticos.Melee
             }
             shown = HandPose.Add(shown, hands[i].Gap, i == striker ? strikerGap : 1f);
             hands[i].Shown = shown;
-            float time = Time.time * 47f + i * 11f;
-            shown.Wrist += new Vector3(jolt.x * Side(i), jolt.y, jolt.z)
-                + new Vector3(Mathf.Sin(time), Mathf.Sin(time * 1.31f), Mathf.Sin(time * 0.83f)) * Tremble;
+            shown.Wrist += new Vector3(jolt.x * Side(i), jolt.y, jolt.z);
             return shown;
         }
 
@@ -146,6 +187,7 @@ namespace DotGalacticos.Melee
             gapReturn = speed;
             strikerGap = 1f;
             hands[0].IsJoining = hands[1].IsJoining = true;
+            isBodyJoining = true;
         }
 
         // Elin durduğu yer değişince oraya yumuşak kalkıp yumuşak oturur; yaklaşık 4 / speed saniyede varır
@@ -215,6 +257,11 @@ namespace DotGalacticos.Melee
             Join(Mathf.Clamp(5f / Mathf.Max(0.05f, move.ContactTime), 24f, 40f));
             yawFrom = BodyYaw;
             pushFrom = BodyPush;
+            // Hazırlığı atlayan vuruş, bir önceki vuruşun kurulduğu yerden değil buradan savrulur
+            if (striker >= 0)
+                launch = hands[striker].From;
+            launchYaw = yawFrom;
+            launchPush = pushFrom;
             Weight = 1f;
         }
 
@@ -246,11 +293,11 @@ namespace DotGalacticos.Melee
                 float s = Mathf.SmoothStep(0f, 1f, t / windup);
                 pose = HandPose.Lerp(hands[striker].From, move.Windup, s);
                 second = HandPose.Lerp(second, move.Windup, s);
-                yaw = Mathf.Lerp(yawFrom, -0.2f * fullYaw, s);
-                push = Vector3.Lerp(pushFrom, move.BodyPush * -0.15f, s);
+                yaw = Mathf.Lerp(yawFrom, -WindupTurn * fullYaw, s);
+                push = Vector3.Lerp(pushFrom, move.BodyPush * -WindupTurn, s);
                 launch = move.Windup;
-                launchYaw = -0.2f * fullYaw;
-                launchPush = move.BodyPush * -0.15f;
+                launchYaw = -WindupTurn * fullYaw;
+                launchPush = move.BodyPush * -WindupTurn;
             }
             else
             {
@@ -278,10 +325,8 @@ namespace DotGalacticos.Melee
             float back = 1f - (1f - charge) * (1f - charge);
             launch = HandPose.Lerp(hands[striker].From, move.Windup, s);
             launch.Wrist += move.CoilBack * back;
-            // Gerilen kol titrer
-            launch.Wrist += new Vector3(Mathf.Sin(Time.time * 71f), Mathf.Sin(Time.time * 57f), 0f) * (0.0016f * charge);
-            launchYaw = Mathf.Lerp(yawFrom, -(0.2f + 0.35f * back) * fullYaw, s);
-            launchPush = Vector3.Lerp(pushFrom, move.BodyPush * -(0.15f + 0.4f * back), s);
+            launchYaw = Mathf.Lerp(yawFrom, -(WindupTurn + 0.3f * back) * fullYaw, s);
+            launchPush = Vector3.Lerp(pushFrom, move.BodyPush * -(WindupTurn + 0.3f * back), s);
             hands[striker].Pose = launch;
             yaw = launchYaw;
             push = launchPush;
@@ -323,7 +368,8 @@ namespace DotGalacticos.Melee
             float passed = share > 0f ? Mathf.Clamp01(t / share) : 0f;
             passed = (1f - (1f - passed) * (1f - passed)) * carry;
             float turn = striker >= 0 ? -Side(striker) * move.FollowYaw * passed : 0f;
-            float s = 1f - Mathf.Pow(1f - Mathf.Clamp01((t - share) / (1f - share)), 2.4f);
+            // Kol hedeften hemen kopmaz: ağırlığıyla biraz asılı kalır, sonra hızla çekilir ve yavaşça oturur
+            float s = 1f - Mathf.Pow(1f - Mathf.Pow(Mathf.Clamp01((t - share) / (1f - share)), 1.45f), 2.7f);
             for (int i = 0; i < 2; i++)
             {
                 HandPose start = hands[i].From;
@@ -385,11 +431,11 @@ namespace DotGalacticos.Melee
                 for (int i = 0; i < 2; i++)
                 {
                     HandPose guard = hasRest ? rest[i] : Guard(i);
-                    float breath = Time.time * 2.1f + i * 0.9f;
-                    guard.Wrist += new Vector3(Mathf.Sin(breath * 0.5f) * 0.003f, Mathf.Sin(breath) * 0.005f, 0f);
+                    float breath = Time.time * 1.9f + i * 0.5f;
+                    guard.Wrist += new Vector3(Mathf.Sin(breath * 0.5f) * 0.003f, Mathf.Sin(breath) * 0.006f, 0f);
                     // Boksör gibi yaylanır: eller sırayla küçük birer daire çizer
-                    float sway = Time.time * 5.2f + i * 2.2f;
-                    guard.Wrist += new Vector3(Mathf.Sin(sway) * 0.0035f, Mathf.Cos(sway) * 0.0055f, Mathf.Sin(sway * 0.5f) * 0.004f) * Loose;
+                    float sway = Time.time * 4.1f + i * 1.5f;
+                    guard.Wrist += new Vector3(Mathf.Sin(sway * 0.5f) * 0.005f, Mathf.Cos(sway) * 0.006f, Mathf.Sin(sway * 0.5f) * 0.006f) * Loose;
                     if (isSettled)
                     {
                         hands[i].Pose = guard;
@@ -402,7 +448,10 @@ namespace DotGalacticos.Melee
                 }
                 float follow = isSettled ? 1f : 1f - Mathf.Exp(-0.55f * restSpeed * deltaTime);
                 yaw = Mathf.Lerp(yaw, restYaw, follow);
-                push = Vector3.Lerp(push, restPush, follow);
+                // Ağırlık bir ayaktan ötekine geçer, omuzlar ellerle birlikte inip kalkar
+                float weight = Time.time * 4.1f;
+                Vector3 bounce = new Vector3(Mathf.Sin(weight * 0.5f) * 0.007f, Mathf.Cos(weight) * 0.0045f, 0f) * Loose;
+                push = Vector3.Lerp(push, restPush + bounce, follow);
             }
 
             // Kritik sönümlü yay: iter ve salınmadan geri gelir
@@ -441,8 +490,8 @@ namespace DotGalacticos.Melee
             isScripted = false;
             for (int i = 0; i < 2; i++)
                 hands[i].Gap = hands[i].GapSpeed = hands[i].Speed = default;
-            yaw = 0f;
-            push = Vector3.zero;
+            yaw = yawGap = yawGapSpeed = 0f;
+            push = pushGap = pushGapSpeed = Vector3.zero;
         }
     }
 }
