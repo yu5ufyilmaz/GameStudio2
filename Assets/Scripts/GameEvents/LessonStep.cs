@@ -13,6 +13,12 @@ namespace DotGalacticos.Events
         // Ders arkadaşının canı bu payın altına inince yeniden dolar
         private const float LeastHealth = 0.6f;
 
+        // Savuşturma dersinde vuruşa bu kadar kala "NOW" yazar (saniye); tepki süresi de bunun içinde
+        private const float CueTime = 0.32f;
+
+        // İnfaz için düşmana en çok bu kadar uzak durulur (metre)
+        private const float FinishReach = 1.6f;
+
         // Ders sırasında oyuncunun canı bunun altında kalmaz
         private const int LeastPlayerHealth = 15;
 
@@ -30,15 +36,19 @@ namespace DotGalacticos.Events
         [SerializeField]
         private string tip;
 
-        [Tooltip("Ders bitene kadar olaydaki düşman ölmez, infaz edilemez")]
+        [Tooltip("Olaydaki düşman ders arkadaşı olur: ölmez, bloklamaz, yerde oyalanmaz, dersin istediği kadar vurur")]
         [SerializeField]
         private bool isPartnerSpared = true;
+
+        [Tooltip("Sessiz infaz dersi: düşman oyuncuyu fark ederse ders biter")]
+        [SerializeField]
+        private bool isSilent;
 
         [Tooltip("Bekleyen (edilgen) düşmanları uyandırır")]
         [SerializeField]
         private bool wakesEnemies;
 
-        [Tooltip("Bu kadar saniyede yapılamazsa sıradakine geçer")]
+        [Tooltip("Bu kadar saniyede yapılamazsa sıradakine geçer. Düşman yerdeyken süre işlemez.")]
         [SerializeField]
         private float timeLimit = 50f;
 
@@ -60,46 +70,91 @@ namespace DotGalacticos.Events
                     }
 
             done = 0;
+            foreach (EnemyController enemy in owner.Enemies)
+                if (isPartnerSpared && TryGetBody(enemy, out EnemyReactions body))
+                    body.Refresh();
             LessonHud hud = LessonHud.Get();
             hud.Show(keys, tip);
             melee.HidesHints = true;
             melee.Did += Count;
             float left = timeLimit;
-            while (done < times && left > 0f && !(owner.Enemies.Count > 0 && owner.AreEnemiesDead) && player.CurrentHealth > 0)
+            float started = Time.time;
+            bool isSpoiled = false;
+            while (done < times && left > 0f && !isSpoiled && !(owner.Enemies.Count > 0 && owner.AreEnemiesDead) && player.CurrentHealth > 0)
             {
-                left -= Time.deltaTime;
+                bool isAnyoneUp = owner.Enemies.Count == 0;
                 foreach (EnemyController enemy in owner.Enemies)
-                    Spare(enemy, isPartnerSpared);
-                if (player.CurrentHealth < LeastPlayerHealth)
+                {
+                    if (!TryGetBody(enemy, out EnemyReactions body))
+                        continue;
+                    isAnyoneUp |= body.IsStanding && !body.IsRising;
+                    if (isPartnerSpared)
+                        Coach(enemy, body);
+                    // F'ye basılacak an: sersemlemiş ya da arkası dönük, uzanacak kadar yakın
+                    if (deed == MeleeDeed.Executed && (isSilent ? body.IsUnaware : body.IsOpenToFinish)
+                        && Vector3.Distance(body.transform.position, melee.transform.position) < FinishReach)
+                        hud.Cue();
+                    if (isSilent && Time.time - started > 1f && !body.IsUnaware && !body.IsHeld)
+                        isSpoiled = true;
+                }
+                if (isAnyoneUp)
+                    left -= Time.deltaTime;
+                if (isPartnerSpared && player.CurrentHealth < LeastPlayerHealth)
                     player.GainHealth(LeastPlayerHealth - player.CurrentHealth);
+                if (deed == MeleeDeed.Parried && MeleeRing.Attacker != null
+                    && MeleeRing.Attacker.IsStriking(out _, out _, out float timeLeft) && timeLeft < CueTime)
+                    hud.Cue();
                 hud.Fill((float)done / times);
                 yield return null;
             }
-            Release();
-            foreach (EnemyController enemy in owner.Enemies)
-                Spare(enemy, false);
             if (done >= times)
             {
                 hud.Praise();
                 yield return new WaitForSeconds(0.9f);
             }
             hud.Hide();
+            Release();
+            foreach (EnemyController enemy in owner.Enemies)
+                if (TryGetBody(enemy, out EnemyReactions body))
+                    Dismiss(body);
         }
 
         private void Count(MeleeDeed what)
         {
-            if (what == deed)
+            // Tam vaktinde kaldırılan blok savuşturur; blok dersinde o da geçer
+            if (what == deed || deed == MeleeDeed.Blocked && what == MeleeDeed.Parried)
                 done++;
         }
 
-        private static void Spare(EnemyController enemy, bool isSpared)
+        private static bool TryGetBody(EnemyController enemy, out EnemyReactions body)
         {
-            if (IsDead(enemy))
-                return;
-            if (enemy.TryGetComponent(out EnemyReactions reactions))
-                reactions.IsSpared = isSpared;
-            if (isSpared && enemy.TryGetComponent(out EnemyHealth health) && health.CurrentHealth < health.MaxHealth * LeastHealth)
+            body = null;
+            return !IsDead(enemy) && enemy.TryGetComponent(out body) && body.IsReady;
+        }
+
+        // Ders arkadaşı: canı biter gibi olunca dolar, infaz dersi dışında dengesi hiç bozulmaz
+        private void Coach(EnemyController enemy, EnemyReactions body)
+        {
+            bool isFinishing = deed == MeleeDeed.Executed;
+            body.IsSpared = !isFinishing;
+            body.RiseQuickly(true);
+            if (!isFinishing && !body.IsHeld)
+                body.Refresh();
+            if (body.Melee != null)
+                body.Melee.Teach(
+                    isFinishing || deed == MeleeDeed.Blocked || deed == MeleeDeed.Parried
+                        ? EnemyMelee.Lesson.Attack
+                        : EnemyMelee.Lesson.Receive);
+            if (enemy.TryGetComponent(out EnemyHealth health) && health.CurrentHealth > 0 && health.CurrentHealth < health.MaxHealth * LeastHealth)
                 health.CurrentHealth = health.MaxHealth;
+        }
+
+        private static void Dismiss(EnemyReactions body)
+        {
+            body.IsSpared = false;
+            body.RiseQuickly(false);
+            if (body.Melee != null)
+                body.Melee.Teach(EnemyMelee.Lesson.None);
         }
 
         private void Release()

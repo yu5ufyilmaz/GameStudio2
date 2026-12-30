@@ -60,7 +60,7 @@ namespace DotGalacticos.Events
         [SerializeField]
         private EnemyController[] enemies = new EnemyController[0];
 
-        [Tooltip("Beklenen event")]
+        [Tooltip("Beklenen event. Alana girince başlayan olayda boş bırakılabilir; doluysa o bitmeden alan çalışmaz.")]
         [SerializeField]
         private GameEvent otherEvent;
 
@@ -216,7 +216,7 @@ namespace DotGalacticos.Events
             switch (startsWhen)
             {
                 case EventStart.AreaEntered:
-                    return IsInside(player.position);
+                    return (otherEvent == null || otherEvent.IsFinished) && IsInside(player.position);
                 case EventStart.LookedAt:
                     lookedFor = IsInside(player.position) && IsLooking() ? lookedFor + Time.deltaTime : 0f;
                     return lookedFor > 0f && lookedFor >= lookTime;
