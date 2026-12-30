@@ -104,9 +104,10 @@ namespace DotGalacticos.Melee
         {
             health.TakeDamage(damage, point);
             AddRage(5f);
-            arms.CameraReturn = 13f;
-            arms.PushCamera(new Vector3(7f, 0f, 1.5f) * settings.Camera);
+            Jerk(new Vector3(14f, 0f, 3f), new Vector3(0f, -0.15f, -0.05f), 0.11f);
             arms.Jolt(new Vector3(0f, -0.07f, -0.05f));
+            hurtScreen.Hit(0f, 1.4f, 0f);
+            Groan(1.6f);
             Play(settings.Flesh, 1f, 0.7f);
             Play(settings.Thud, 1f, 0.5f);
         }
@@ -122,8 +123,9 @@ namespace DotGalacticos.Melee
             Stagger(stagger);
             flung = Flat(direction) * speed;
             // Baş geriye gider, kollar öne savrulur
-            arms.CameraReturn = 9f;
-            arms.PushCamera(new Vector3(-1.5f * speed, 0f, 0.5f * speed) * settings.Camera);
+            Jerk(new Vector3(-2.2f, 0f, 0.8f) * speed, new Vector3(0f, -0.012f, -0.025f) * speed, 0.07f);
+            hurtScreen.Hit(0f, 0.16f * speed, 0f);
+            Groan(0.25f * speed);
             arms.Jolt(new Vector3(0.03f, 0.05f, 0.02f) * speed * 0.3f);
             Play(settings.Thud, 1f, 0.6f);
             Play(settings.Whoosh, 0.8f, 0.7f);
@@ -141,8 +143,12 @@ namespace DotGalacticos.Melee
             {
                 // Sırtı duvara çarptı
                 health.TakeDamage(5, wall.point);
-                arms.CameraReturn = 11f;
-                arms.PushCamera(new Vector3(6f, 0f, -3f) * settings.Camera);
+                Jerk(new Vector3(12f, 0f, -5f), new Vector3(0f, -0.07f, 0.09f), 0.09f);
+                flinch.Daze(0.3f);
+                hurtScreen.Hit(0f, 1.3f, 0f);
+                hurtScreen.Blackout(0.55f);
+                nextVoiceTime = 0f;
+                Groan(1.5f);
                 Play(settings.Thud, 1f, 0.48f);
                 staggeredUntil = Mathf.Max(staggeredUntil, Time.time + 0.35f);
                 flung = Vector3.zero;
