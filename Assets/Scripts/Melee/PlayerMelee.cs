@@ -185,6 +185,8 @@ namespace DotGalacticos.Melee
                 Cancel();
             }
 
+            if (isBound && fighter.State == FighterState.Ready)
+                fighter.State = FighterState.Bound;
             if (fighter.State != FighterState.Finishing)
             {
                 ReadDefence(isUnarmed);
@@ -233,7 +235,7 @@ namespace DotGalacticos.Melee
             TendPain(Time.deltaTime);
             arms.Tick(
                 Time.deltaTime,
-                isUnarmed && (isEnemyNear || held != null || IsBlocking || fighter.State == FighterState.Staggered || fighter.State == FighterState.Grabbed
+                isUnarmed && !isBound && (isEnemyNear || held != null || IsBlocking || fighter.State == FighterState.Staggered || fighter.State == FighterState.Grabbed
                     || Time.time < guardUntil)
             );
             TendHud(isUnarmed);
@@ -860,6 +862,7 @@ namespace DotGalacticos.Melee
             }
             bool isHead = result == BlowResult.Head;
             CountHit(enemy, isHead, weight);
+            TellStrike(current.Kind);
 
             if (move.Leap > 0f)
                 Play(settings.Thud, 1f, 0.42f);
@@ -935,6 +938,7 @@ namespace DotGalacticos.Melee
             Play(settings.Thud, 1f, 0.62f);
             Play(settings.Flesh, 0.5f, 0.65f);
             AddRage(3f);
+            Tell(MeleeDeed.Shove);
         }
 
         private readonly System.Collections.Generic.List<EnemyReactions> shoved =

@@ -184,7 +184,7 @@ namespace DotGalacticos.Melee
             float threat = isThreatened && settings.ShowThreat ? Mathf.InverseLerp(0.55f, 0.12f, timeLeft) : 0f;
             BlockSide from = Fighter.Needed(kind, isOnRight);
             hud.ShowThreat(from != BlockSide.Right ? threat : 0f, from != BlockSide.Left ? threat : 0f);
-            hud.ShowHint(pinner != null ? "[Q] [Q] [Q] Throw him off" : !isUnarmed ? null : Hint(isThreatened, kind));
+            hud.ShowHint(pinner != null ? "[Q] [Q] [Q] Throw him off" : !isUnarmed || isBound || HidesHints ? null : Hint(isThreatened, kind));
         }
 
         private string Hint(bool isThreatened, StrikeKind kind)

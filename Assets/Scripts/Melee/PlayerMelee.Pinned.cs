@@ -126,7 +126,7 @@ namespace DotGalacticos.Melee
 
         private void TendFloor()
         {
-            bool isDown = pinner != null;
+            bool isDown = pinner != null || isToppled;
             view.Floored = Mathf.MoveTowards(view.Floored, isDown ? 1f : 0f, Time.deltaTime / (isDown ? FallTime : RiseTime));
             shooting.IsBlocked = isDown;
         }

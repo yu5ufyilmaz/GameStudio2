@@ -74,6 +74,7 @@ namespace DotGalacticos.Melee
             Vector3 way = Quaternion.Euler(0f, view.EyeAngles.y, 0f) * new Vector3(-0.6f * side, 0f, 1f).normalized;
             held = null;
             enemy.Slam(way, Mathf.RoundToInt(ThrowDamage * RagePower));
+            Tell(MeleeDeed.Thrown);
             AddRage(14f);
             arms.CameraReturn = 11f;
             arms.PushCamera(new Vector3(5.5f, 1.2f * side, -4f * side) * settings.Camera);
