@@ -357,15 +357,12 @@ namespace DotGalacticos.Melee
             else if (fighter.State == FighterState.Staggered || fighter.State == FighterState.Ready || fighter.State == FighterState.Blocking)
                 arms.CameraLean = Vector3.zero;
 
-            // Yerdekine vururken eğilir ama ancak oyuncu kendisi yere bakıyorsa, baktığı kadar
-            bool isStooping = isUnarmed && target != null && target.IsDown && move != null && !move.IsKick
-                && (fighter.State == FighterState.Windup || fighter.State == FighterState.Strike || fighter.State == FighterState.Contact
-                    || fighter.State == FighterState.Recovery || Time.time < chainUntil && fighter.State == FighterState.Ready);
-            float stoop = isStooping ? Mathf.InverseLerp(20f, 45f, Mathf.DeltaAngle(0f, view.EyeAngles.x))
-                : Mathf.Max(crouch, isBroken && Time.time < swayUntil - 0.3f ? KneeDrop : 0f);
+            bool isStooping = TendLowStance(deltaTime, isUnarmed, out float stoop);
+            if (!isStooping)
+                stoop = Mathf.Max(crouch, isBroken && Time.time < swayUntil - 0.3f ? KneeDrop : 0f);
             if (isBound && !isToppled)
                 stoop = SeatedStoop;
-            view.Stoop = Mathf.MoveTowards(view.Stoop, stoop, deltaTime / (isStooping ? 0.13f : 0.3f));
+            view.Stoop = Mathf.MoveTowards(view.Stoop, stoop, deltaTime / (isStooping ? 0.14f : 0.3f));
 
             TendRage(deltaTime);
         }
@@ -442,8 +439,11 @@ namespace DotGalacticos.Melee
             if (enemy != held)
                 return;
             holdHits++;
+            JoltHeld(weight);
             if (move.IsKnee)
                 FoldHeld();
+            else if (!isFolded)
+                held.FightPose.MoveTo(HeldPose, 0.22f);
         }
 
         #endregion
