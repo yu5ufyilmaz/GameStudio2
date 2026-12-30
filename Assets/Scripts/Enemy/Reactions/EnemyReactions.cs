@@ -736,6 +736,15 @@ public class EnemyReactions : MonoBehaviour
 
     #endregion
 
+    // Yakasından sarsılır: baş, çekildiği yönün tersinde kalıp sonra savrulur. direction: başın gittiği yön (dünya)
+    public void Whip(Vector3 direction, float weight)
+    {
+        if (!IsHeld || isBlowPending)
+            return;
+        blowPose.Strike(HeadPoint, direction, 0.8f, weight * MeleeSettings.Current.Reaction);
+        blowPose.Release();
+    }
+
     // Bıraktı ya da kurtuldu
     public void LetGo(float stagger)
     {

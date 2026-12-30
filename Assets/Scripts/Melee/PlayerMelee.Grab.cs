@@ -9,19 +9,15 @@ namespace DotGalacticos.Melee
     {
         private const float GrabReach = 1.75f;
         private const float GrabTime = 0.13f;
-        private const float HoldDistance = 0.74f;
+        private const float HoldDistance = 0.84f;
         private const int HoldStrikes = 3;
 
         // Sersemken yakalanan kaçamaz: daha uzun tutulur, daha çok vurulur, infazı hemen açılır
         private const int SureStrikes = 5;
         private const float SureTime = 1.8f;
 
-        // Yerdekine uzanma mesafesi (metre) ve bakıştan en çok sapma (derece)
+        // Yerdekine uzanma mesafesi (metre)
         private const float FallenRange = 1.7f;
-        private const float FallenAngle = 42f;
-
-        // Yere yumruk atmak için oyuncu gerçekten yerdekine bakmalı; düz bakarken eğilmez
-        private const float PunchDownAngle = 30f;
 
         private EnemyReactions held;
         private float holdUntil;
@@ -69,30 +65,6 @@ namespace DotGalacticos.Melee
                 routine = StartCoroutine(Grab());
         }
 
-        // Yerde yatan, bakılan düşman
-        private EnemyReactions FindFallen(float radius, float maxAngle)
-        {
-            Vector3 eye = view.EyePosition;
-            Vector3 forward = Quaternion.Euler(view.EyeAngles) * Vector3.forward;
-            EnemyReactions best = null;
-            float bestAngle = maxAngle;
-            int count = Physics.OverlapSphereNonAlloc(
-                transform.position + Vector3.up * 0.3f, radius, found, BoneMask, QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < count; i++)
-            {
-                EnemyReactions enemy = found[i].GetComponentInParent<EnemyReactions>();
-                if (enemy == null || !enemy.IsDown)
-                    continue;
-                float angle = Mathf.Min(
-                    Vector3.Angle(forward, enemy.ChestPoint - eye), Vector3.Angle(forward, enemy.HeadPoint - eye));
-                if (angle >= bestAngle)
-                    continue;
-                bestAngle = angle;
-                best = enemy;
-            }
-            return best;
-        }
-
         private IEnumerator Grab()
         {
             DropStrike();
@@ -109,7 +81,7 @@ namespace DotGalacticos.Melee
             for (float time = 0f; time < GrabTime; time += Time.deltaTime)
             {
                 float t = Mathf.Clamp01(time / GrabTime);
-                arms.Grip = GripAt(aimed);
+                arms.Grip = ThroatGrip(aimed);
                 arms.GripWeight = Mathf.Max(arms.GripWeight, t * t);
                 if (aimed != null)
                 {
@@ -157,10 +129,7 @@ namespace DotGalacticos.Melee
             arms.GripWeight = 1f;
             fighter.State = FighterState.Ready;
             routine = null;
-            // Sert bir çekiş: düşman kendine doğru sarsılır
-            arms.PushCamera(new Vector3(-1.4f, -1.4f, -1f) * settings.Camera);
-            Play(settings.Thud, 0.9f, 0.85f);
-            Play(settings.Flesh, 0.5f, 0.7f);
+            CatchHeld();
         }
 
         private HandPose GripAt(EnemyReactions enemy)
@@ -213,10 +182,14 @@ namespace DotGalacticos.Melee
         {
             // Judo atışında ve infazda düşmanı kendi hareketleri taşır
             if (fighter.State == FighterState.Finishing || fighter.State == FighterState.Grabbing)
+            {
+                SteadyHeld(held);
                 return;
+            }
             // Öldü ya da başka bir sebeple elden kaydı
             if (!held.IsHeld)
             {
+                SteadyHeld(held);
                 held = null;
                 routine = StartCoroutine(OpenGrip());
                 return;
@@ -224,30 +197,22 @@ namespace DotGalacticos.Melee
             guardUntil = Time.time + settings.GuardTime;
             if (fighter.State != FighterState.Strike)
                 body.Lunge = Vector3.zero;
-            KeepHeld(HoldDistance, 16f);
-
-            // Tutulan çırpınır: el sallanır
-            HandPose grip = GripAt(held);
-            float wild = Mathf.Lerp(0.004f, 0.016f, 1f - (holdUntil - Time.time) / settings.HoldTime);
-            grip.Wrist += new Vector3(Mathf.Sin(Time.time * 19f), Mathf.Sin(Time.time * 23f), Mathf.Sin(Time.time * 15f)) * wild;
-            arms.Grip = grip;
+            SwingHeld(Time.deltaTime);
+            arms.Grip = ThroatGrip(held);
             // İterek bırakırken sol el de yakadan çıkıp avuç olur
             arms.GripWeight = move != null && move.IsTwoHanded && fighter.State == FighterState.Strike ? 1f - clock : 1f;
 
             if (isFolded && Time.time >= foldUntil)
             {
                 isFolded = false;
-                held.FightPose.MoveTo(FightPose.Held, 0.25f);
+                held.FightPose.MoveTo(HeldPose, 0.3f);
             }
 
             bool isIdle = fighter.State == FighterState.Ready || fighter.State == FighterState.Recovery;
             if (holdHits >= (isSure ? SureStrikes : HoldStrikes) && isIdle)
             {
-                // Üç vuruş yetti: göğsünden itip bırakır
-                EnemyReactions pushed = held;
-                Play(settings.Whoosh, 0.6f, 0.9f);
-                LoseHold(0.9f);
-                pushed.Push(Quaternion.Euler(0f, view.EyeAngles.y, 0f) * Vector3.forward, 0.5f);
+                // Vuruşlar yetti: iki eliyle göğsünden fırlatırcasına iter
+                Begin(new Order { Kind = StrikeKind.Shove, IsRight = true, IsRightKey = true, PressedAt = Time.time });
                 return;
             }
             if (Time.time < holdUntil || !isIdle)
@@ -259,6 +224,7 @@ namespace DotGalacticos.Melee
             LoseHold(0f);
             shove += away * 1.8f;
             arms.PushCamera(new Vector3(-3f, 1.5f, 1.5f) * settings.Camera);
+            Jerk(new Vector3(-7f, 3f, 3f), new Vector3(0f, -0.03f, -0.07f), 0.06f);
             Play(settings.Thud, 0.8f, 0.9f);
             Stagger(0.4f);
         }
@@ -280,6 +246,7 @@ namespace DotGalacticos.Melee
                 return;
             EnemyReactions enemy = held;
             held = null;
+            SteadyHeld(enemy);
             enemy.LetGo(stagger);
             if (isActiveAndEnabled && routine == null)
                 routine = StartCoroutine(OpenGrip());

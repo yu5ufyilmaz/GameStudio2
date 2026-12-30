@@ -342,6 +342,27 @@ namespace DotGalacticos
         public float Stoop { get; set; }
         private static readonly Vector3 StoopOffset = new Vector3(0f, -0.62f, 0.3f);
 
+        // 1'den büyük Stoop dizin üstüne çöker
+        private const float DeepestStoop = 1.45f;
+        private float StoopShare => (Mathf.SmoothStep(0f, 1f, Stoop) + Mathf.Max(0f, Stoop - 1f)) * (1f - Moves.CrouchAmount);
+
+        // Gözü verilen yüksekliğe (dünya, metre) indirecek Stoop
+        public float StoopTo(float height)
+        {
+            float room = 1f - Moves.CrouchAmount;
+            if (room < 0.05f)
+                return 0f;
+            float standing = EyePosition.y - StoopOffset.y * StoopShare;
+            float share = (standing - height) / (-StoopOffset.y * room);
+            if (share <= 0f)
+                return 0f;
+            // SmoothStep'in tersi
+            return share < 1f ? 0.5f - Mathf.Sin(Mathf.Asin(1f - 2f * share) / 3f) : Mathf.Min(share, DeepestStoop);
+        }
+
+        // Yerdekine vururken görüntünün aşağı eğilmesi (derece); nişanı ve oyuncunun bakışını değiştirmez
+        public float LookDown { get; set; }
+
         // Sırtüstü yere devrilme (0 ayakta, 1 yerde)
         public float Floored { get; set; }
         private const float FlooredEye = 0.4f;
@@ -1074,7 +1095,7 @@ namespace DotGalacticos
                 bob.x * amount,
                 eyeHeight + bob.y * amount,
                 CameraForward
-            ) + StoopOffset * (Mathf.SmoothStep(0f, 1f, Stoop) * (1f - Moves.CrouchAmount)) + Moves.EyeShift + Flinch.Offset
+            ) + StoopOffset * StoopShare + Moves.EyeShift + Flinch.Offset
                 // Öfkeliyken baş öne uzanır, omuzların arasına gömülür
                 + new Vector3(0f, -0.04f, 0.045f) * Melee.Fury;
             if (Floored > 0f)
@@ -1091,7 +1112,7 @@ namespace DotGalacticos
                 CameraRoot.rotation
                 * Quaternion.Euler(0f, 0f, (strafeRoll - bob.x * 25f) * amount + Moves.ViewRoll)
                 * Quaternion.Euler(handling != null ? handling.CameraAngles : Vector3.zero)
-                * Quaternion.Euler(Melee.CameraAngles + Melee.FurySway * (1f - 0.8f * aimBlend) + Flinch.Angles + Vector3.right * (Kick.Pose.LookDown * Kick.Weight));
+                * Quaternion.Euler(Melee.CameraAngles + Melee.FurySway * (1f - 0.8f * aimBlend) + Flinch.Angles + Vector3.right * (Kick.Pose.LookDown * Kick.Weight + LookDown));
         }
 
         #endregion

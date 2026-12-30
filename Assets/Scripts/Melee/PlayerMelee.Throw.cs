@@ -77,7 +77,9 @@ namespace DotGalacticos.Melee
             Tell(MeleeDeed.Thrown);
             AddRage(14f);
             arms.CameraReturn = 11f;
-            arms.PushCamera(new Vector3(5.5f, 1.2f * side, -4f * side) * settings.Camera);
+            arms.PushCamera(new Vector3(6.5f, 1.4f * side, -5f * side) * settings.Camera);
+            // Yer sarsılır, oyuncu da onunla birlikte çöker
+            Jerk(new Vector3(6f, 0f, -3f * side), new Vector3(0f, -0.09f, 0.03f), 0.09f);
             Play(settings.Thud, 1f, 0.42f);
             Play(settings.Thud, 1f, 0.7f);
             Play(settings.Flesh, 0.8f, 0.6f);
@@ -87,9 +89,9 @@ namespace DotGalacticos.Melee
             HandPose left = arms.PoseOf(false);
             HandPose right = arms.PoseOf(true);
             crouch = 0.5f;
-            for (float time = 0f; time < 0.16f; time += Time.deltaTime)
+            for (float time = 0f; time < 0.24f; time += Time.deltaTime)
             {
-                float t = 1f - Mathf.Pow(1f - time / 0.16f, 2f);
+                float t = 1f - Mathf.Pow(1f - time / 0.24f, 3f);
                 HandPose l = left, r = right;
                 l.Wrist += new Vector3(0f, -0.07f, 0.02f) * t;
                 r.Wrist += new Vector3(0f, -0.07f, 0.02f) * t;
@@ -137,10 +139,10 @@ namespace DotGalacticos.Melee
             return new[]
             {
                 new Beat(0f, FromFeet(enemy.HipsPoint, yaw), 0f, 0f),
-                new Beat(0.17f, new Vector3(0.58f * side, 1.00f, 0.42f), 16f, 0.35f),
-                new Beat(0.34f, new Vector3(0.40f * side, 1.20f, 0.56f), 66f, 1f),
-                new Beat(0.48f, new Vector3(0.12f * side, 1.24f, 0.86f), 158f, 1f),
-                new Beat(0.62f, new Vector3(-0.10f * side, 0.24f, 1.12f), 260f, 1f),
+                new Beat(0.20f, new Vector3(0.58f * side, 0.97f, 0.40f), 18f, 0.35f),
+                new Beat(0.42f, new Vector3(0.38f * side, 1.22f, 0.54f), 70f, 1f),
+                new Beat(0.56f, new Vector3(0.12f * side, 1.26f, 0.86f), 156f, 1f),
+                new Beat(0.68f, new Vector3(-0.10f * side, 0.24f, 1.12f), 260f, 1f),
             };
         }
 
@@ -151,9 +153,9 @@ namespace DotGalacticos.Melee
             return new[]
             {
                 new Beat(0f, hips, 0f, 0f),
-                new Beat(0.16f, new Vector3(0.05f, hips.y + 0.03f, 0.74f), -5f, 0.1f),
-                new Beat(0.32f, new Vector3(0.05f, hips.y + 0.06f, 0.82f), -34f, 1f),
-                new Beat(0.48f, new Vector3(0.05f, 0.24f, 0.90f), -86f, 1f),
+                new Beat(0.19f, new Vector3(0.05f, hips.y + 0.03f, 0.74f), -5f, 0.1f),
+                new Beat(0.37f, new Vector3(0.05f, hips.y + 0.07f, 0.82f), -34f, 1f),
+                new Beat(0.51f, new Vector3(0.05f, 0.24f, 0.90f), -86f, 1f),
             };
         }
 
