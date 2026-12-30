@@ -52,6 +52,10 @@ namespace DotGalacticos.Events
         [SerializeField]
         private float timeLimit = 50f;
 
+        [Tooltip("Dersin yeri, merkezi bu adımdır: yazı yalnızca oyuncu bu kutunun içindeyken görünür. Sıfırsa her yerde görünür.")]
+        [SerializeField]
+        private Vector3 place;
+
         private PlayerMelee melee;
         private int done;
 
@@ -74,14 +78,24 @@ namespace DotGalacticos.Events
                 if (isPartnerSpared && TryGetBody(enemy, out EnemyReactions body))
                     body.Refresh();
             LessonHud hud = LessonHud.Get();
-            hud.Show(keys, tip);
-            melee.HidesHints = true;
+            bool isShown = false;
             melee.Did += Count;
             float left = timeLimit;
             float started = Time.time;
             bool isSpoiled = false;
             while (done < times && left > 0f && !isSpoiled && !(owner.Enemies.Count > 0 && owner.AreEnemiesDead) && player.CurrentHealth > 0)
             {
+                // Sessiz infaz başladıysa söylenecek bir şey kalmadı, yazı bitişi beklemez
+                bool isHere = IsInPlace(place, player.transform.position) && !(isSilent && IsAnyoneHeld(owner));
+                if (isHere != isShown)
+                {
+                    isShown = isHere;
+                    melee.HidesHints = isHere;
+                    if (isHere)
+                        hud.Show(keys, tip);
+                    else
+                        hud.Hide();
+                }
                 bool isAnyoneUp = owner.Enemies.Count == 0;
                 foreach (EnemyController enemy in owner.Enemies)
                 {
@@ -91,13 +105,13 @@ namespace DotGalacticos.Events
                     if (isPartnerSpared)
                         Coach(enemy, body);
                     // F'ye basılacak an: sersemlemiş ya da arkası dönük, uzanacak kadar yakın
-                    if (deed == MeleeDeed.Executed && (isSilent ? body.IsUnaware : body.IsOpenToFinish)
+                    if (isShown && deed == MeleeDeed.Executed && (isSilent ? body.IsUnaware : body.IsOpenToFinish)
                         && Vector3.Distance(body.transform.position, melee.transform.position) < FinishReach)
                         hud.Cue();
                     if (isSilent && Time.time - started > 1f && !body.IsUnaware && !body.IsHeld)
                         isSpoiled = true;
                 }
-                if (isAnyoneUp)
+                if (isAnyoneUp && isShown)
                     left -= Time.deltaTime;
                 if (isPartnerSpared && player.CurrentHealth < LeastPlayerHealth)
                     player.GainHealth(LeastPlayerHealth - player.CurrentHealth);
@@ -117,6 +131,14 @@ namespace DotGalacticos.Events
             foreach (EnemyController enemy in owner.Enemies)
                 if (TryGetBody(enemy, out EnemyReactions body))
                     Dismiss(body);
+        }
+
+        private static bool IsAnyoneHeld(GameEvent owner)
+        {
+            foreach (EnemyController enemy in owner.Enemies)
+                if (TryGetBody(enemy, out EnemyReactions body) && body.IsHeld)
+                    return true;
+            return false;
         }
 
         private void Count(MeleeDeed what)
@@ -163,6 +185,12 @@ namespace DotGalacticos.Events
                 return;
             melee.Did -= Count;
             melee.HidesHints = false;
+        }
+
+        protected override void OnDrawGizmos()
+        {
+            base.OnDrawGizmos();
+            DrawPlace(place);
         }
 
         private void OnDisable()
