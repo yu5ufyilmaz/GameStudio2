@@ -330,6 +330,9 @@ namespace DotGalacticos
                     / Mathf.Tan(FieldOfView * 0.5f * Mathf.Deg2Rad)
                 : 1f;
 
+        // Silahın göze gelme oranı (0-1)
+        public float AimAmount => frontSight != null ? aimBlend : 0f;
+
         // Göz arpacığın arkasına geçti; ortadaki nişangaha artık gerek yok.
         public bool IsLookingThroughSights => frontSight != null && aimBlend > 0.5f;
 

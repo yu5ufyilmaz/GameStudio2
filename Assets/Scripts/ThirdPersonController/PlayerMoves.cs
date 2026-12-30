@@ -145,6 +145,7 @@ namespace DotGalacticos
 
         private bool IsSliding => stance == Stance.Lying && stanceTime < LieTime;
         public float ShotPower => stance == Stance.Leaping || IsSliding ? LeapDamage : 1f;
+        public bool IsDiving => stance == Stance.Leaping || IsSliding;
         public float Evasion => stance == Stance.Leaping || IsSliding ? LeapEvasion : 0f;
 
         // Kalkarken bacaklar gövdenin altına toplanır (0-1)

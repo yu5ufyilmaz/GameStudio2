@@ -19,6 +19,13 @@ namespace DotGalacticos.Guns
         public float ShakeTime = 0.1f;
         public BulletSpreadType SpreadType = BulletSpreadType.Simple;
 
+        [Header("Nişan almadan ateş (derece)")]
+        [Tooltip("Mermi, ekranın ortasından en çok bu kadar sapar; nişan alınca sıfır")]
+        public float HipSpread = 2.5f;
+
+        [Tooltip("Arka arkaya her atışın sapmaya eklediği; en çok HipSpread kadar birikir")]
+        public float HipBloom = 0.4f;
+
         [Header("Simple Spread")]
         public Vector3 Spread = new Vector3(0.1f, 0.1f, 0.1f);
         public Vector3 MinSpread = Vector3.zero;

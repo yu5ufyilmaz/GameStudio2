@@ -25,7 +25,7 @@ namespace DotGalacticos.Guns
         // Tambur: ateşlenen yuva ile elin fişek sürdüğü yuvanın açısı (derece)
         private const float FiringAngle = 118f;
         private const float LoadingAngle = 160f;
-        private static readonly float[] ChamberAngles = { 118f, 61f, -2f, -58f, -121f };
+        private static readonly float[] ChamberAngles = { 118f, 61f, -2f, -58f, -121f, 178f };
 
         private readonly GunScriptableObject gun;
         private readonly CharacterController owner;

@@ -167,7 +167,8 @@ namespace DotGalacticos.Guns
         public int ShotCount { get; private set; }
 
         // aim: gözden hedefe giden çizgi. İsabet buna göre hesaplanır.
-        public void Shoot(Ray aim)
+        // hipSpread: nişan almadan ateşin sapması (derece)
+        public void Shoot(Ray aim, float hipSpread = 0f)
         {
             // Kurma kolu çekilmeden yeni atış yok
             if (Bolt != null && Bolt.IsBusy)
@@ -204,9 +205,16 @@ namespace DotGalacticos.Guns
                     for (int i = 0; i < ShootConfig.BulletPerShoot; i++)
                     {
                         // Saçılma bakış yönüne göre: x sağ-sol, y yukarı-aşağı
+                        Vector3 spread = ShootConfig.GetSpread();
+                        if (hipSpread > 0f)
+                        {
+                            // Yarıçap düzgün dağılır, mermiler ortaya daha sık gelir
+                            float angle = Random.Range(0f, Mathf.PI * 2f);
+                            float radius = Mathf.Tan(hipSpread * Mathf.Deg2Rad) * Random.value;
+                            spread += new Vector3(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+                        }
                         Vector3 shootDirection = (
-                            aim.direction
-                            + Quaternion.LookRotation(aim.direction) * ShootConfig.GetSpread()
+                            aim.direction + Quaternion.LookRotation(aim.direction) * spread
                         ).normalized;
 
                         // İsabet kameradan hesaplanır, iz namludan çıkar
@@ -250,7 +258,7 @@ namespace DotGalacticos.Guns
         }
 
         // rate: elin dünyaya göre hızı, shotPower: merminin hasar katı
-        public void Tick(bool WantsToShoot, Ray aim, float rate = 1f, float shotPower = 1f)
+        public void Tick(bool WantsToShoot, Ray aim, float rate = 1f, float shotPower = 1f, float hipSpread = 0f)
         {
             clockLead += Time.deltaTime * (rate - 1f);
             power = shotPower;
@@ -262,7 +270,7 @@ namespace DotGalacticos.Guns
             if (WantsToShoot)
             {
                 LastFrameWantedToShoot = true;
-                Shoot(aim);
+                Shoot(aim, hipSpread);
             }
             if (LastFrameWantedToShoot)
             {
