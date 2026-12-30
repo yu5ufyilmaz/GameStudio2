@@ -9459,7 +9459,7 @@ MonoBehaviour:
   HandBonus: 5
   GunShare: 0.5
   TrailMaterial: {fileID: 2100000, guid: 7ca97b2502995a1f9de7bd27fdbac108, type: 2}
-  Exit: {fileID: 600001188}
+  Exit: {fileID: 600001191}
 --- !u!114 &600000004
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -25317,7 +25317,7 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 904b9b717fd65724a34744cce334b9f7, type: 2}
     - target: {fileID: 1007, guid: 7151b8aa575b848190954a7bee4e23cd, type: 3}
       propertyPath: isLocked
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -27939,20 +27939,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001006}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b63e91cfded05c9c90b4ba2a100eb9cc, type: 3}
+  m_Script: {fileID: 11500000, guid: 73c9f4e23349562a9979ed91b88d44bd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  startsWhen: 0
-  areaSize: {x: 2.2, y: 2.5, z: 3.6}
-  lookTarget: {fileID: 0}
-  lookAngle: 14
-  lookTime: 0.15
-  door: {fileID: 0}
-  enemies: []
-  otherEvent: {fileID: 0}
-  startDelay: 0
-  repeats: 0
-  cooldown: 10
+  delay: 0
+  waitsToEnd: 1
+  doors:
+  - {fileID: 600000863}
+  move: 4
+  isLocked: 0
+  sound: {fileID: 0}
 --- !u!1 &600001006
 GameObject:
   m_ObjectHideFlags: 0
@@ -27964,7 +27960,7 @@ GameObject:
   - component: {fileID: 600001007}
   - component: {fileID: 600001008}
   m_Layer: 0
-  m_Name: 2 Kiler Deposu
+  m_Name: "4 Kasap Kap\u0131s\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -27979,14 +27975,20 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001009}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
+  m_Script: {fileID: 11500000, guid: b63e91cfded05c9c90b4ba2a100eb9cc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  delay: 0
-  waitsToEnd: 1
-  whenLeft: -1
-  isAlerted: 0
-  endsWhen: 0
+  startsWhen: 0
+  areaSize: {x: 2.2, y: 2.5, z: 3.6}
+  lookTarget: {fileID: 0}
+  lookAngle: 14
+  lookTime: 0.15
+  door: {fileID: 0}
+  enemies: []
+  otherEvent: {fileID: 0}
+  startDelay: 0
+  repeats: 0
+  cooldown: 10
 --- !u!1 &600001009
 GameObject:
   m_ObjectHideFlags: 0
@@ -27998,7 +28000,7 @@ GameObject:
   - component: {fileID: 600001010}
   - component: {fileID: 600001011}
   m_Layer: 0
-  m_Name: "1 D\xFC\u015Fmanlar"
+  m_Name: 2 Kiler Deposu
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28013,18 +28015,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001012}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
+  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  title: 
-  Gun: {fileID: 11400000, guid: cff60c0f33b963e0f290ff2ad4cbe71e, type: 2}
-  Tactic: 4
-  Style: 1
-  Skill: 0.15
-  Health: 45
-  HearingRange: 3
-  PostRadius: 5
-  Patrol: []
+  delay: 0
+  waitsToEnd: 1
+  whenLeft: -1
+  isAlerted: 0
+  endsWhen: 0
 --- !u!1 &600001012
 GameObject:
   m_ObjectHideFlags: 0
@@ -28036,7 +28034,7 @@ GameObject:
   - component: {fileID: 600001013}
   - component: {fileID: 600001014}
   m_Layer: 0
-  m_Name: "Depo N\xF6bet\xE7isi"
+  m_Name: "1 D\xFC\u015Fmanlar"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28049,6 +28047,44 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001015}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  title: 
+  Gun: {fileID: 11400000, guid: cff60c0f33b963e0f290ff2ad4cbe71e, type: 2}
+  Tactic: 4
+  Style: 1
+  Skill: 0.15
+  Health: 45
+  HearingRange: 3
+  PostRadius: 5
+  Patrol: []
+--- !u!1 &600001015
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 600001016}
+  - component: {fileID: 600001017}
+  m_Layer: 0
+  m_Name: "Depo N\xF6bet\xE7isi"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &600001020
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600001018}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b63e91cfded05c9c90b4ba2a100eb9cc, type: 3}
@@ -28065,40 +28101,6 @@ MonoBehaviour:
   startDelay: 0
   repeats: 0
   cooldown: 10
---- !u!1 &600001015
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 600001016}
-  - component: {fileID: 600001017}
-  m_Layer: 0
-  m_Name: 3 Kasap
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &600001020
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001018}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  delay: 0
-  waitsToEnd: 1
-  whenLeft: -1
-  isAlerted: 1
-  endsWhen: 0
 --- !u!1 &600001018
 GameObject:
   m_ObjectHideFlags: 0
@@ -28110,7 +28112,7 @@ GameObject:
   - component: {fileID: 600001019}
   - component: {fileID: 600001020}
   m_Layer: 0
-  m_Name: "1 D\xFC\u015Fmanlar"
+  m_Name: 3 Kasap
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28125,18 +28127,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001021}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
+  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  title: Butcher
-  Gun: {fileID: 0}
-  Tactic: 2
-  Style: 3
-  Skill: 0.6
-  Health: 95
-  HearingRange: 5
-  PostRadius: 5
-  Patrol: []
+  delay: 0
+  waitsToEnd: 1
+  whenLeft: -1
+  isAlerted: 0
+  endsWhen: 0
 --- !u!1 &600001021
 GameObject:
   m_ObjectHideFlags: 0
@@ -28148,7 +28146,7 @@ GameObject:
   - component: {fileID: 600001022}
   - component: {fileID: 600001023}
   m_Layer: 0
-  m_Name: Kasap
+  m_Name: "1 D\xFC\u015Fmanlar"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28163,16 +28161,18 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001024}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 35a8117c87b15c208c4b12e702aea467, type: 3}
+  m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  delay: 0
-  waitsToEnd: 0
-  lights:
-  - {fileID: 600000931}
-  flickerTime: 1.4
-  staysOn: 1
-  sound: {fileID: 0}
+  title: Butcher
+  Gun: {fileID: 0}
+  Tactic: 2
+  Style: 3
+  Skill: 0.6
+  Health: 95
+  HearingRange: 5
+  PostRadius: 5
+  Patrol: []
 --- !u!1 &600001024
 GameObject:
   m_ObjectHideFlags: 0
@@ -28184,7 +28184,7 @@ GameObject:
   - component: {fileID: 600001025}
   - component: {fileID: 600001026}
   m_Layer: 0
-  m_Name: "2 I\u015F\u0131k"
+  m_Name: Kasap
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28199,13 +28199,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001027}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 078c1f2562995005821e1ef1c8683a24, type: 3}
+  m_Script: {fileID: 11500000, guid: 35a8117c87b15c208c4b12e702aea467, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   delay: 0
   waitsToEnd: 0
-  text: "The Butcher. Part of you is in him. Get it back by hand."
-  seconds: 5
+  lights:
+  - {fileID: 600000931}
+  flickerTime: 1.4
+  staysOn: 1
+  sound: {fileID: 0}
 --- !u!1 &600001027
 GameObject:
   m_ObjectHideFlags: 0
@@ -28217,7 +28220,7 @@ GameObject:
   - component: {fileID: 600001028}
   - component: {fileID: 600001029}
   m_Layer: 0
-  m_Name: "3 Altyaz\u0131"
+  m_Name: "2 I\u015F\u0131k"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28232,14 +28235,13 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001030}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
+  m_Script: {fileID: 11500000, guid: 078c1f2562995005821e1ef1c8683a24, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   delay: 0
-  waitsToEnd: 1
-  whenLeft: -1
-  isAlerted: 0
-  endsWhen: 2
+  waitsToEnd: 0
+  text: "The Butcher. Part of you is in him. Get it back by hand."
+  seconds: 5
 --- !u!1 &600001030
 GameObject:
   m_ObjectHideFlags: 0
@@ -28251,7 +28253,7 @@ GameObject:
   - component: {fileID: 600001031}
   - component: {fileID: 600001032}
   m_Layer: 0
-  m_Name: 4 Bekle
+  m_Name: "3 Altyaz\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28266,16 +28268,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001033}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 73c9f4e23349562a9979ed91b88d44bd, type: 3}
+  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   delay: 0
   waitsToEnd: 1
-  doors:
-  - {fileID: 600000866}
-  move: 0
-  isLocked: 0
-  sound: {fileID: 0}
+  whenLeft: -1
+  isAlerted: 0
+  endsWhen: 2
 --- !u!1 &600001033
 GameObject:
   m_ObjectHideFlags: 0
@@ -28287,7 +28287,7 @@ GameObject:
   - component: {fileID: 600001034}
   - component: {fileID: 600001035}
   m_Layer: 0
-  m_Name: "5 Kiler Merdiveni Kap\u0131s\u0131"
+  m_Name: 4 Bekle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28302,11 +28302,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001036}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a10b77df1fc05a7a882772b088386bb4, type: 3}
+  m_Script: {fileID: 11500000, guid: 73c9f4e23349562a9979ed91b88d44bd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   delay: 0
   waitsToEnd: 1
+  doors:
+  - {fileID: 600000866}
+  move: 0
+  isLocked: 0
+  sound: {fileID: 0}
 --- !u!1 &600001036
 GameObject:
   m_ObjectHideFlags: 0
@@ -28318,7 +28323,7 @@ GameObject:
   - component: {fileID: 600001037}
   - component: {fileID: 600001038}
   m_Layer: 0
-  m_Name: "6 Kay\u0131t Noktas\u0131"
+  m_Name: "5 Kiler Merdiveni Kap\u0131s\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28331,6 +28336,37 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001039}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a10b77df1fc05a7a882772b088386bb4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  delay: 0
+  waitsToEnd: 1
+--- !u!1 &600001039
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 600001040}
+  - component: {fileID: 600001041}
+  m_Layer: 0
+  m_Name: "6 Kay\u0131t Noktas\u0131"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &600001044
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600001042}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b63e91cfded05c9c90b4ba2a100eb9cc, type: 3}
@@ -28347,40 +28383,6 @@ MonoBehaviour:
   startDelay: 0
   repeats: 0
   cooldown: 10
---- !u!1 &600001039
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 600001040}
-  - component: {fileID: 600001041}
-  m_Layer: 0
-  m_Name: 4 Mutfak
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &600001044
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001042}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  delay: 0
-  waitsToEnd: 1
-  whenLeft: -1
-  isAlerted: 0
-  endsWhen: 1
 --- !u!1 &600001042
 GameObject:
   m_ObjectHideFlags: 0
@@ -28392,7 +28394,7 @@ GameObject:
   - component: {fileID: 600001043}
   - component: {fileID: 600001044}
   m_Layer: 0
-  m_Name: "1 D\xFC\u015Fmanlar"
+  m_Name: 4 Mutfak
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28407,18 +28409,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001045}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
+  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  title: 
-  Gun: {fileID: 11400000, guid: cff60c0f33b963e0f290ff2ad4cbe71e, type: 2}
-  Tactic: 1
-  Style: 0
-  Skill: 0.3
-  Health: 0
-  HearingRange: 5
-  PostRadius: 5
-  Patrol: []
+  delay: 0
+  waitsToEnd: 1
+  whenLeft: -1
+  isAlerted: 0
+  endsWhen: 1
 --- !u!1 &600001045
 GameObject:
   m_ObjectHideFlags: 0
@@ -28430,7 +28428,7 @@ GameObject:
   - component: {fileID: 600001046}
   - component: {fileID: 600001047}
   m_Layer: 0
-  m_Name: "A\u015F\xE7\u0131"
+  m_Name: "1 D\xFC\u015Fmanlar"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28450,17 +28448,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   title: 
   Gun: {fileID: 11400000, guid: cff60c0f33b963e0f290ff2ad4cbe71e, type: 2}
-  Tactic: 3
+  Tactic: 1
   Style: 0
-  Skill: 0.35
+  Skill: 0.3
   Health: 0
   HearingRange: 5
   PostRadius: 5
-  Patrol:
-  - {fileID: 600001054}
-  - {fileID: 600001056}
-  - {fileID: 600001058}
-  - {fileID: 600001060}
+  Patrol: []
 --- !u!1 &600001048
 GameObject:
   m_ObjectHideFlags: 0
@@ -28472,12 +28466,37 @@ GameObject:
   - component: {fileID: 600001049}
   - component: {fileID: 600001050}
   m_Layer: 0
-  m_Name: "Mutfakta Dola\u015Fan"
+  m_Name: "A\u015F\xE7\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &600001053
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600001051}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  title: 
+  Gun: {fileID: 11400000, guid: cff60c0f33b963e0f290ff2ad4cbe71e, type: 2}
+  Tactic: 3
+  Style: 0
+  Skill: 0.35
+  Health: 0
+  HearingRange: 5
+  PostRadius: 5
+  Patrol:
+  - {fileID: 600001057}
+  - {fileID: 600001059}
+  - {fileID: 600001061}
+  - {fileID: 600001063}
 --- !u!1 &600001051
 GameObject:
   m_ObjectHideFlags: 0
@@ -28487,6 +28506,23 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 600001052}
+  - component: {fileID: 600001053}
+  m_Layer: 0
+  m_Name: "Mutfakta Dola\u015Fan"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!1 &600001054
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 600001055}
   m_Layer: 0
   m_Name: "Mutfakta Dola\u015Fan Yolu"
   m_TagString: Untagged
@@ -28494,7 +28530,7 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!1 &600001053
+--- !u!1 &600001056
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -28502,7 +28538,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 600001054}
+  - component: {fileID: 600001057}
   m_Layer: 0
   m_Name: Nokta 1
   m_TagString: Untagged
@@ -28510,7 +28546,7 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!1 &600001055
+--- !u!1 &600001058
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -28518,7 +28554,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 600001056}
+  - component: {fileID: 600001059}
   m_Layer: 0
   m_Name: Nokta 2
   m_TagString: Untagged
@@ -28526,7 +28562,7 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!1 &600001057
+--- !u!1 &600001060
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -28534,7 +28570,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 600001058}
+  - component: {fileID: 600001061}
   m_Layer: 0
   m_Name: Nokta 3
   m_TagString: Untagged
@@ -28542,7 +28578,7 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!1 &600001059
+--- !u!1 &600001062
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -28550,40 +28586,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 600001060}
-  m_Layer: 0
-  m_Name: Nokta 4
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &600001063
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001061}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a10b77df1fc05a7a882772b088386bb4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  delay: 0
-  waitsToEnd: 1
---- !u!1 &600001061
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 600001062}
   - component: {fileID: 600001063}
   m_Layer: 0
-  m_Name: "2 Kay\u0131t Noktas\u0131"
+  m_Name: Nokta 4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28596,6 +28601,37 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001064}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a10b77df1fc05a7a882772b088386bb4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  delay: 0
+  waitsToEnd: 1
+--- !u!1 &600001064
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 600001065}
+  - component: {fileID: 600001066}
+  m_Layer: 0
+  m_Name: "2 Kay\u0131t Noktas\u0131"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &600001069
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600001067}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b63e91cfded05c9c90b4ba2a100eb9cc, type: 3}
@@ -28612,40 +28648,6 @@ MonoBehaviour:
   startDelay: 0
   repeats: 0
   cooldown: 10
---- !u!1 &600001064
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 600001065}
-  - component: {fileID: 600001066}
-  m_Layer: 0
-  m_Name: 5 Salon
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &600001069
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001067}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  delay: 0
-  waitsToEnd: 1
-  whenLeft: -1
-  isAlerted: 0
-  endsWhen: 2
 --- !u!1 &600001067
 GameObject:
   m_ObjectHideFlags: 0
@@ -28657,7 +28659,7 @@ GameObject:
   - component: {fileID: 600001068}
   - component: {fileID: 600001069}
   m_Layer: 0
-  m_Name: "1 D\xFC\u015Fmanlar"
+  m_Name: 5 Salon
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28672,18 +28674,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001070}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
+  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  title: Hunter
-  Gun: {fileID: 11400000, guid: af06463ad2f6ac349a9409829a5a4551, type: 2}
-  Tactic: 4
-  Style: 0
-  Skill: 0.8
-  Health: 75
-  HearingRange: 4
-  PostRadius: 4
-  Patrol: []
+  delay: 0
+  waitsToEnd: 1
+  whenLeft: -1
+  isAlerted: 0
+  endsWhen: 2
 --- !u!1 &600001070
 GameObject:
   m_ObjectHideFlags: 0
@@ -28695,7 +28693,7 @@ GameObject:
   - component: {fileID: 600001071}
   - component: {fileID: 600001072}
   m_Layer: 0
-  m_Name: "Avc\u0131"
+  m_Name: "1 D\xFC\u015Fmanlar"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28713,14 +28711,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  title: 
-  Gun: {fileID: 11400000, guid: b0d331779baedd84a80ab537192c9854, type: 2}
-  Tactic: 1
+  title: Hunter
+  Gun: {fileID: 11400000, guid: af06463ad2f6ac349a9409829a5a4551, type: 2}
+  Tactic: 4
   Style: 0
-  Skill: 0.45
-  Health: 0
-  HearingRange: 3
-  PostRadius: 5
+  Skill: 0.8
+  Health: 75
+  HearingRange: 4
+  PostRadius: 4
   Patrol: []
 --- !u!1 &600001073
 GameObject:
@@ -28733,7 +28731,7 @@ GameObject:
   - component: {fileID: 600001074}
   - component: {fileID: 600001075}
   m_Layer: 0
-  m_Name: "Salondaki T\xFCfekli"
+  m_Name: "Avc\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28752,10 +28750,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   title: 
-  Gun: {fileID: 11400000, guid: cff60c0f33b963e0f290ff2ad4cbe71e, type: 2}
-  Tactic: 2
-  Style: 2
-  Skill: 0.4
+  Gun: {fileID: 11400000, guid: b0d331779baedd84a80ab537192c9854, type: 2}
+  Tactic: 1
+  Style: 0
+  Skill: 0.45
   Health: 0
   HearingRange: 3
   PostRadius: 5
@@ -28771,7 +28769,7 @@ GameObject:
   - component: {fileID: 600001077}
   - component: {fileID: 600001078}
   m_Layer: 0
-  m_Name: "Salondaki Tabancal\u0131"
+  m_Name: "Salondaki T\xFCfekli"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28790,12 +28788,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   title: 
-  Gun: {fileID: 11400000, guid: 0bf32b5d4f44b3b855bae50bc45bd1d7, type: 2}
-  Tactic: 3
-  Style: 0
-  Skill: 0.5
+  Gun: {fileID: 11400000, guid: cff60c0f33b963e0f290ff2ad4cbe71e, type: 2}
+  Tactic: 2
+  Style: 2
+  Skill: 0.4
   Health: 0
-  HearingRange: 4
+  HearingRange: 3
   PostRadius: 5
   Patrol: []
 --- !u!1 &600001079
@@ -28809,7 +28807,7 @@ GameObject:
   - component: {fileID: 600001080}
   - component: {fileID: 600001081}
   m_Layer: 0
-  m_Name: "K\xFCt\xFCphanedeki"
+  m_Name: "Salondaki Tabancal\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28824,16 +28822,18 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001082}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 73c9f4e23349562a9979ed91b88d44bd, type: 3}
+  m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  delay: 0
-  waitsToEnd: 1
-  doors:
-  - {fileID: 600000878}
-  move: 0
-  isLocked: 0
-  sound: {fileID: 0}
+  title: 
+  Gun: {fileID: 11400000, guid: 0bf32b5d4f44b3b855bae50bc45bd1d7, type: 2}
+  Tactic: 3
+  Style: 0
+  Skill: 0.5
+  Health: 0
+  HearingRange: 4
+  PostRadius: 5
+  Patrol: []
 --- !u!1 &600001082
 GameObject:
   m_ObjectHideFlags: 0
@@ -28845,7 +28845,7 @@ GameObject:
   - component: {fileID: 600001083}
   - component: {fileID: 600001084}
   m_Layer: 0
-  m_Name: "2 \xDCst Koridor Kap\u0131s\u0131"
+  m_Name: "K\xFCt\xFCphanedeki"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28860,11 +28860,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001085}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a10b77df1fc05a7a882772b088386bb4, type: 3}
+  m_Script: {fileID: 11500000, guid: 73c9f4e23349562a9979ed91b88d44bd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   delay: 0
   waitsToEnd: 1
+  doors:
+  - {fileID: 600000878}
+  move: 0
+  isLocked: 0
+  sound: {fileID: 0}
 --- !u!1 &600001085
 GameObject:
   m_ObjectHideFlags: 0
@@ -28876,7 +28881,7 @@ GameObject:
   - component: {fileID: 600001086}
   - component: {fileID: 600001087}
   m_Layer: 0
-  m_Name: "3 Kay\u0131t Noktas\u0131"
+  m_Name: "2 \xDCst Koridor Kap\u0131s\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28889,6 +28894,37 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001088}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a10b77df1fc05a7a882772b088386bb4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  delay: 0
+  waitsToEnd: 1
+--- !u!1 &600001088
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 600001089}
+  - component: {fileID: 600001090}
+  m_Layer: 0
+  m_Name: "3 Kay\u0131t Noktas\u0131"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &600001093
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600001091}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b63e91cfded05c9c90b4ba2a100eb9cc, type: 3}
@@ -28905,39 +28941,6 @@ MonoBehaviour:
   startDelay: 0
   repeats: 0
   cooldown: 10
---- !u!1 &600001088
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 600001089}
-  - component: {fileID: 600001090}
-  m_Layer: 0
-  m_Name: "6 Salona Giri\u015F"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &600001093
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001091}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 078c1f2562995005821e1ef1c8683a24, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  delay: 0
-  waitsToEnd: 0
-  text: "The Hunter is up on the gallery. Stay out of his line."
-  seconds: 5
 --- !u!1 &600001091
 GameObject:
   m_ObjectHideFlags: 0
@@ -28949,7 +28952,7 @@ GameObject:
   - component: {fileID: 600001092}
   - component: {fileID: 600001093}
   m_Layer: 0
-  m_Name: "1 Altyaz\u0131"
+  m_Name: "6 Salona Giri\u015F"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -28962,6 +28965,39 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001094}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 078c1f2562995005821e1ef1c8683a24, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  delay: 0
+  waitsToEnd: 0
+  text: "The Hunter is up on the gallery. Stay out of his line."
+  seconds: 5
+--- !u!1 &600001094
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 600001095}
+  - component: {fileID: 600001096}
+  m_Layer: 0
+  m_Name: "1 Altyaz\u0131"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &600001099
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600001097}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b63e91cfded05c9c90b4ba2a100eb9cc, type: 3}
@@ -28978,43 +29014,6 @@ MonoBehaviour:
   startDelay: 0
   repeats: 0
   cooldown: 10
---- !u!1 &600001094
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 600001095}
-  - component: {fileID: 600001096}
-  m_Layer: 0
-  m_Name: "7 \xDCst Koridor Pususu"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &600001099
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001097}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 35a8117c87b15c208c4b12e702aea467, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  delay: 0
-  waitsToEnd: 1
-  lights:
-  - {fileID: 600000970}
-  - {fileID: 600000973}
-  flickerTime: 0.7
-  staysOn: 0
-  sound: {fileID: 0}
 --- !u!1 &600001097
 GameObject:
   m_ObjectHideFlags: 0
@@ -29026,7 +29025,7 @@ GameObject:
   - component: {fileID: 600001098}
   - component: {fileID: 600001099}
   m_Layer: 0
-  m_Name: "1 I\u015F\u0131k"
+  m_Name: "7 \xDCst Koridor Pususu"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29041,15 +29040,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001100}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 73c9f4e23349562a9979ed91b88d44bd, type: 3}
+  m_Script: {fileID: 11500000, guid: 35a8117c87b15c208c4b12e702aea467, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   delay: 0
   waitsToEnd: 1
-  doors:
-  - {fileID: 600000887}
-  move: 2
-  isLocked: 0
+  lights:
+  - {fileID: 600000970}
+  - {fileID: 600000973}
+  flickerTime: 0.7
+  staysOn: 0
   sound: {fileID: 0}
 --- !u!1 &600001100
 GameObject:
@@ -29062,7 +29062,7 @@ GameObject:
   - component: {fileID: 600001101}
   - component: {fileID: 600001102}
   m_Layer: 0
-  m_Name: "2 Banyo Kap\u0131s\u0131"
+  m_Name: "1 I\u015F\u0131k"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29075,6 +29075,42 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001103}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73c9f4e23349562a9979ed91b88d44bd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  delay: 0
+  waitsToEnd: 1
+  doors:
+  - {fileID: 600000887}
+  move: 2
+  isLocked: 0
+  sound: {fileID: 0}
+--- !u!1 &600001103
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 600001104}
+  - component: {fileID: 600001105}
+  m_Layer: 0
+  m_Name: "2 Banyo Kap\u0131s\u0131"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &600001108
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600001106}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fb84e7b548c35fc3898d1e494a2a05f9, type: 3}
@@ -29097,7 +29133,7 @@ MonoBehaviour:
     PinTime: 5
     Scream: {fileID: 0}
   endsWhen: 1
---- !u!1 &600001103
+--- !u!1 &600001106
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -29105,8 +29141,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 600001104}
-  - component: {fileID: 600001105}
+  - component: {fileID: 600001107}
+  - component: {fileID: 600001108}
   m_Layer: 0
   m_Name: 3 Banyodaki
   m_TagString: Untagged
@@ -29114,13 +29150,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &600001108
+--- !u!114 &600001111
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001106}
+  m_GameObject: {fileID: 600001109}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 35a8117c87b15c208c4b12e702aea467, type: 3}
@@ -29134,7 +29170,7 @@ MonoBehaviour:
   flickerTime: 0.3
   staysOn: 1
   sound: {fileID: 0}
---- !u!1 &600001106
+--- !u!1 &600001109
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -29142,8 +29178,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 600001107}
-  - component: {fileID: 600001108}
+  - component: {fileID: 600001110}
+  - component: {fileID: 600001111}
   m_Layer: 0
   m_Name: "4 I\u015F\u0131k"
   m_TagString: Untagged
@@ -29151,13 +29187,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &600001111
+--- !u!114 &600001114
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001109}
+  m_GameObject: {fileID: 600001112}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b63e91cfded05c9c90b4ba2a100eb9cc, type: 3}
@@ -29174,40 +29210,6 @@ MonoBehaviour:
   startDelay: 0
   repeats: 0
   cooldown: 10
---- !u!1 &600001109
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 600001110}
-  - component: {fileID: 600001111}
-  m_Layer: 0
-  m_Name: "8 Yatak Odas\u0131"
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &600001114
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001112}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  delay: 0
-  waitsToEnd: 1
-  whenLeft: -1
-  isAlerted: 0
-  endsWhen: 1
 --- !u!1 &600001112
 GameObject:
   m_ObjectHideFlags: 0
@@ -29219,7 +29221,7 @@ GameObject:
   - component: {fileID: 600001113}
   - component: {fileID: 600001114}
   m_Layer: 0
-  m_Name: "1 D\xFC\u015Fmanlar"
+  m_Name: "8 Yatak Odas\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29234,18 +29236,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001115}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
+  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  title: 
-  Gun: {fileID: 11400000, guid: b0d331779baedd84a80ab537192c9854, type: 2}
-  Tactic: 1
-  Style: 0
-  Skill: 0.55
-  Health: 0
-  HearingRange: 5
-  PostRadius: 5
-  Patrol: []
+  delay: 0
+  waitsToEnd: 1
+  whenLeft: -1
+  isAlerted: 0
+  endsWhen: 1
 --- !u!1 &600001115
 GameObject:
   m_ObjectHideFlags: 0
@@ -29257,7 +29255,7 @@ GameObject:
   - component: {fileID: 600001116}
   - component: {fileID: 600001117}
   m_Layer: 0
-  m_Name: "Yatak Odas\u0131ndaki"
+  m_Name: "1 D\xFC\u015Fmanlar"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29272,11 +29270,18 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001118}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a10b77df1fc05a7a882772b088386bb4, type: 3}
+  m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  delay: 0
-  waitsToEnd: 1
+  title: 
+  Gun: {fileID: 11400000, guid: b0d331779baedd84a80ab537192c9854, type: 2}
+  Tactic: 1
+  Style: 0
+  Skill: 0.55
+  Health: 0
+  HearingRange: 5
+  PostRadius: 5
+  Patrol: []
 --- !u!1 &600001118
 GameObject:
   m_ObjectHideFlags: 0
@@ -29288,7 +29293,7 @@ GameObject:
   - component: {fileID: 600001119}
   - component: {fileID: 600001120}
   m_Layer: 0
-  m_Name: "2 Kay\u0131t Noktas\u0131"
+  m_Name: "Yatak Odas\u0131ndaki"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29301,6 +29306,37 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001121}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a10b77df1fc05a7a882772b088386bb4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  delay: 0
+  waitsToEnd: 1
+--- !u!1 &600001121
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 600001122}
+  - component: {fileID: 600001123}
+  m_Layer: 0
+  m_Name: "2 Kay\u0131t Noktas\u0131"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &600001126
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600001124}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b63e91cfded05c9c90b4ba2a100eb9cc, type: 3}
@@ -29317,40 +29353,6 @@ MonoBehaviour:
   startDelay: 0
   repeats: 0
   cooldown: 10
---- !u!1 &600001121
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 600001122}
-  - component: {fileID: 600001123}
-  m_Layer: 0
-  m_Name: 9 Ofis
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &600001126
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001124}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  delay: 0
-  waitsToEnd: 1
-  whenLeft: -1
-  isAlerted: 1
-  endsWhen: 0
 --- !u!1 &600001124
 GameObject:
   m_ObjectHideFlags: 0
@@ -29362,7 +29364,7 @@ GameObject:
   - component: {fileID: 600001125}
   - component: {fileID: 600001126}
   m_Layer: 0
-  m_Name: "1 D\xFC\u015Fmanlar"
+  m_Name: 9 Ofis
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29377,18 +29379,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001127}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
+  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  title: Host
-  Gun: {fileID: 11400000, guid: 0bf32b5d4f44b3b855bae50bc45bd1d7, type: 2}
-  Tactic: 1
-  Style: 0
-  Skill: 0.9
-  Health: 120
-  HearingRange: 5
-  PostRadius: 5
-  Patrol: []
+  delay: 0
+  waitsToEnd: 1
+  whenLeft: -1
+  isAlerted: 0
+  endsWhen: 0
 --- !u!1 &600001127
 GameObject:
   m_ObjectHideFlags: 0
@@ -29400,7 +29398,7 @@ GameObject:
   - component: {fileID: 600001128}
   - component: {fileID: 600001129}
   m_Layer: 0
-  m_Name: Ev Sahibi
+  m_Name: "1 D\xFC\u015Fmanlar"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29418,12 +29416,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  title: 
-  Gun: {fileID: 11400000, guid: b0d331779baedd84a80ab537192c9854, type: 2}
+  title: Host
+  Gun: {fileID: 11400000, guid: 0bf32b5d4f44b3b855bae50bc45bd1d7, type: 2}
   Tactic: 1
   Style: 0
-  Skill: 0.6
-  Health: 0
+  Skill: 0.9
+  Health: 120
   HearingRange: 5
   PostRadius: 5
   Patrol: []
@@ -29438,7 +29436,7 @@ GameObject:
   - component: {fileID: 600001131}
   - component: {fileID: 600001132}
   m_Layer: 0
-  m_Name: "Koruma T\xFCfekli"
+  m_Name: Ev Sahibi
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29457,9 +29455,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   title: 
-  Gun: {fileID: 11400000, guid: 0e8f2aa8ade87594382fba24c05432be, type: 2}
-  Tactic: 2
-  Style: 2
+  Gun: {fileID: 11400000, guid: b0d331779baedd84a80ab537192c9854, type: 2}
+  Tactic: 1
+  Style: 0
   Skill: 0.6
   Health: 0
   HearingRange: 5
@@ -29476,7 +29474,7 @@ GameObject:
   - component: {fileID: 600001134}
   - component: {fileID: 600001135}
   m_Layer: 0
-  m_Name: "Koruma Pompal\u0131"
+  m_Name: "Koruma T\xFCfekli"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29491,13 +29489,18 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001136}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 078c1f2562995005821e1ef1c8683a24, type: 3}
+  m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  delay: 0
-  waitsToEnd: 0
-  text: "The Host. The last of your blood is his."
-  seconds: 5
+  title: 
+  Gun: {fileID: 11400000, guid: 0e8f2aa8ade87594382fba24c05432be, type: 2}
+  Tactic: 2
+  Style: 2
+  Skill: 0.6
+  Health: 0
+  HearingRange: 5
+  PostRadius: 5
+  Patrol: []
 --- !u!1 &600001136
 GameObject:
   m_ObjectHideFlags: 0
@@ -29509,7 +29512,7 @@ GameObject:
   - component: {fileID: 600001137}
   - component: {fileID: 600001138}
   m_Layer: 0
-  m_Name: "2 Altyaz\u0131"
+  m_Name: "Koruma Pompal\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29524,14 +29527,13 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001139}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
+  m_Script: {fileID: 11500000, guid: 078c1f2562995005821e1ef1c8683a24, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   delay: 0
-  waitsToEnd: 1
-  whenLeft: 2
-  isAlerted: 0
-  endsWhen: 0
+  waitsToEnd: 0
+  text: "The Host. The last of your blood is his."
+  seconds: 5
 --- !u!1 &600001139
 GameObject:
   m_ObjectHideFlags: 0
@@ -29543,7 +29545,7 @@ GameObject:
   - component: {fileID: 600001140}
   - component: {fileID: 600001141}
   m_Layer: 0
-  m_Name: 3 Bekle
+  m_Name: "2 Altyaz\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29558,16 +29560,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001142}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 73c9f4e23349562a9979ed91b88d44bd, type: 3}
+  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   delay: 0
   waitsToEnd: 1
-  doors:
-  - {fileID: 600000881}
-  move: 2
-  isLocked: 0
-  sound: {fileID: 0}
+  whenLeft: 2
+  isAlerted: 0
+  endsWhen: 0
 --- !u!1 &600001142
 GameObject:
   m_ObjectHideFlags: 0
@@ -29579,7 +29579,7 @@ GameObject:
   - component: {fileID: 600001143}
   - component: {fileID: 600001144}
   m_Layer: 0
-  m_Name: "4 Kasa Kap\u0131s\u0131"
+  m_Name: 3 Bekle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29594,14 +29594,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001145}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
+  m_Script: {fileID: 11500000, guid: 73c9f4e23349562a9979ed91b88d44bd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   delay: 0
   waitsToEnd: 1
-  whenLeft: -1
-  isAlerted: 1
-  endsWhen: 0
+  doors:
+  - {fileID: 600000881}
+  move: 2
+  isLocked: 0
+  sound: {fileID: 0}
 --- !u!1 &600001145
 GameObject:
   m_ObjectHideFlags: 0
@@ -29613,7 +29615,7 @@ GameObject:
   - component: {fileID: 600001146}
   - component: {fileID: 600001147}
   m_Layer: 0
-  m_Name: "5 D\xFC\u015Fmanlar"
+  m_Name: "4 Kasa Kap\u0131s\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29628,18 +29630,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001148}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
+  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  title: 
-  Gun: {fileID: 0}
-  Tactic: 2
-  Style: 3
-  Skill: 0.6
-  Health: 80
-  HearingRange: 5
-  PostRadius: 5
-  Patrol: []
+  delay: 0
+  waitsToEnd: 1
+  whenLeft: -1
+  isAlerted: 1
+  endsWhen: 0
 --- !u!1 &600001148
 GameObject:
   m_ObjectHideFlags: 0
@@ -29651,7 +29649,7 @@ GameObject:
   - component: {fileID: 600001149}
   - component: {fileID: 600001150}
   m_Layer: 0
-  m_Name: "Kasadaki \u0130ri Adam"
+  m_Name: "5 D\xFC\u015Fmanlar"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29670,11 +29668,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   title: 
-  Gun: {fileID: 11400000, guid: cff60c0f33b963e0f290ff2ad4cbe71e, type: 2}
-  Tactic: 3
-  Style: 0
+  Gun: {fileID: 0}
+  Tactic: 2
+  Style: 3
   Skill: 0.6
-  Health: 0
+  Health: 80
   HearingRange: 5
   PostRadius: 5
   Patrol: []
@@ -29689,7 +29687,7 @@ GameObject:
   - component: {fileID: 600001152}
   - component: {fileID: 600001153}
   m_Layer: 0
-  m_Name: "Kasadaki Tabancal\u0131"
+  m_Name: "Kasadaki \u0130ri Adam"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29704,14 +29702,18 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001154}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
+  m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  delay: 0
-  waitsToEnd: 1
-  whenLeft: -1
-  isAlerted: 0
-  endsWhen: 2
+  title: 
+  Gun: {fileID: 11400000, guid: cff60c0f33b963e0f290ff2ad4cbe71e, type: 2}
+  Tactic: 3
+  Style: 0
+  Skill: 0.6
+  Health: 0
+  HearingRange: 5
+  PostRadius: 5
+  Patrol: []
 --- !u!1 &600001154
 GameObject:
   m_ObjectHideFlags: 0
@@ -29723,7 +29725,7 @@ GameObject:
   - component: {fileID: 600001155}
   - component: {fileID: 600001156}
   m_Layer: 0
-  m_Name: 6 Bekle
+  m_Name: "Kasadaki Tabancal\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29738,16 +29740,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001157}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 73c9f4e23349562a9979ed91b88d44bd, type: 3}
+  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   delay: 0
   waitsToEnd: 1
-  doors:
-  - {fileID: 600000884}
-  move: 0
-  isLocked: 0
-  sound: {fileID: 0}
+  whenLeft: -1
+  isAlerted: 0
+  endsWhen: 2
 --- !u!1 &600001157
 GameObject:
   m_ObjectHideFlags: 0
@@ -29759,7 +29759,7 @@ GameObject:
   - component: {fileID: 600001158}
   - component: {fileID: 600001159}
   m_Layer: 0
-  m_Name: "7 Galeri D\xF6n\xFC\u015F Kap\u0131s\u0131"
+  m_Name: 6 Bekle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29774,13 +29774,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001160}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 078c1f2562995005821e1ef1c8683a24, type: 3}
+  m_Script: {fileID: 11500000, guid: 73c9f4e23349562a9979ed91b88d44bd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   delay: 0
-  waitsToEnd: 0
-  text: "You are whole again. Now walk out the front door."
-  seconds: 5
+  waitsToEnd: 1
+  doors:
+  - {fileID: 600000884}
+  move: 0
+  isLocked: 0
+  sound: {fileID: 0}
 --- !u!1 &600001160
 GameObject:
   m_ObjectHideFlags: 0
@@ -29792,7 +29795,7 @@ GameObject:
   - component: {fileID: 600001161}
   - component: {fileID: 600001162}
   m_Layer: 0
-  m_Name: "8 Altyaz\u0131"
+  m_Name: "7 Galeri D\xF6n\xFC\u015F Kap\u0131s\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29807,11 +29810,13 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001163}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a10b77df1fc05a7a882772b088386bb4, type: 3}
+  m_Script: {fileID: 11500000, guid: 078c1f2562995005821e1ef1c8683a24, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   delay: 0
-  waitsToEnd: 1
+  waitsToEnd: 0
+  text: "You are whole again. Now walk out the front door."
+  seconds: 5
 --- !u!1 &600001163
 GameObject:
   m_ObjectHideFlags: 0
@@ -29823,7 +29828,7 @@ GameObject:
   - component: {fileID: 600001164}
   - component: {fileID: 600001165}
   m_Layer: 0
-  m_Name: "9 Kay\u0131t Noktas\u0131"
+  m_Name: "8 Altyaz\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29838,20 +29843,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001166}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b63e91cfded05c9c90b4ba2a100eb9cc, type: 3}
+  m_Script: {fileID: 11500000, guid: a10b77df1fc05a7a882772b088386bb4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  startsWhen: 4
-  areaSize: {x: 1, y: 1, z: 1}
-  lookTarget: {fileID: 0}
-  lookAngle: 14
-  lookTime: 0.15
-  door: {fileID: 0}
-  enemies: []
-  otherEvent: {fileID: 600001123}
-  startDelay: 0
-  repeats: 0
-  cooldown: 10
+  delay: 0
+  waitsToEnd: 1
 --- !u!1 &600001166
 GameObject:
   m_ObjectHideFlags: 0
@@ -29863,7 +29859,7 @@ GameObject:
   - component: {fileID: 600001167}
   - component: {fileID: 600001168}
   m_Layer: 0
-  m_Name: "10 Son \xC7ete"
+  m_Name: "9 Kay\u0131t Noktas\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29878,16 +29874,20 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001169}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 73c9f4e23349562a9979ed91b88d44bd, type: 3}
+  m_Script: {fileID: 11500000, guid: b63e91cfded05c9c90b4ba2a100eb9cc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  delay: 0
-  waitsToEnd: 1
-  doors:
-  - {fileID: 600000869}
-  move: 2
-  isLocked: 0
-  sound: {fileID: 0}
+  startsWhen: 4
+  areaSize: {x: 1, y: 1, z: 1}
+  lookTarget: {fileID: 0}
+  lookAngle: 14
+  lookTime: 0.15
+  door: {fileID: 0}
+  enemies: []
+  otherEvent: {fileID: 600001126}
+  startDelay: 0
+  repeats: 0
+  cooldown: 10
 --- !u!1 &600001169
 GameObject:
   m_ObjectHideFlags: 0
@@ -29899,7 +29899,7 @@ GameObject:
   - component: {fileID: 600001170}
   - component: {fileID: 600001171}
   m_Layer: 0
-  m_Name: "1 D\u0131\u015F Kap\u0131"
+  m_Name: "10 Son \xC7ete"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29914,14 +29914,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001172}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
+  m_Script: {fileID: 11500000, guid: 73c9f4e23349562a9979ed91b88d44bd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   delay: 0
   waitsToEnd: 1
-  whenLeft: -1
-  isAlerted: 0
-  endsWhen: 0
+  doors:
+  - {fileID: 600000869}
+  move: 2
+  isLocked: 0
+  sound: {fileID: 0}
 --- !u!1 &600001172
 GameObject:
   m_ObjectHideFlags: 0
@@ -29933,7 +29935,7 @@ GameObject:
   - component: {fileID: 600001173}
   - component: {fileID: 600001174}
   m_Layer: 0
-  m_Name: "2 D\xFC\u015Fmanlar"
+  m_Name: "1 D\u0131\u015F Kap\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29948,18 +29950,14 @@ MonoBehaviour:
   m_GameObject: {fileID: 600001175}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
+  m_Script: {fileID: 11500000, guid: dd96e2592d2c5ac791e575cbe285f923, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  title: 
-  Gun: {fileID: 11400000, guid: b0d331779baedd84a80ab537192c9854, type: 2}
-  Tactic: 1
-  Style: 0
-  Skill: 0.6
-  Health: 0
-  HearingRange: 9
-  PostRadius: 5
-  Patrol: []
+  delay: 0
+  waitsToEnd: 1
+  whenLeft: -1
+  isAlerted: 0
+  endsWhen: 0
 --- !u!1 &600001175
 GameObject:
   m_ObjectHideFlags: 0
@@ -29971,7 +29969,7 @@ GameObject:
   - component: {fileID: 600001176}
   - component: {fileID: 600001177}
   m_Layer: 0
-  m_Name: "\xC7eteden T\xFCfekli"
+  m_Name: "2 D\xFC\u015Fmanlar"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -29990,8 +29988,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   title: 
-  Gun: {fileID: 11400000, guid: 0e8f2aa8ade87594382fba24c05432be, type: 2}
-  Tactic: 2
+  Gun: {fileID: 11400000, guid: b0d331779baedd84a80ab537192c9854, type: 2}
+  Tactic: 1
   Style: 0
   Skill: 0.6
   Health: 0
@@ -30009,7 +30007,7 @@ GameObject:
   - component: {fileID: 600001179}
   - component: {fileID: 600001180}
   m_Layer: 0
-  m_Name: "\xC7eteden Pompal\u0131"
+  m_Name: "\xC7eteden T\xFCfekli"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -30028,10 +30026,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   title: 
-  Gun: {fileID: 11400000, guid: cff60c0f33b963e0f290ff2ad4cbe71e, type: 2}
-  Tactic: 3
+  Gun: {fileID: 11400000, guid: 0e8f2aa8ade87594382fba24c05432be, type: 2}
+  Tactic: 2
   Style: 0
-  Skill: 0.55
+  Skill: 0.6
   Health: 0
   HearingRange: 9
   PostRadius: 5
@@ -30047,7 +30045,7 @@ GameObject:
   - component: {fileID: 600001182}
   - component: {fileID: 600001183}
   m_Layer: 0
-  m_Name: "\xC7eteden Tabancal\u0131"
+  m_Name: "\xC7eteden Pompal\u0131"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -30066,10 +30064,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   title: 
-  Gun: {fileID: 0}
-  Tactic: 2
-  Style: 2
-  Skill: 0.6
+  Gun: {fileID: 11400000, guid: cff60c0f33b963e0f290ff2ad4cbe71e, type: 2}
+  Tactic: 3
+  Style: 0
+  Skill: 0.55
   Health: 0
   HearingRange: 9
   PostRadius: 5
@@ -30085,19 +30083,57 @@ GameObject:
   - component: {fileID: 600001185}
   - component: {fileID: 600001186}
   m_Layer: 0
+  m_Name: "\xC7eteden Tabancal\u0131"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &600001189
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600001187}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94af47b9ffb0545b8bbd3328e7f98713, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  title: 
+  Gun: {fileID: 0}
+  Tactic: 2
+  Style: 2
+  Skill: 0.6
+  Health: 0
+  HearingRange: 9
+  PostRadius: 5
+  Patrol: []
+--- !u!1 &600001187
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 600001188}
+  - component: {fileID: 600001189}
+  m_Layer: 0
   m_Name: "\xC7eteden Yumruklu"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!65 &600001189
+--- !u!65 &600001192
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001187}
+  m_GameObject: {fileID: 600001190}
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -30112,20 +30148,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &600001190
+--- !u!114 &600001193
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001187}
+  m_GameObject: {fileID: 600001190}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2ccbc97d59055699ac1d3b39ec76fdeb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   Level: {fileID: 600000004}
---- !u!1 &600001187
+--- !u!1 &600001190
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -30133,9 +30169,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 600001188}
-  - component: {fileID: 600001189}
-  - component: {fileID: 600001190}
+  - component: {fileID: 600001191}
+  - component: {fileID: 600001192}
+  - component: {fileID: 600001193}
   m_Layer: 2
   m_Name: "B\xF6l\xFCm Sonu"
   m_TagString: Untagged
@@ -30161,7 +30197,7 @@ Transform:
   - {fileID: 600000895}
   - {fileID: 600000919}
   - {fileID: 600000990}
-  - {fileID: 600001188}
+  - {fileID: 600001191}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600000006
@@ -33068,15 +33104,15 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 600000992}
-  - {fileID: 600001007}
-  - {fileID: 600001016}
-  - {fileID: 600001040}
-  - {fileID: 600001065}
-  - {fileID: 600001089}
-  - {fileID: 600001095}
-  - {fileID: 600001110}
-  - {fileID: 600001122}
-  - {fileID: 600001167}
+  - {fileID: 600001010}
+  - {fileID: 600001019}
+  - {fileID: 600001043}
+  - {fileID: 600001068}
+  - {fileID: 600001092}
+  - {fileID: 600001098}
+  - {fileID: 600001113}
+  - {fileID: 600001125}
+  - {fileID: 600001170}
   m_Father: {fileID: 600000002}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600000992
@@ -33095,6 +33131,7 @@ Transform:
   - {fileID: 600000995}
   - {fileID: 600000998}
   - {fileID: 600001001}
+  - {fileID: 600001007}
   m_Father: {fileID: 600000990}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600000995
@@ -33167,12 +33204,11 @@ Transform:
   m_GameObject: {fileID: 600001006}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5.3, y: 1, z: 14}
+  m_LocalPosition: {x: 3.3, y: 0, z: -3.8}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 600001010}
-  m_Father: {fileID: 600000990}
+  m_Children: []
+  m_Father: {fileID: 600000992}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001010
 Transform:
@@ -33183,12 +33219,12 @@ Transform:
   m_GameObject: {fileID: 600001009}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 5.3, y: 1, z: 14}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 600001013}
-  m_Father: {fileID: 600001007}
+  m_Father: {fileID: 600000990}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001013
 Transform:
@@ -33199,10 +33235,11 @@ Transform:
   m_GameObject: {fileID: 600001012}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -4, y: -1, z: -3.4}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 600001016}
   m_Father: {fileID: 600001010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001016
@@ -33214,17 +33251,11 @@ Transform:
   m_GameObject: {fileID: 600001015}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 6.6, y: 1, z: 10.25}
+  m_LocalPosition: {x: -4, y: -1, z: -3.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 600001019}
-  - {fileID: 600001025}
-  - {fileID: 600001028}
-  - {fileID: 600001031}
-  - {fileID: 600001034}
-  - {fileID: 600001037}
-  m_Father: {fileID: 600000990}
+  m_Children: []
+  m_Father: {fileID: 600001013}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001019
 Transform:
@@ -33235,12 +33266,17 @@ Transform:
   m_GameObject: {fileID: 600001018}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 6.6, y: 1, z: 10.25}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 600001022}
-  m_Father: {fileID: 600001016}
+  - {fileID: 600001028}
+  - {fileID: 600001031}
+  - {fileID: 600001034}
+  - {fileID: 600001037}
+  - {fileID: 600001040}
+  m_Father: {fileID: 600000990}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001022
 Transform:
@@ -33250,13 +33286,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001021}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.906308, z: 0, w: -0.422618}
-  m_LocalPosition: {x: 4, y: -1, z: 4.35}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 600001025}
   m_Father: {fileID: 600001019}
-  m_LocalEulerAnglesHint: {x: 0, y: 230, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001025
 Transform:
   m_ObjectHideFlags: 0
@@ -33265,13 +33302,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001024}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0, y: 0.906308, z: 0, w: -0.422618}
+  m_LocalPosition: {x: 4, y: -1, z: 4.35}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001016}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_Father: {fileID: 600001022}
+  m_LocalEulerAnglesHint: {x: 0, y: 230, z: 0}
 --- !u!4 &600001028
 Transform:
   m_ObjectHideFlags: 0
@@ -33285,7 +33322,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001016}
+  m_Father: {fileID: 600001019}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001031
 Transform:
@@ -33300,7 +33337,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001016}
+  m_Father: {fileID: 600001019}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001034
 Transform:
@@ -33311,11 +33348,11 @@ Transform:
   m_GameObject: {fileID: 600001033}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 4.4, y: 0, z: 4.85}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001016}
+  m_Father: {fileID: 600001019}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001037
 Transform:
@@ -33325,13 +33362,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001036}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.707107, z: 0, w: 0.707107}
-  m_LocalPosition: {x: 4.6, y: -1, z: 4.85}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 4.4, y: 0, z: 4.85}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001016}
-  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
+  m_Father: {fileID: 600001019}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001040
 Transform:
   m_ObjectHideFlags: 0
@@ -33340,15 +33377,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001039}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 13.05, y: 1, z: 14}
+  m_LocalRotation: {x: 0, y: 0.707107, z: 0, w: 0.707107}
+  m_LocalPosition: {x: 4.6, y: -1, z: 4.85}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 600001043}
-  - {fileID: 600001062}
-  m_Father: {fileID: 600000990}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_Children: []
+  m_Father: {fileID: 600001019}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!4 &600001043
 Transform:
   m_ObjectHideFlags: 0
@@ -33358,14 +33393,13 @@ Transform:
   m_GameObject: {fileID: 600001042}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 13.05, y: 1, z: 14}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 600001046}
-  - {fileID: 600001049}
-  - {fileID: 600001052}
-  m_Father: {fileID: 600001040}
+  - {fileID: 600001065}
+  m_Father: {fileID: 600000990}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001046
 Transform:
@@ -33375,13 +33409,16 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001045}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.984808, z: 0, w: -0.173648}
-  m_LocalPosition: {x: -2.45, y: 2.2, z: 0.6}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 600001049}
+  - {fileID: 600001052}
+  - {fileID: 600001055}
   m_Father: {fileID: 600001043}
-  m_LocalEulerAnglesHint: {x: 0, y: 200, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001049
 Transform:
   m_ObjectHideFlags: 0
@@ -33390,13 +33427,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001048}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.707107, z: 0, w: 0.707107}
-  m_LocalPosition: {x: -7.85, y: 2.2, z: -4.6}
+  m_LocalRotation: {x: 0, y: 0.984808, z: 0, w: -0.173648}
+  m_LocalPosition: {x: -2.45, y: 2.2, z: 0.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001043}
-  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
+  m_Father: {fileID: 600001046}
+  m_LocalEulerAnglesHint: {x: 0, y: 200, z: 0}
 --- !u!4 &600001052
 Transform:
   m_ObjectHideFlags: 0
@@ -33405,92 +33442,92 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001051}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -13.05, y: -1, z: -14}
+  m_LocalRotation: {x: 0, y: 0.707107, z: 0, w: 0.707107}
+  m_LocalPosition: {x: -7.85, y: 2.2, z: -4.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 600001054}
-  - {fileID: 600001056}
-  - {fileID: 600001058}
-  - {fileID: 600001060}
-  m_Father: {fileID: 600001043}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!4 &600001054
+  m_Children: []
+  m_Father: {fileID: 600001046}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
+--- !u!4 &600001055
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001053}
+  m_GameObject: {fileID: 600001054}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -13.05, y: -1, z: -14}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 600001057}
+  - {fileID: 600001059}
+  - {fileID: 600001061}
+  - {fileID: 600001063}
+  m_Father: {fileID: 600001046}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!4 &600001057
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600001056}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 5.2, y: 3.2, z: 9.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001052}
+  m_Father: {fileID: 600001055}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!4 &600001056
+--- !u!4 &600001059
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001055}
+  m_GameObject: {fileID: 600001058}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 9.8, y: 3.2, z: 9.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001052}
+  m_Father: {fileID: 600001055}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!4 &600001058
+--- !u!4 &600001061
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001057}
+  m_GameObject: {fileID: 600001060}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 9.8, y: 3.2, z: 13.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001052}
+  m_Father: {fileID: 600001055}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!4 &600001060
+--- !u!4 &600001063
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001059}
+  m_GameObject: {fileID: 600001062}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 5.2, y: 3.2, z: 12.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001052}
+  m_Father: {fileID: 600001055}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!4 &600001062
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 600001061}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 1, z: 0, w: 6.12323e-17}
-  m_LocalPosition: {x: -5.05, y: 2.2, z: -4.8}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 600001040}
-  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!4 &600001065
 Transform:
   m_ObjectHideFlags: 0
@@ -33499,16 +33536,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001064}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 8, y: 4.2, z: 12}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 6.12323e-17}
+  m_LocalPosition: {x: -5.05, y: 2.2, z: -4.8}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 600001068}
-  - {fileID: 600001083}
-  - {fileID: 600001086}
-  m_Father: {fileID: 600000990}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_Children: []
+  m_Father: {fileID: 600001043}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!4 &600001068
 Transform:
   m_ObjectHideFlags: 0
@@ -33518,15 +33552,14 @@ Transform:
   m_GameObject: {fileID: 600001067}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 8, y: 4.2, z: 12}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 600001071}
-  - {fileID: 600001074}
-  - {fileID: 600001077}
-  - {fileID: 600001080}
-  m_Father: {fileID: 600001065}
+  - {fileID: 600001086}
+  - {fileID: 600001089}
+  m_Father: {fileID: 600000990}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001071
 Transform:
@@ -33536,13 +33569,17 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001070}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.965926, z: 0, w: 0.258819}
-  m_LocalPosition: {x: -2.8, y: 2.2, z: -5.1}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 600001074}
+  - {fileID: 600001077}
+  - {fileID: 600001080}
+  - {fileID: 600001083}
   m_Father: {fileID: 600001068}
-  m_LocalEulerAnglesHint: {x: 0, y: 150, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001074
 Transform:
   m_ObjectHideFlags: 0
@@ -33551,13 +33588,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001073}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.34202, z: 0, w: -0.939693}
-  m_LocalPosition: {x: 3.9, y: -1, z: -8.6}
+  m_LocalRotation: {x: 0, y: 0.965926, z: 0, w: 0.258819}
+  m_LocalPosition: {x: -2.8, y: 2.2, z: -5.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001068}
-  m_LocalEulerAnglesHint: {x: 0, y: 320, z: 0}
+  m_Father: {fileID: 600001071}
+  m_LocalEulerAnglesHint: {x: 0, y: 150, z: 0}
 --- !u!4 &600001077
 Transform:
   m_ObjectHideFlags: 0
@@ -33566,13 +33603,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001076}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.173648, z: 0, w: 0.984808}
-  m_LocalPosition: {x: -0.8, y: -1, z: -10.1}
+  m_LocalRotation: {x: 0, y: 0.34202, z: 0, w: -0.939693}
+  m_LocalPosition: {x: 3.9, y: -1, z: -8.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001068}
-  m_LocalEulerAnglesHint: {x: 0, y: 20, z: 0}
+  m_Father: {fileID: 600001071}
+  m_LocalEulerAnglesHint: {x: 0, y: 320, z: 0}
 --- !u!4 &600001080
 Transform:
   m_ObjectHideFlags: 0
@@ -33581,13 +33618,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001079}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.707107, z: 0, w: -0.707107}
-  m_LocalPosition: {x: 11.4, y: -1, z: -7.8}
+  m_LocalRotation: {x: 0, y: 0.173648, z: 0, w: 0.984808}
+  m_LocalPosition: {x: -0.8, y: -1, z: -10.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001068}
-  m_LocalEulerAnglesHint: {x: 0, y: 270, z: 0}
+  m_Father: {fileID: 600001071}
+  m_LocalEulerAnglesHint: {x: 0, y: 20, z: 0}
 --- !u!4 &600001083
 Transform:
   m_ObjectHideFlags: 0
@@ -33596,13 +33633,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001082}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.8, y: 3.2, z: -5.4}
+  m_LocalRotation: {x: 0, y: 0.707107, z: 0, w: -0.707107}
+  m_LocalPosition: {x: 11.4, y: -1, z: -7.8}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001065}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_Father: {fileID: 600001071}
+  m_LocalEulerAnglesHint: {x: 0, y: 270, z: 0}
 --- !u!4 &600001086
 Transform:
   m_ObjectHideFlags: 0
@@ -33612,11 +33649,11 @@ Transform:
   m_GameObject: {fileID: 600001085}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -2.8, y: 2.2, z: -5.2}
+  m_LocalPosition: {x: -2.8, y: 3.2, z: -5.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001065}
+  m_Father: {fileID: 600001068}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001089
 Transform:
@@ -33627,12 +33664,11 @@ Transform:
   m_GameObject: {fileID: 600001088}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 11, y: 4.2, z: 3.9}
+  m_LocalPosition: {x: -2.8, y: 2.2, z: -5.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 600001092}
-  m_Father: {fileID: 600000990}
+  m_Children: []
+  m_Father: {fileID: 600001068}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001092
 Transform:
@@ -33643,11 +33679,12 @@ Transform:
   m_GameObject: {fileID: 600001091}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 11, y: 4.2, z: 3.9}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 600001089}
+  m_Children:
+  - {fileID: 600001095}
+  m_Father: {fileID: 600000990}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001095
 Transform:
@@ -33658,15 +33695,11 @@ Transform:
   m_GameObject: {fileID: 600001094}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 8.4, y: 7.4, z: 9}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 600001098}
-  - {fileID: 600001101}
-  - {fileID: 600001104}
-  - {fileID: 600001107}
-  m_Father: {fileID: 600000990}
+  m_Children: []
+  m_Father: {fileID: 600001092}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001098
 Transform:
@@ -33677,11 +33710,15 @@ Transform:
   m_GameObject: {fileID: 600001097}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 8.4, y: 7.4, z: 9}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 600001095}
+  m_Children:
+  - {fileID: 600001101}
+  - {fileID: 600001104}
+  - {fileID: 600001107}
+  - {fileID: 600001110}
+  m_Father: {fileID: 600000990}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001101
 Transform:
@@ -33692,11 +33729,11 @@ Transform:
   m_GameObject: {fileID: 600001100}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -6.55, y: 0, z: 2.6}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001095}
+  m_Father: {fileID: 600001098}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001104
 Transform:
@@ -33706,13 +33743,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001103}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 1, z: 0, w: 6.12323e-17}
-  m_LocalPosition: {x: -6.55, y: -1, z: 2.6}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -6.55, y: 0, z: 2.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001095}
-  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
+  m_Father: {fileID: 600001098}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001107
 Transform:
   m_ObjectHideFlags: 0
@@ -33721,13 +33758,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001106}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 6.12323e-17}
+  m_LocalPosition: {x: -6.55, y: -1, z: 2.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001095}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_Father: {fileID: 600001098}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!4 &600001110
 Transform:
   m_ObjectHideFlags: 0
@@ -33737,13 +33774,11 @@ Transform:
   m_GameObject: {fileID: 600001109}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 10.25, y: 7.4, z: 10.2}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 600001113}
-  - {fileID: 600001119}
-  m_Father: {fileID: 600000990}
+  m_Children: []
+  m_Father: {fileID: 600001098}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001113
 Transform:
@@ -33754,12 +33789,13 @@ Transform:
   m_GameObject: {fileID: 600001112}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 10.25, y: 7.4, z: 10.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 600001116}
-  m_Father: {fileID: 600001110}
+  - {fileID: 600001122}
+  m_Father: {fileID: 600000990}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001116
 Transform:
@@ -33769,13 +33805,14 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001115}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.707107, z: 0, w: 0.707107}
-  m_LocalPosition: {x: -4.25, y: -1, z: 1.4}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 600001119}
   m_Father: {fileID: 600001113}
-  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001119
 Transform:
   m_ObjectHideFlags: 0
@@ -33784,13 +33821,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001118}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 1, z: 0, w: 6.12323e-17}
-  m_LocalPosition: {x: -0.65, y: -1, z: 1.4}
+  m_LocalRotation: {x: 0, y: 0.707107, z: 0, w: 0.707107}
+  m_LocalPosition: {x: -4.25, y: -1, z: 1.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001110}
-  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
+  m_Father: {fileID: 600001116}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!4 &600001122
 Transform:
   m_ObjectHideFlags: 0
@@ -33799,22 +33836,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001121}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 14, y: 7.4, z: 9.05}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 6.12323e-17}
+  m_LocalPosition: {x: -0.65, y: -1, z: 1.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 600001125}
-  - {fileID: 600001137}
-  - {fileID: 600001140}
-  - {fileID: 600001143}
-  - {fileID: 600001146}
-  - {fileID: 600001155}
-  - {fileID: 600001158}
-  - {fileID: 600001161}
-  - {fileID: 600001164}
-  m_Father: {fileID: 600000990}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_Children: []
+  m_Father: {fileID: 600001113}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!4 &600001125
 Transform:
   m_ObjectHideFlags: 0
@@ -33824,14 +33852,20 @@ Transform:
   m_GameObject: {fileID: 600001124}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 14, y: 7.4, z: 9.05}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 600001128}
-  - {fileID: 600001131}
-  - {fileID: 600001134}
-  m_Father: {fileID: 600001122}
+  - {fileID: 600001140}
+  - {fileID: 600001143}
+  - {fileID: 600001146}
+  - {fileID: 600001149}
+  - {fileID: 600001158}
+  - {fileID: 600001161}
+  - {fileID: 600001164}
+  - {fileID: 600001167}
+  m_Father: {fileID: 600000990}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001128
 Transform:
@@ -33841,13 +33875,16 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001127}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.887011, z: 0, w: -0.461749}
-  m_LocalPosition: {x: 7.6, y: -1, z: 5.85}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 600001131}
+  - {fileID: 600001134}
+  - {fileID: 600001137}
   m_Father: {fileID: 600001125}
-  m_LocalEulerAnglesHint: {x: 0, y: 235, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001131
 Transform:
   m_ObjectHideFlags: 0
@@ -33856,13 +33893,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001130}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.819152, z: 0, w: -0.573576}
-  m_LocalPosition: {x: 5.6, y: -1, z: 3.15}
+  m_LocalRotation: {x: 0, y: 0.887011, z: 0, w: -0.461749}
+  m_LocalPosition: {x: 7.6, y: -1, z: 5.85}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001125}
-  m_LocalEulerAnglesHint: {x: 0, y: 250, z: 0}
+  m_Father: {fileID: 600001128}
+  m_LocalEulerAnglesHint: {x: 0, y: 235, z: 0}
 --- !u!4 &600001134
 Transform:
   m_ObjectHideFlags: 0
@@ -33871,13 +33908,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001133}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.707107, z: 0, w: -0.707107}
-  m_LocalPosition: {x: 8.6, y: -1, z: 0.55}
+  m_LocalRotation: {x: 0, y: 0.819152, z: 0, w: -0.573576}
+  m_LocalPosition: {x: 5.6, y: -1, z: 3.15}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001125}
-  m_LocalEulerAnglesHint: {x: 0, y: 270, z: 0}
+  m_Father: {fileID: 600001128}
+  m_LocalEulerAnglesHint: {x: 0, y: 250, z: 0}
 --- !u!4 &600001137
 Transform:
   m_ObjectHideFlags: 0
@@ -33886,13 +33923,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001136}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: 0, y: 0.707107, z: 0, w: -0.707107}
+  m_LocalPosition: {x: 8.6, y: -1, z: 0.55}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001122}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_Father: {fileID: 600001128}
+  m_LocalEulerAnglesHint: {x: 0, y: 270, z: 0}
 --- !u!4 &600001140
 Transform:
   m_ObjectHideFlags: 0
@@ -33906,7 +33943,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001122}
+  m_Father: {fileID: 600001125}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001143
 Transform:
@@ -33917,11 +33954,11 @@ Transform:
   m_GameObject: {fileID: 600001142}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 7, y: 0, z: -2.85}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001122}
+  m_Father: {fileID: 600001125}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001146
 Transform:
@@ -33932,13 +33969,11 @@ Transform:
   m_GameObject: {fileID: 600001145}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 7, y: 0, z: -2.85}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 600001149}
-  - {fileID: 600001152}
-  m_Father: {fileID: 600001122}
+  m_Children: []
+  m_Father: {fileID: 600001125}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001149
 Transform:
@@ -33949,11 +33984,13 @@ Transform:
   m_GameObject: {fileID: 600001148}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 6.4, y: -1, z: -3.45}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 600001146}
+  m_Children:
+  - {fileID: 600001152}
+  - {fileID: 600001155}
+  m_Father: {fileID: 600001125}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001152
 Transform:
@@ -33964,11 +34001,11 @@ Transform:
   m_GameObject: {fileID: 600001151}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 8.4, y: -1, z: -2.85}
+  m_LocalPosition: {x: 6.4, y: -1, z: -3.45}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001146}
+  m_Father: {fileID: 600001149}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001155
 Transform:
@@ -33979,11 +34016,11 @@ Transform:
   m_GameObject: {fileID: 600001154}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 8.4, y: -1, z: -2.85}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001122}
+  m_Father: {fileID: 600001149}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001158
 Transform:
@@ -33994,11 +34031,11 @@ Transform:
   m_GameObject: {fileID: 600001157}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5.2, y: 0, z: -2.35}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001122}
+  m_Father: {fileID: 600001125}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001161
 Transform:
@@ -34009,11 +34046,11 @@ Transform:
   m_GameObject: {fileID: 600001160}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 5.2, y: 0, z: -2.35}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001122}
+  m_Father: {fileID: 600001125}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001164
 Transform:
@@ -34023,13 +34060,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001163}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 1, z: 0, w: 6.12323e-17}
-  m_LocalPosition: {x: 5.4, y: -1, z: -0.05}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001122}
-  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
+  m_Father: {fileID: 600001125}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001167
 Transform:
   m_ObjectHideFlags: 0
@@ -34038,15 +34075,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001166}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 9.8, y: 4.2, z: 3.5}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 6.12323e-17}
+  m_LocalPosition: {x: 5.4, y: -1, z: -0.05}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 600001170}
-  - {fileID: 600001173}
-  m_Father: {fileID: 600000990}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_Children: []
+  m_Father: {fileID: 600001125}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!4 &600001170
 Transform:
   m_ObjectHideFlags: 0
@@ -34056,11 +34091,13 @@ Transform:
   m_GameObject: {fileID: 600001169}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -5}
+  m_LocalPosition: {x: 9.8, y: 4.2, z: 3.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 600001167}
+  m_Children:
+  - {fileID: 600001173}
+  - {fileID: 600001176}
+  m_Father: {fileID: 600000990}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001173
 Transform:
@@ -34071,15 +34108,11 @@ Transform:
   m_GameObject: {fileID: 600001172}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: -5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 600001176}
-  - {fileID: 600001179}
-  - {fileID: 600001182}
-  - {fileID: 600001185}
-  m_Father: {fileID: 600001167}
+  m_Children: []
+  m_Father: {fileID: 600001170}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001176
 Transform:
@@ -34089,13 +34122,17 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001175}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.5, z: 0, w: -0.866025}
-  m_LocalPosition: {x: 2.6, y: -1, z: 2.1}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 600001173}
-  m_LocalEulerAnglesHint: {x: 0, y: 300, z: 0}
+  m_Children:
+  - {fileID: 600001179}
+  - {fileID: 600001182}
+  - {fileID: 600001185}
+  - {fileID: 600001188}
+  m_Father: {fileID: 600001170}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001179
 Transform:
   m_ObjectHideFlags: 0
@@ -34104,13 +34141,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001178}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.173648, z: 0, w: 0.984808}
-  m_LocalPosition: {x: -1.4, y: -1, z: 1.3}
+  m_LocalRotation: {x: 0, y: 0.5, z: 0, w: -0.866025}
+  m_LocalPosition: {x: 2.6, y: -1, z: 2.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001173}
-  m_LocalEulerAnglesHint: {x: 0, y: 20, z: 0}
+  m_Father: {fileID: 600001176}
+  m_LocalEulerAnglesHint: {x: 0, y: 300, z: 0}
 --- !u!4 &600001182
 Transform:
   m_ObjectHideFlags: 0
@@ -34119,13 +34156,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001181}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -1, z: -1.1}
+  m_LocalRotation: {x: 0, y: 0.173648, z: 0, w: 0.984808}
+  m_LocalPosition: {x: -1.4, y: -1, z: 1.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001173}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_Father: {fileID: 600001176}
+  m_LocalEulerAnglesHint: {x: 0, y: 20, z: 0}
 --- !u!4 &600001185
 Transform:
   m_ObjectHideFlags: 0
@@ -34134,13 +34171,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001184}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.34202, z: 0, w: 0.939693}
-  m_LocalPosition: {x: -4.2, y: -1, z: -1.3}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: -1, z: -1.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 600001173}
-  m_LocalEulerAnglesHint: {x: 0, y: 40, z: 0}
+  m_Father: {fileID: 600001176}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &600001188
 Transform:
   m_ObjectHideFlags: 0
@@ -34148,6 +34185,21 @@ Transform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 600001187}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.34202, z: 0, w: 0.939693}
+  m_LocalPosition: {x: -4.2, y: -1, z: -1.3}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 600001176}
+  m_LocalEulerAnglesHint: {x: 0, y: 40, z: 0}
+--- !u!4 &600001191
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 600001190}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 9.8, y: 4.4, z: -8.3}
