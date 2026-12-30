@@ -196,6 +196,41 @@ namespace DotGalacticos.Guns.Demo
             slots[index].Gun = gun;
         }
 
+        // Bölüm kayıt noktasından yeniden yüklenince geri verilecek silah
+        public struct KeptGun
+        {
+            public GunScriptableObject Source;
+            public int Clip;
+            public int Reserve;
+        }
+
+        public KeptGun[] Keep()
+        {
+            return Array.ConvertAll(
+                slots,
+                slot => slot.Gun == null
+                    ? default
+                    : new KeptGun
+                    {
+                        Source = slot.Source,
+                        Clip = slot.Gun.AmmoConfig.CurrentClipAmmo,
+                        Reserve = slot.Gun.AmmoConfig.CurrentAmmo,
+                    }
+            );
+        }
+
+        public void Restore(KeptGun[] kept)
+        {
+            PutAway();
+            for (int i = 0; i < slots.Length; i++)
+                if (kept[i].Source != null)
+                    Fill(i, kept[i].Source, kept[i].Clip, kept[i].Reserve);
+            if (PrimaryGun != null)
+                Equip(PrimarySlot);
+            else if (SidearmGun != null)
+                Equip(SidearmSlot);
+        }
+
         #region Çekme ve kaldırma
 
         private void Equip(int index)

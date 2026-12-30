@@ -43,8 +43,12 @@ public class DoorController : MonoBehaviour
         set
         {
             isLocked = value;
+            BlockPath();
             if (partner != null)
+            {
                 partner.isLocked = value;
+                partner.BlockPath();
+            }
         }
     }
 
@@ -67,6 +71,7 @@ public class DoorController : MonoBehaviour
     private float moveTime = 0.55f;
     private float swing = 1f; // 0 hareketin başı, 1 sonu
     private bool ignoringPlayer;
+    private NavMeshObstacle barrier;
     private float nextEnemyCheck;
 
     private void Awake()
@@ -85,6 +90,25 @@ public class DoorController : MonoBehaviour
             audioSource.playOnAwake = false;
             audioSource.spatialBlend = 1f;
         }
+        BlockPath();
+    }
+
+    // Yürüyen düşman çarpışmaya bakmaz, kilitli kapının içinden geçerdi: kapalı ve kilitliyken yürüme alanını keser
+    private void BlockPath()
+    {
+        if (box == null)
+            return;
+        bool isShut = isLocked && !IsOpen;
+        if (isShut && barrier == null)
+        {
+            barrier = gameObject.AddComponent<NavMeshObstacle>();
+            barrier.shape = NavMeshObstacleShape.Box;
+            barrier.center = box.center;
+            barrier.size = box.size;
+            barrier.carving = true;
+        }
+        if (barrier != null)
+            barrier.enabled = isShut;
     }
 
     private void Start()
@@ -134,6 +158,7 @@ public class DoorController : MonoBehaviour
             return;
 
         IsOpen = open;
+        BlockPath();
         startAngle = angle;
         targetAngle = 0f;
         if (open)

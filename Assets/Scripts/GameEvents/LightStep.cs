@@ -50,6 +50,11 @@ namespace DotGalacticos.Events
             Switch(staysOn);
         }
 
+        public override void Skip(GameEvent owner)
+        {
+            Switch(staysOn);
+        }
+
         private void Switch(bool isOn)
         {
             foreach (Light light in lights)

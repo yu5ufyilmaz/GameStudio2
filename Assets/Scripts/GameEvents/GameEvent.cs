@@ -138,6 +138,16 @@ namespace DotGalacticos.Events
             StartCoroutine(Run());
         }
 
+        // Kayıt noktasından dönünce: olay oynamadan bitmiş sayılır; kapılar ve ışıklar son halini alır
+        public void Skip()
+        {
+            StopAllCoroutines();
+            IsRunning = false;
+            IsFinished = true;
+            foreach (EventStep step in Steps)
+                step.Skip(this);
+        }
+
         // Bitmiş olayı yeniden kurar
         public void Rearm()
         {
