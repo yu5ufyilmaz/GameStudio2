@@ -12,6 +12,13 @@ public struct HudGun
     public int Clip;
     public int ClipSize;
     public int Reserve;
+
+    // İkinci tabanca: taşınıyor / elde
+    public bool HasLeft;
+    public bool IsDual;
+    public Sprite LeftIcon;
+    public int LeftClip;
+    public int LeftClipSize;
 }
 
 // Oyun içi göstergenin çizimi. Oyunu tanımaz; değerleri GameHud verir.
@@ -33,6 +40,9 @@ public class HudView : MonoBehaviour
     {
         public RectTransform Root;
         public Image Icon;
+
+        // Arkadaki ikinci tabanca
+        public Image Twin;
         public Image Line;
         public TextMeshProUGUI Key;
         public TextMeshProUGUI Name;
@@ -67,6 +77,8 @@ public class HudView : MonoBehaviour
     private RectTransform ammoRoot;
     private CanvasGroup ammoGroup;
     private TextMeshProUGUI clipText;
+    private TextMeshProUGUI leftClipText;
+    private Image clipDivider;
     private TextMeshProUGUI reserveText;
     private readonly Image[] pips = new Image[MaxPips];
     private HudGun ammo;
@@ -138,9 +150,10 @@ public class HudView : MonoBehaviour
     {
         Slot slot = slots[index];
         HudGun old = slot.Gun;
-        if (gun.IsOwned != old.IsOwned || gun.Icon != old.Icon || gun.Name != old.Name)
+        if (gun.IsOwned != old.IsOwned || gun.Icon != old.Icon || gun.Name != old.Name || gun.LeftIcon != old.LeftIcon || gun.HasLeft != old.HasLeft)
             DressSlot(slot, gun);
-        if (gun.IsOwned != old.IsOwned || gun.IsActive != old.IsActive || gun.Icon != old.Icon || gun.Clip != old.Clip)
+        if (gun.IsOwned != old.IsOwned || gun.IsActive != old.IsActive || gun.Icon != old.Icon || gun.Clip != old.Clip
+            || gun.LeftClip != old.LeftClip || gun.IsDual != old.IsDual)
             gunCalm = 0f;
         slot.Gun = gun;
         if (gun.IsActive)
@@ -256,6 +269,8 @@ public class HudView : MonoBehaviour
             slot.Light = Mathf.MoveTowards(slot.Light, slot.Gun.IsActive ? 1f : 0f, 7f * deltaTime);
             float alpha = slot.Gun.IsOwned ? Mathf.Lerp(0.38f, 1f, slot.Light) : 0.22f;
             slot.Icon.color = UiKit.Fade(UiKit.Bone, alpha);
+            if (slot.Twin != null)
+                slot.Twin.color = UiKit.Fade(UiKit.Bone, slot.Gun.IsDual ? alpha * 0.6f : 0.2f);
             slot.Name.color = UiKit.Fade(UiKit.Bone, alpha);
             slot.Key.color = UiKit.Fade(UiKit.Bone, Mathf.Lerp(0.45f, 1f, slot.Light));
             slot.Line.color = slot.Gun.IsOwned
@@ -277,7 +292,7 @@ public class HudView : MonoBehaviour
         reloadBack.enabled = isReloading;
         reloadFill.enabled = isReloading;
         reloadFill.fillAmount = Mathf.Clamp01(reload);
-        bool isDry = hasAmmo && !isReloading && ammo.Clip == 0;
+        bool isDry = hasAmmo && !isReloading && ammo.Clip == 0 && ammo.LeftClip == 0;
         reloadHint.Show(!isDry ? null : ammo.Reserve > 0 ? "[R] Reload" : "No ammo");
 
         hitLeft -= deltaTime;
@@ -373,6 +388,12 @@ public class HudView : MonoBehaviour
         clipText = UiKit.Text(
             UiKit.Box(ammoRoot, "Clip", corner, right, new Vector2(-88f, 58f), new Vector2(160f, 90f)),
             UiKit.BodyFont, 88f, UiKit.Bone, TextAlignmentOptions.Right);
+        leftClipText = UiKit.Text(
+            UiKit.Box(ammoRoot, "Left Clip", corner, right, new Vector2(-196f, 58f), new Vector2(110f, 90f)),
+            UiKit.BodyFont, 88f, UiKit.Bone, TextAlignmentOptions.Right);
+        clipDivider = UiKit.Picture(
+            UiKit.Box(ammoRoot, "Divider", corner, right, new Vector2(-181f, 58f), new Vector2(3f, 44f)), null, UiKit.Fade(UiKit.Bone, 0.3f));
+        leftClipText.enabled = clipDivider.enabled = false;
         for (int i = 0; i < pips.Length; i++)
         {
             pips[i] = UiKit.Picture(UiKit.Box(ammoRoot, "Pip", corner, corner, Vector2.zero, new Vector2(4f, 12f)), null, UiKit.Bone);
@@ -386,6 +407,9 @@ public class HudView : MonoBehaviour
         var corner = new Vector2(1f, 0f);
         var slot = new Slot { MaxWidth = width - 30f };
         slot.Root = UiKit.Box(root, "Slot " + key, corner, corner, new Vector2(right, 128f), new Vector2(width, 62f));
+        slot.Twin = UiKit.Picture(UiKit.Box(slot.Root, "Twin", corner, corner, new Vector2(-9f, 24f), Vector2.zero), null, UiKit.Bone);
+        slot.Twin.preserveAspect = true;
+        slot.Twin.enabled = false;
         slot.Icon = UiKit.Picture(UiKit.Box(slot.Root, "Icon", corner, corner, new Vector2(0f, 12f), Vector2.zero), null, UiKit.Bone);
         slot.Icon.preserveAspect = true;
         slot.Icon.enabled = false;
@@ -405,38 +429,62 @@ public class HudView : MonoBehaviour
         bool hasIcon = gun.IsOwned && gun.Icon != null;
         slot.Icon.enabled = hasIcon;
         slot.Name.text = gun.IsOwned && !hasIcon ? gun.Name : string.Empty;
-        if (!hasIcon)
-            return;
-        slot.Icon.sprite = gun.Icon;
-        Vector2 size = gun.Icon.rect.size;
-        float scale = Mathf.Min(slot.MaxWidth / size.x, 42f / size.y);
-        slot.Icon.rectTransform.sizeDelta = size * scale;
+        slot.Twin.enabled = gun.HasLeft && gun.LeftIcon != null;
+        if (slot.Twin.enabled)
+            Dress(slot.Twin, gun.LeftIcon, slot.MaxWidth);
+        if (hasIcon)
+            Dress(slot.Icon, gun.Icon, slot.MaxWidth);
+    }
+
+    private static void Dress(Image image, Sprite icon, float maxWidth)
+    {
+        image.sprite = icon;
+        Vector2 size = icon.rect.size;
+        image.rectTransform.sizeDelta = size * Mathf.Min(maxWidth / size.x, 42f / size.y);
     }
 
     private void SetAmmo(HudGun gun)
     {
-        if (hasAmmo && gun.Clip == ammo.Clip && gun.Reserve == ammo.Reserve && gun.ClipSize == ammo.ClipSize)
+        if (hasAmmo && gun.Clip == ammo.Clip && gun.Reserve == ammo.Reserve && gun.ClipSize == ammo.ClipSize
+            && gun.IsDual == ammo.IsDual && gun.LeftClip == ammo.LeftClip && gun.LeftClipSize == ammo.LeftClipSize)
             return;
         hasAmmo = true;
         ammo = gun;
         clipText.text = gun.Clip.ToString();
         reserveText.text = gun.Reserve.ToString();
-        clipText.color = gun.Clip <= Mathf.Max(1, gun.ClipSize / 4) ? UiKit.Ember : UiKit.Bone;
+        clipText.color = ClipColor(gun.Clip, gun.ClipSize);
+        leftClipText.enabled = clipDivider.enabled = gun.IsDual;
+        leftClipText.text = gun.LeftClip.ToString();
+        leftClipText.color = ClipColor(gun.LeftClip, gun.LeftClipSize);
         reserveText.color = gun.Reserve == 0 ? UiKit.Ember : UiKit.Ash;
 
         // Şarjördeki her mermi bir çentik
-        int count = Mathf.Clamp(gun.ClipSize, 0, MaxPips);
-        float step = count > 0 ? Mathf.Min(16f, AmmoWidth / count) : 0f;
+        // İki tabancada sağ yarı sağdakinin, sol yarı soldakinin
+        int most = gun.IsDual ? MaxPips / 2 : MaxPips;
+        float room = gun.IsDual ? AmmoWidth * 0.5f - 8f : AmmoWidth;
+        int used = ShowPips(0, gun.Clip, Mathf.Clamp(gun.ClipSize, 0, most), 0f, room);
+        if (gun.IsDual)
+            used = ShowPips(used, gun.LeftClip, Mathf.Clamp(gun.LeftClipSize, 0, most), -AmmoWidth * 0.5f - 8f, room);
+        for (int i = used; i < pips.Length; i++)
+            pips[i].enabled = false;
+    }
+
+    private static Color ClipColor(int clip, int size) => clip <= Mathf.Max(1, size / 4) ? UiKit.Ember : UiKit.Bone;
+
+    // first: ilk çentiğin sırası. Kullanılan çentiklerin sonunu döndürür.
+    private int ShowPips(int first, int clip, int count, float right, float room)
+    {
+        float step = count > 0 ? Mathf.Min(16f, room / count) : 0f;
         float width = Mathf.Max(2f, step - 3f);
-        for (int i = 0; i < pips.Length; i++)
+        for (int i = 0; i < count; i++)
         {
-            pips[i].enabled = i < count;
-            if (i >= count)
-                continue;
-            pips[i].rectTransform.sizeDelta = new Vector2(width, 12f);
-            pips[i].rectTransform.anchoredPosition = new Vector2(-i * step, 0f);
-            pips[i].color = UiKit.Fade(UiKit.Bone, i < gun.Clip ? 0.95f : 0.18f);
+            Image pip = pips[first + i];
+            pip.enabled = true;
+            pip.rectTransform.sizeDelta = new Vector2(width, 12f);
+            pip.rectTransform.anchoredPosition = new Vector2(right - i * step, 0f);
+            pip.color = UiKit.Fade(UiKit.Bone, i < clip ? 0.95f : 0.18f);
         }
+        return first + count;
     }
 
     private void BuildAim()

@@ -26,7 +26,6 @@ public static class EnemySquad
     public static EnemyTactics Flanker { get; private set; }
 
     private static PlayerGunSelector guns;
-    private static GunScriptableObject lastGun;
     private static int lastShots;
     private static int lastFrame = -1;
     private static float nextNoise;
@@ -42,7 +41,6 @@ public static class EnemySquad
         nextTurn = nextNoise = 0f;
         Flanker = null;
         guns = null;
-        lastGun = null;
         lastFrame = -1;
         PlayerShotAt = float.NegativeInfinity;
     }
@@ -69,10 +67,8 @@ public static class EnemySquad
         lastFrame = Time.frameCount;
         if (guns == null && !player.TryGetComponent(out guns))
             return;
-        GunScriptableObject gun = guns.ActiveGun;
-        int shots = gun != null ? gun.ShotCount : 0;
-        bool hasFired = gun == lastGun && shots > lastShots;
-        lastGun = gun;
+        int shots = guns.ShotsFired;
+        bool hasFired = shots > lastShots;
         lastShots = shots;
         if (!hasFired)
             return;

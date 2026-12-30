@@ -102,13 +102,16 @@ public class GameHud : MonoBehaviour
         if (guns == null)
             return;
         view.SetGun(0, Describe(guns.GetSlot(PlayerGunSelector.PrimarySlot)));
-        view.SetGun(1, Describe(guns.GetSlot(PlayerGunSelector.SidearmSlot)));
+        view.SetGun(1, Pair(
+            Describe(guns.GetSlot(PlayerGunSelector.SidearmSlot)), guns.GetSlot(PlayerGunSelector.LeftSlot)));
 
         GunScriptableObject gun = guns.IsUnarmed ? null : guns.ActiveGun;
         bool isReloading = gun != null && shooting != null && shooting.isReloading;
         view.SetReload(isReloading && shooting.ReloadDuration > 0f ? shooting.reloadElapsedTime / shooting.ReloadDuration : -1f);
 
         int clip = gun != null ? gun.AmmoConfig.CurrentClipAmmo : 0;
+        if (guns.IsDual)
+            clip += guns.LeftGun.AmmoConfig.CurrentClipAmmo;
         if (gun != null && gun == lastGun && clip < lastClip)
             view.Kick(12f);
         lastGun = gun;
@@ -145,6 +148,23 @@ public class GameHud : MonoBehaviour
             ClipSize = slot.Gun.AmmoConfig.ClipSize,
             Reserve = slot.Reserve,
         };
+    }
+
+    // İkinci tabanca aynı yuvada görünür; elde değilse soluk durur, mermisi yazılmaz
+    private static HudGun Pair(HudGun gun, PlayerGunSelector.GunSlot left)
+    {
+        if (left.Gun == null)
+            return gun;
+        gun.LeftIcon = left.Gun.Icon;
+        gun.HasLeft = true;
+        gun.IsDual = left.IsActive;
+        if (!left.IsActive)
+            return gun;
+        gun.LeftClip = left.Clip;
+        gun.LeftClipSize = left.Gun.AmmoConfig.ClipSize;
+        // Yedek mermi ortak
+        gun.Reserve += left.Reserve;
+        return gun;
     }
 
     private void OnHitLanded(EnemyReactions enemy, BodyRegion region, int damage, int healthLeft)

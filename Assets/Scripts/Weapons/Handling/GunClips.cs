@@ -251,6 +251,43 @@ namespace DotGalacticos.Guns
                 .Nudge(1.7f, -0.35f, 0f, 0.2f);
         }
 
+        // İki elde birer tabanca varken el boş değil: şarjör bilek savrularak düşürülür, namlu yukarı bakan silah
+        // kemerde dik duran yenisinin üstüne bastırılır. Sürgü geride kaldıysa mandalı başparmak indirir.
+        // Hareket sağ el için yazılı; sol elde aynası oynar.
+        public static GunClip OneHanded(GunType type, bool isEmpty)
+        {
+            bool isLocked = isEmpty && type != GunType.Pistol;
+            var clip = new GunClip(OneHandedTime)
+                .Hold(0f, 0f, 0f, 0f, 0f, 0f, 0f)
+                // Yana yatırıp savurur
+                .Hold(0.24f, 0.01f, 0.05f, -0.03f, -24f, -6f, 26f)
+                .Hold(0.36f, 0.025f, 0.02f, -0.01f, -10f, -4f, 40f)
+                .Hold(0.52f, 0.02f, 0.035f, -0.03f, -22f, -5f, 24f)
+                // Kemere iner, bastırır
+                .Hold(1.02f, -0.015f, -0.1f, -0.13f, -52f, -8f, 6f)
+                .Hold(1.16f, -0.015f, -0.165f, -0.14f, -54f, -8f, 5f)
+                .Hold(1.28f, -0.015f, -0.155f, -0.14f, -53f, -8f, 5f)
+                .Hold(1.66f, -0.005f, 0.04f, -0.05f, -20f, -4f, 12f)
+                .Hold(1.76f, -0.005f, 0.035f, -0.055f, -16f, -4f, 12f)
+                .Hold(OneHandedTime, 0f, 0f, 0f, 0f, 0f, 0f)
+                .Sound(0.3f, "PistolMagOut")
+                .At(0.34f, GunMoment.DropMagazine)
+                .At(0.34f, GunMoment.HideMagazine)
+                .Nudge(0.34f, 0.25f, 0f, -0.3f)
+                .Sound(1.04f, "MagTouch", 0.6f)
+                .At(1.1f, GunMoment.ShowMagazine)
+                .Sound(1.13f, "PistolMagIn")
+                .At(1.16f, GunMoment.Loaded)
+                .Nudge(1.16f, 0.5f, 0f, 0.2f);
+            if (isLocked)
+                clip.Sound(1.66f, "SlideForward")
+                    .At(1.68f, GunMoment.Released)
+                    .Nudge(1.7f, -0.3f, 0f, 0.15f);
+            return clip;
+        }
+
+        private const float OneHandedTime = 2.15f;
+
         #endregion
 
         #region Pompalı

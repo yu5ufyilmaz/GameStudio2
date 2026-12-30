@@ -39,8 +39,13 @@ namespace DotGalacticos.Guns.Demo
         public bool isAiming;
         private bool isShooting = false;
 
+        // Çift tabancada sağ tık sağdakini ateşler (yumruklardaki gibi: sol tık sol, sağ tık sağ)
+        private bool isShootingRight;
+
         // Ateş tuşu basılı mı (koşmayı keser)
-        public bool IsFiring => isShooting;
+        public bool IsFiring => isShooting || isShootingRight;
+        public bool IsFiringLeft => isShooting && !IsBlocked;
+        public bool IsFiringRight => isShootingRight && !IsBlocked;
 
         //Reload
         [SerializeField]
@@ -117,10 +122,13 @@ namespace DotGalacticos.Guns.Demo
         private const float CrouchedSpread = 0.75f;
         private const float DivingSpread = 0.4f; // atlayış nişansız ateş içindir
         private const float BloomRecovery = 5f; // derece/saniye
+        private const float DualSpread = 1.35f; // iki elde birer tabanca
 
         private float bloom;
         private int seenShots;
         private GunScriptableObject bloomGun;
+        private GunScriptableObject bloomLeft;
+        private int seenLeftShots;
 
         // Merminin ekranın ortasından en çok ne kadar sapabileceği (derece); nişan alınca sıfıra iner
         public float HipSpread { get; private set; }
@@ -134,13 +142,29 @@ namespace DotGalacticos.Guns.Demo
                 bloom = 0f;
             }
 
+            // Çift tabancada iki elin atışları aynı sapmada birikir
+            GunScriptableObject left = GunSelector.IsDual ? GunSelector.LeftGun : null;
+            if (left != bloomLeft)
+            {
+                bloomLeft = left;
+                seenLeftShots = left != null ? left.ShotCount : 0;
+            }
+
             ShootScriptableObject config = gun.ShootConfig;
             float rate = firstPersonView != null ? firstPersonView.Moves.HandRate : 1f;
             bloom = Mathf.Max(0f, bloom - BloomRecovery * rate * Time.deltaTime);
             bloom = Mathf.Min(bloom + (gun.ShotCount - seenShots) * config.HipBloom, config.HipSpread);
             seenShots = gun.ShotCount;
 
-            float spread = config.HipSpread + bloom;
+            float spread = config.HipSpread;
+            if (left != null)
+            {
+                float widest = Mathf.Max(config.HipSpread, left.ShootConfig.HipSpread);
+                bloom = Mathf.Min(bloom + (left.ShotCount - seenLeftShots) * left.ShootConfig.HipBloom, widest);
+                seenLeftShots = left.ShotCount;
+                spread = widest * DualSpread;
+            }
+            spread += bloom;
             if (firstPersonView != null)
             {
                 PlayerMoves moves = firstPersonView.Moves;
@@ -182,6 +206,14 @@ namespace DotGalacticos.Guns.Demo
             }
 
             UpdateHipSpread(GunSelector.ActiveGun);
+
+            if (GunSelector.IsDual)
+            {
+                UpdateDual(GunSelector.ActiveGun, GunSelector.LeftGun);
+                Aim();
+                return;
+            }
+            isShootingRight = false;
 
             AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(0);
 
@@ -237,6 +269,59 @@ namespace DotGalacticos.Guns.Demo
                 Aim();
             }
         }
+
+        // İki elde birer tabanca. Dolan el ateş etmez, öteki edebilir.
+        private void UpdateDual(GunScriptableObject right, GunScriptableObject left)
+        {
+            if (isAiming)
+                StopAiming();
+
+            int reserve = right.AmmoConfig.CurrentAmmo + left.AmmoConfig.CurrentAmmo;
+            bool isMissing =
+                right.AmmoConfig.CurrentClipAmmo < right.AmmoConfig.ClipSize
+                || left.AmmoConfig.CurrentClipAmmo < left.AmmoConfig.ClipSize;
+            bool isDry = right.AmmoConfig.CurrentClipAmmo == 0 && left.AmmoConfig.CurrentClipAmmo == 0;
+            if (!isReloading && reserve > 0 && isMissing && (shouldManuelReload || autoReload && isDry))
+            {
+                GunSelector.ShareAmmo();
+                isReloading = true;
+                animator.SetTrigger("Reload");
+                reloadDuration = firstPersonView.BeginReload();
+                StartCoroutine(HandleDualReload(right, left));
+            }
+
+            Ray aim = firstPersonView.GetAimRay(mainCamera.transform);
+            float rate = firstPersonView.Moves.HandRate;
+            float power = firstPersonView.Moves.ShotPower;
+            // Dolarken basılan tetik boş tık sesi vermesin
+            left.Tick(IsFiringLeft && left.canShoot, aim, rate, power, HipSpread);
+            right.Tick(IsFiringRight && right.canShoot, aim, rate, power, HipSpread);
+        }
+
+        private IEnumerator HandleDualReload(GunScriptableObject right, GunScriptableObject left)
+        {
+            reloadElapsedTime = 0f;
+            bool isSame = true;
+            while (isSame && firstPersonView.IsReloadingGun)
+            {
+                right.canShoot = !firstPersonView.IsHandReloading(true);
+                left.canShoot = !firstPersonView.IsHandReloading(false);
+                reloadElapsedTime += Time.deltaTime;
+                yield return null;
+                isSame = IsHolding(right, left);
+            }
+            if (!isSame)
+                yield break;
+
+            right.canShoot = left.canShoot = true;
+            isReloading = false;
+            reloadElapsedTime = 0f;
+        }
+
+        // Silahlar bu sırada kaldırılıp yeniden çekildiyse doldurma da silinmiştir (isReloading kapanır)
+        private bool IsHolding(GunScriptableObject right, GunScriptableObject left) =>
+            GunSelector.IsDual && !GunSelector.IsThrowing && isReloading
+            && GunSelector.ActiveGun == right && GunSelector.LeftGun == left;
 
         private IEnumerator HandleBoltReload(GunScriptableObject gun, BoltAction bolt)
         {
@@ -436,6 +521,11 @@ namespace DotGalacticos.Guns.Demo
             // Eller boşken sağ tık nişan değil sağ yumruk (PlayerMelee)
             if (GunSelector.IsUnarmed)
                 return;
+            if (GunSelector.IsDual)
+            {
+                isShootingRight = true;
+                return;
+            }
 
             isAiming = true;
             if (thirdPersonController != null)
@@ -449,6 +539,12 @@ namespace DotGalacticos.Guns.Demo
         }
 
         private void OnAimCanceled(InputAction.CallbackContext context)
+        {
+            isShootingRight = false;
+            StopAiming();
+        }
+
+        private void StopAiming()
         {
             isAiming = false;
             if (thirdPersonController != null)
