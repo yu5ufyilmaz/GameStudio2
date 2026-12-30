@@ -76,6 +76,7 @@ public class LessonHud : MonoBehaviour
     public void Praise()
     {
         share = 1f;
+        isVisible = true;
         keys.Show("Good");
         tip.text = string.Empty;
     }
