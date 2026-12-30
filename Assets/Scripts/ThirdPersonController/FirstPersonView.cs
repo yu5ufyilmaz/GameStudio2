@@ -1043,7 +1043,7 @@ namespace DotGalacticos
             var (to, toOffset, toAngles) = ThrowKeys[next];
             float t = Mathf.Clamp01((throwTime - from) / (to - from));
             // Geriye yumuşak çekilir, öne hızlanarak çıkar, elden çıkınca savrulmaya devam eder
-            t = to <= 0.23f ? Mathf.SmoothStep(0f, 1f, t) : Mathf.Approximately(to, ThrowRelease) ? t * t : t;
+            t = to < ThrowRelease ? Mathf.SmoothStep(0f, 1f, t) : to > ThrowRelease ? t : t * t;
             offset = Vector3.Lerp(fromOffset, toOffset, t);
             angles = Vector3.Lerp(fromAngles, toAngles, t);
         }

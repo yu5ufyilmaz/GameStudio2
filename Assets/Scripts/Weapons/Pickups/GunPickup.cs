@@ -357,8 +357,8 @@ namespace DotGalacticos.Guns.Demo
                 }
             );
 
-            // Ağır silah ya da kafaya isabet elindekini düşürtür
-            if ((isLong || isHead || result == BlowResult.Head) && enemy.TryGetComponent(out EnemyAim aim) && aim.Gun != null)
+            // Ağır silah ya da kafaya isabet elindekini düşürtür; bosslar silahını bırakmaz
+            if (enemy.Melee != null && (isLong || isHead || result == BlowResult.Head) && enemy.TryGetComponent(out EnemyAim aim) && aim.Gun != null)
                 aim.LoseGun(way * 1.5f + Vector3.up * 1.8f + Random.insideUnitSphere * 0.5f);
 
             // Silah düşmandan geri seker
