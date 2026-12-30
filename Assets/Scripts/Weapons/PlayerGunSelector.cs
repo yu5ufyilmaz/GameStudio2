@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -256,6 +257,7 @@ namespace DotGalacticos.Guns.Demo
             if (drawing != null)
                 StopCoroutine(drawing);
             drawing = StartCoroutine(Draw(gun));
+            GameAudio.PlayOwn("Foley.Raise");
             SlotsChanged?.Invoke();
         }
 
@@ -421,7 +423,7 @@ namespace DotGalacticos.Guns.Demo
 
             Fill(index, source, clip, reserve);
             Equip(index);
-            GunHandling.PlaySound("MagTouch", transform.position + Vector3.up, 0.8f);
+            GunHandling.PlaySound("MagTouch", transform.position + Vector3.up, 0.8f, null, true);
         }
 
         private void TakeAmmo(AmmoScriptableObject ammo, GunPickup pickup)
@@ -433,7 +435,7 @@ namespace DotGalacticos.Guns.Demo
             int fromReserve = Mathf.Min(taken, pickup.CurrentAmmo);
             pickup.CurrentAmmo -= fromReserve;
             pickup.CurrentClipAmmo -= taken - fromReserve;
-            GunHandling.PlaySound("RifleMagOut", transform.position + Vector3.up, 0.6f);
+            GunHandling.PlaySound("RifleMagOut", transform.position + Vector3.up, 0.6f, GunType.Rifle, true);
             SlotsChanged?.Invoke();
         }
 
@@ -531,13 +533,7 @@ namespace DotGalacticos.Guns.Demo
             );
             thrown.Throw(transform);
 
-            AudioClip[] whoosh = MeleeSettings.Current != null ? MeleeSettings.Current.Whoosh : null;
-            if (whoosh != null && whoosh.Length > 0)
-                AudioSource.PlayClipAtPoint(
-                    whoosh[UnityEngine.Random.Range(0, whoosh.Length)],
-                    eye.position + eye.forward * 0.3f,
-                    0.8f * PlayerPrefs.GetFloat("SFXVolume", 1f)
-                );
+            GameAudio.PlayOwn("Melee.Whoosh", 0.8f);
 
             // Kopya, kol yerine dönene kadar yaşar; duruşu görünüm hâlâ ondan okuyor
             gun.SetActiveModel(false);

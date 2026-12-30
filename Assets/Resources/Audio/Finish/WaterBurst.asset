@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: WaterBurst
+  m_EditorClassIdentifier: 
+  Bus: 5
+  Volume: 1.1
+  MinDistance: 2.5
+  Range: 40
+  Occlusion: 1
+  Reverb: 1
+  Priority: 30
+  Cooldown: 0
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Patlama"
+    Clips:
+    - {fileID: 8300000, guid: f259a81cf4df37f7515557c4ad5dd5f4, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Musluk"
+    Clips:
+    - {fileID: 8300000, guid: 9966c22873ac2cfeda01c058166a4275, type: 3}
+    - {fileID: 8300000, guid: d1a184c8cce180b25b2b152a02623774, type: 3}
+    - {fileID: 8300000, guid: 3790a0f53656cfa36650a718d7520e39, type: 3}
+    Volume: 0.5
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0

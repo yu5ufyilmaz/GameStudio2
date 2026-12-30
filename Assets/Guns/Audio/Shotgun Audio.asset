@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Shotgun Audio
   m_EditorClassIdentifier: 
   Volume: 1
+  FireEvent: Gun.Shotgun
   FireClips:
   - {fileID: 8300000, guid: def08657925575c47ab3a4a37156b5bf, type: 3}
   - {fileID: 8300000, guid: 9024b5d5ce49ff049996a67dd6eb2733, type: 3}

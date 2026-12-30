@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using System.Collections;
 using UnityEngine;
 
@@ -73,8 +74,7 @@ namespace DotGalacticos.Events
                 door.IsLocked = isLocked;
                 if (move != Move.Stay)
                     door.SetOpen(move == Move.Open || move == Move.BurstOpen, transform.position, isFast ? SlamTime : 0f);
-                if (sound != null)
-                    AudioSource.PlayClipAtPoint(sound, door.transform.position, SoundVolume);
+                GameAudio.PlayClip(sound, door.transform.position);
             }
             yield return new WaitUntil(() => System.Array.TrueForAll(doors, door => door == null || !door.IsMoving));
         }

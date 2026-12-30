@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -401,15 +402,17 @@ namespace DotGalacticos.Guns
 
         public void PlaySound(string name, float volume = 1f)
         {
-            PlaySound(name, gun.Model.transform.position, volume);
+            PlaySound(name, gun.Model.transform.position, volume, gun.Type, owner != null);
         }
 
-        public static void PlaySound(string name, Vector3 position, float volume = 1f)
+        // type: silahın kendi kaydı çalsın diye; isOwn: oyuncunun elindeki silah
+        public static void PlaySound(string name, Vector3 position, float volume = 1f, GunType? type = null, bool isOwn = false)
         {
+            if (CombatSounds.Handling(type, name, position, volume, isOwn))
+                return;
             if (!Sounds.TryGetValue(name, out AudioClip sound) || sound == null)
                 Sounds[name] = sound = Resources.Load<AudioClip>(SoundFolder + name);
-            if (sound != null)
-                AudioSource.PlayClipAtPoint(sound, position, volume * PlayerPrefs.GetFloat("SFXVolume", 1f));
+            GameAudio.PlayClip(sound, position, volume, SoundBus.Foley);
         }
     }
 }

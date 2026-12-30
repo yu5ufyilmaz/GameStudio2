@@ -32,8 +32,6 @@ namespace DotGalacticos.Events
             return enemy == null || enemy.isDie || enemy.TryGetComponent(out EnemyHealth health) && health.CurrentHealth <= 0;
         }
 
-        protected static float SoundVolume => PlayerPrefs.GetFloat("SFXVolume", 1f);
-
         protected static T FindPlayer<T>()
             where T : Component
         {

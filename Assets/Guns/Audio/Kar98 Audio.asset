@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Kar98 Audio
   m_EditorClassIdentifier: 
   Volume: 1
+  FireEvent: Gun.Kar98
   FireClips:
   - {fileID: 8300000, guid: def08657925575c47ab3a4a37156b5bf, type: 3}
   EmptyClip: {fileID: 8300000, guid: fed5d3104e6e9d7479a02cd7878188d5, type: 3}

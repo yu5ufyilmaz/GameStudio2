@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using System.Collections;
 using UnityEngine;
 
@@ -37,6 +38,14 @@ public class BackgroundMusicManager : MonoBehaviour
         {
             PlayMusic(defaultMusic, true);
         }
+    }
+
+    // Silah patlayınca kısılır, duraklatınca geriye çekilir
+    private void Update()
+    {
+        if (audioSource == null)
+            return;
+        audioSource.volume = GameSettings.Music * GameAudio.MusicDuck * (Time.timeScale <= 0f ? 0.5f : 1f);
     }
 
     // Call this to play new background music immediately

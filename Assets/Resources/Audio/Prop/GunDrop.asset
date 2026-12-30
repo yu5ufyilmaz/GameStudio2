@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: GunDrop
+  m_EditorClassIdentifier: 
+  Bus: 5
+  Volume: 0.95
+  MinDistance: 1.8
+  Range: 28
+  Occlusion: 1
+  Reverb: 1
+  Priority: 110
+  Cooldown: 0
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Metal"
+    Clips:
+    - {fileID: 8300000, guid: ec335d5af78bfb92fb75b28c380580f8, type: 3}
+    - {fileID: 8300000, guid: fdf3579c02b62780b28d152dfb03f636, type: 3}
+    - {fileID: 8300000, guid: 78a356cde8b6bf125239eb440172f024, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Yer"
+    Clips:
+    - {fileID: 8300000, guid: b44910d6f331fb456e9fe5268bde58bf, type: 3}
+    - {fileID: 8300000, guid: a47e232117d28f4a2698ef050a2da106, type: 3}
+    - {fileID: 8300000, guid: 60ec49982d00079645608472cae1ba74, type: 3}
+    Volume: 0.35
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0.5
+    Limit: 0

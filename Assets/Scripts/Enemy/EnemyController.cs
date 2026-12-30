@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using System.Collections;
 using DotGalacticos.Enemy;
 using DotGalacticos.Guns;
@@ -88,24 +89,11 @@ public class EnemyController : MonoBehaviour
     protected float waitTime = 2f;
 
     [Header("Sesler")]
-    public AudioClip[] FootstepAudioClips;
     public AudioClip[] DieAudioClips;
     public AudioClip[] HurtAudioClips;
 
-    [Range(0, 1)]
-    public float FootstepAudioVolume = 0.5f;
-
-    [Range(0, 1)]
-    public float DieAudioVolume = 0.5f;
-
-    [Range(0, 1)]
-    public float HurtAudioVolume = 0.5f;
-
     [SerializeField]
     protected AudioClip shootSound;
-
-    [Range(0, 1)]
-    public float shootAudioVolume = 0.5f;
 
     // Animator Parametreleri
     protected int _animIDSpeed;
@@ -409,17 +397,14 @@ public class EnemyController : MonoBehaviour
 
     private void PlayGunSound(GunScriptableObject source)
     {
-        AudioClip[] clips = source.AudioConfig != null ? source.AudioConfig.FireClips : null;
-        if (clips == null || clips.Length == 0)
-        {
+        AudioScriptableObject sounds = source.AudioConfig;
+        if (sounds != null && GameAudio.Has(sounds.FireEvent))
+            GameAudio.Play(sounds.FireEvent, Aim.Muzzle, weapon.ShotVolume);
+        else if (sounds != null && sounds.FireClips != null && sounds.FireClips.Length > 0)
+            GameAudio.PlayClip(
+                sounds.FireClips[Random.Range(0, sounds.FireClips.Length)], Aim.Muzzle, weapon.ShotVolume, SoundBus.Guns, 1f, 120f);
+        else
             PlayShootSound();
-            return;
-        }
-        AudioSource.PlayClipAtPoint(
-            clips[Random.Range(0, clips.Length)],
-            Aim.Muzzle,
-            PlayerPrefs.GetFloat("SFXVolume", 1f) * weapon.ShotVolume
-        );
     }
 
     private IEnumerator WorkBolt()
@@ -427,17 +412,34 @@ public class EnemyController : MonoBehaviour
         yield return new WaitForSeconds(0.45f);
         if (isDie || Weapon == null)
             yield break;
-        GunHandling.PlaySound("BoltBack", transform.position + Vector3.up * ShoulderHeight, 0.6f);
+        GunHandling.PlaySound("BoltBack", transform.position + Vector3.up * ShoulderHeight, 0.6f, GunType.Kar98);
         yield return new WaitForSeconds(0.35f);
         if (!isDie && Weapon != null)
-            GunHandling.PlaySound("BoltForward", transform.position + Vector3.up * ShoulderHeight, 0.7f);
+            GunHandling.PlaySound("BoltForward", transform.position + Vector3.up * ShoulderHeight, 0.7f, GunType.Kar98);
     }
 
     public void PlayReloadSound()
     {
-        AudioClip clip = weapon != null && weapon.Gun.AudioConfig != null ? weapon.Gun.AudioConfig.ReloadClip : null;
-        if (clip != null)
-            AudioSource.PlayClipAtPoint(clip, transform.position + Vector3.up * ShoulderHeight, PlayerPrefs.GetFloat("SFXVolume", 1f) * 0.8f);
+        if (weapon != null)
+            StartCoroutine(ReloadSounds(weapon.Gun.Type));
+    }
+
+    // Duyan oyuncu, düşmanın o an ateş edemediğini bilir: üç ayrı, seçilen ses
+    private IEnumerator ReloadSounds(GunType gun)
+    {
+        bool isPistol = gun == GunType.Pistol || gun == GunType.M1911 || gun == GunType.G18;
+        bool hasShells = gun == GunType.Shotgun || gun == GunType.Kar98;
+        string first = hasShells ? "BoltBack" : isPistol ? "PistolMagOut" : "RifleMagOut";
+        string second = hasShells ? "ShellIn" : isPistol ? "PistolMagIn" : "RifleMagIn";
+        string third = isPistol && gun != GunType.Pistol ? "SlideForward" : "BoltForward";
+        yield return new WaitForSeconds(0.25f);
+        foreach (string sound in new[] { first, second, third })
+        {
+            if (isDie || Weapon == null)
+                yield break;
+            GunHandling.PlaySound(sound, transform.position + Vector3.up * ShoulderHeight, 0.85f, gun);
+            yield return new WaitForSeconds(0.55f);
+        }
     }
 
     // Çatışma ya da arama bitti: devriyesine ya da nöbet yerine döner
@@ -699,41 +701,27 @@ public class EnemyController : MonoBehaviour
 
     public virtual void OnDieSound()
     {
-        DieAudioVolume = PlayerPrefs.GetFloat("SFXVolume");
+        Speak(DieAudioClips);
+    }
 
-        if (DieAudioClips.Length > 0)
-        {
-            var index = Random.Range(0, DieAudioClips.Length);
-            AudioSource.PlayClipAtPoint(DieAudioClips[index], transform.position, DieAudioVolume);
-        }
+    // Her düşmanın sesi biraz farklı kalınlıkta; aynı adam hep aynı sesle bağırır
+    private void Speak(AudioClip[] clips)
+    {
+        if (clips == null || clips.Length == 0)
+            return;
+        float tone = Mathf.Lerp(0.9f, 1.08f, Mathf.Repeat(Mathf.Abs(GetInstanceID()) * 0.618f, 1f));
+        GameAudio.PlayClip(clips[Random.Range(0, clips.Length)], transform.position + Vector3.up * 1.5f, 1f, SoundBus.Voice, tone);
     }
 
     public virtual void OnHurtSound()
     {
-        HurtAudioVolume = PlayerPrefs.GetFloat("SFXVolume");
-
-        if (HurtAudioClips.Length > 0)
-        {
-            var index = Random.Range(0, HurtAudioClips.Length);
-            AudioSource.PlayClipAtPoint(HurtAudioClips[index], transform.position, HurtAudioVolume);
-        }
+        Speak(HurtAudioClips);
     }
 
     protected virtual void OnFootStep(AnimationEvent animationEvent)
     {
-        FootstepAudioVolume = PlayerPrefs.GetFloat("SFXVolume") * 0.5f;
         if (animationEvent.animatorClipInfo.weight > 0.5f)
-        {
-            if (FootstepAudioClips.Length > 0)
-            {
-                var index = Random.Range(0, FootstepAudioClips.Length);
-                AudioSource.PlayClipAtPoint(
-                    FootstepAudioClips[index],
-                    transform.position,
-                    FootstepAudioVolume
-                );
-            }
-        }
+            CombatSounds.Step(transform.position, navMeshAgent != null ? navMeshAgent.velocity.magnitude : 1.5f, false);
     }
 
     protected virtual void UpdateAnimation()
@@ -1083,11 +1071,10 @@ public class EnemyController : MonoBehaviour
 
     protected virtual void PlayShootSound()
     {
-        shootAudioVolume = PlayerPrefs.GetFloat("SFXVolume");
-        if (shootSound != null)
-        {
-            AudioSource.PlayClipAtPoint(shootSound, transform.position, shootAudioVolume);
-        }
+        if (GameAudio.Has("Gun.Pistol"))
+            GameAudio.Play("Gun.Pistol", transform.position + Vector3.up * ShoulderHeight);
+        else
+            GameAudio.PlayClip(shootSound, transform.position, 1f, SoundBus.Guns);
     }
 
     public void IncreaseDamage(float amount)

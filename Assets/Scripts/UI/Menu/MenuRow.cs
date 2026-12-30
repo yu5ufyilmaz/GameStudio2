@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using System;
 using TMPro;
 using UnityEngine;
@@ -26,6 +27,7 @@ public class MenuRow
     private Image sliderFill;
     private string title;
     private float light;
+    private bool wasSelected;
 
     private Action click;
     private bool needsSure;
@@ -112,6 +114,7 @@ public class MenuRow
         }
         if (click == null)
             return;
+        GameAudio.PlayOwn("Interface.Select");
         if (needsSure && !isAsking)
         {
             isAsking = true;
@@ -134,6 +137,9 @@ public class MenuRow
     {
         if (!isSelected && isAsking)
             Refresh();
+        if (isSelected && !wasSelected && light <= 0f)
+            GameAudio.PlayOwn("Interface.Move");
+        wasSelected = isSelected;
         light = Mathf.MoveTowards(light, isSelected ? 1f : 0f, 8f * deltaTime);
         highlight.color = UiKit.Fade(UiKit.Blood, 0.95f * light);
         label.rectTransform.anchoredPosition = new Vector2(12f * light, 0f);

@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: Metal
+  m_EditorClassIdentifier: 
+  Bus: 1
+  Volume: 0.85
+  MinDistance: 2.5
+  Range: 60
+  Occlusion: 1
+  Reverb: 1
+  Priority: 90
+  Cooldown: 0
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Vuru\u015f"
+    Clips:
+    - {fileID: 8300000, guid: 9966c22873ac2cfeda01c058166a4275, type: 3}
+    - {fileID: 8300000, guid: d1a184c8cce180b25b2b152a02623774, type: 3}
+    - {fileID: 8300000, guid: 3790a0f53656cfa36650a718d7520e39, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.07
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 4
+  - Name: "K\u0131r\u0131nt\u0131"
+    Clips:
+    - {fileID: 8300000, guid: ee44495e73ff33340dc26e06a0a5e3dc, type: 3}
+    - {fileID: 8300000, guid: 1489d4bd0d241c7f6f69d719e8696056, type: 3}
+    - {fileID: 8300000, guid: ea73aa7791fb81b69717c662c12a8e2b, type: 3}
+    Volume: 0.55
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.08
+    Delay: 0.05
+    DelaySpread: 0.08
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 22
+    Fade: 10
+    MinStrength: 0
+    Limit: 3
+  - Name: "Sekme"
+    Clips:
+    - {fileID: 8300000, guid: 3b798b1c72301819040cabe652e2fa1a, type: 3}
+    - {fileID: 8300000, guid: 03be336199b7808ebdefa94bafa3d352, type: 3}
+    - {fileID: 8300000, guid: 1e167230ba6da05e4bf0125f93c914d0, type: 3}
+    - {fileID: 8300000, guid: 92178c54da237831d537f5e06da09c34, type: 3}
+    Volume: 0.4
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.12
+    Delay: 0
+    DelaySpread: 0
+    Chance: 0.4
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 2

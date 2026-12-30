@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: Close
+  m_EditorClassIdentifier: 
+  Bus: 5
+  Volume: 0.9
+  MinDistance: 2
+  Range: 26
+  Occlusion: 1
+  Reverb: 1
+  Priority: 100
+  Cooldown: 0
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Kanat"
+    Clips:
+    - {fileID: 8300000, guid: 92b2b7283234db50615afde72c790481, type: 3}
+    - {fileID: 8300000, guid: e072f5dc51ff05a0d696958cf40a5035, type: 3}
+    - {fileID: 8300000, guid: 8e1385854e41fba738b7ac93f8c3f7e4, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Kol"
+    Clips:
+    - {fileID: 8300000, guid: 429380f6b1305216d1b422461b139f86, type: 3}
+    - {fileID: 8300000, guid: 08ad5cfa4a20bd280e52412183e05e8e, type: 3}
+    - {fileID: 8300000, guid: a7bfe5020ce61f1521015289c952bc9e, type: 3}
+    Volume: 0.5
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0.03
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
