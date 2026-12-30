@@ -24,8 +24,8 @@ public class CombatEffectsSettings : ScriptableObject
     [Tooltip("Deliğin çevresinde kumaşa yayılan kan")]
     public Material BloodSoak;
 
-    [Tooltip("Kopan uzvun kesik yüzeyi")]
-    public Material Flesh;
+    [Tooltip("Kopan yerin modeli (deri, kas, kemik) ve etrafa saçılan et parçaları")]
+    public Material Stump;
 
     [Header("Yumruk yiyen yüz")]
     public Material FaceBruise;

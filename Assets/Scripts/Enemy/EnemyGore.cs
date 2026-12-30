@@ -70,6 +70,7 @@ public class EnemyGore : MonoBehaviour
         public Shape Shape;
         public Mesh WoundMesh;
         public Mesh CutMesh; // Uzvu kopunca gövdenin kendi kopyası
+        public bool IsCloth; // Altında deri olmayan kumaş: yırtılır, etle kapanmaz
         public bool IsChanged; // Yara eklendi, kare sonunda bir kez çizilecek
         public readonly List<Wound> Wounds = new List<Wound>();
     }
@@ -125,6 +126,21 @@ public class EnemyGore : MonoBehaviour
 
     private readonly List<Skin> skins = new List<Skin>();
     private readonly HashSet<HumanBodyBones> severed = new HashSet<HumanBodyBones>();
+    // Kesilen kemiklerin önü (kaval kemiği, soluk borusu bu yanda); düşman ayaktayken ölçülür
+    private readonly Dictionary<HumanBodyBones, Vector3> fronts = new Dictionary<HumanBodyBones, Vector3>();
+    private static readonly HumanBodyBones[] cutBones =
+    {
+        HumanBodyBones.Neck,
+        HumanBodyBones.LeftUpperArm,
+        HumanBodyBones.RightUpperArm,
+        HumanBodyBones.LeftLowerArm,
+        HumanBodyBones.RightLowerArm,
+        HumanBodyBones.LeftUpperLeg,
+        HumanBodyBones.RightUpperLeg,
+        HumanBodyBones.LeftLowerLeg,
+        HumanBodyBones.RightLowerLeg,
+    };
+    private readonly List<Mesh> stumps = new List<Mesh>();
     private Animator animator;
     private CombatEffectsSettings settings;
     private Material[] woundMaterials;
@@ -148,6 +164,13 @@ public class EnemyGore : MonoBehaviour
         woundMaterials = hasFaceMarks
             ? new[] { settings.BloodSoak, settings.FaceBruise, settings.FaceCut, settings.FaceNose, settings.BulletWound }
             : new[] { settings.BloodSoak, settings.BloodSoak, settings.BloodSoak, settings.BloodSoak, settings.BulletWound };
+        SeveredStump.Preload();
+        foreach (HumanBodyBones bone in cutBones)
+        {
+            Transform t = animator.GetBoneTransform(bone);
+            if (t != null)
+                fronts[bone] = t.InverseTransformDirection(transform.forward);
+        }
         foreach (SkinnedMeshRenderer skinned in GetComponentsInChildren<SkinnedMeshRenderer>())
         {
             Mesh mesh = skinned.sharedMesh;
@@ -155,8 +178,16 @@ public class EnemyGore : MonoBehaviour
                 continue;
             Shape shape = Read(mesh);
             if (shape.Weights.Length == shape.Vertices.Length && shape.Normals.Length == shape.Vertices.Length)
-                skins.Add(new Skin { Renderer = skinned, Bones = skinned.bones, Shape = shape });
+                skins.Add(new Skin { Renderer = skinned, Bones = skinned.bones, Shape = shape, IsCloth = IsCloth(skinned.name) });
         }
+    }
+
+    private static readonly string[] clothNames = { "shirt", "pant", "shoe", "coat", "jacket", "belt", "button", "palto" };
+
+    private static bool IsCloth(string partName)
+    {
+        partName = partName.ToLowerInvariant();
+        return System.Array.Exists(clothNames, partName.Contains);
     }
 
     // Adam'ın düğmeleri gibi: küçücük ama bütün gövdeden çok üçgeni var
@@ -199,6 +230,8 @@ public class EnemyGore : MonoBehaviour
 
     private void OnDestroy()
     {
+        foreach (Mesh stump in stumps)
+            Destroy(stump);
         foreach (Skin skin in skins)
         {
             if (skin.WoundMesh != null)
@@ -653,7 +686,7 @@ public class EnemyGore : MonoBehaviour
         }
         Transform cutBone = animator.GetBoneTransform(bone);
         Transform endBone = animator.GetBoneTransform(next);
-        if (skins.Count == 0 || settings.Flesh == null || cutBone == null || endBone == null || severed.Contains(bone))
+        if (skins.Count == 0 || settings.Stump == null || cutBone == null || endBone == null || severed.Contains(bone))
             return null;
         // Üst kol koptuysa ön kol da onunla gitmiştir
         foreach (HumanBodyBones gone in severed)
@@ -663,16 +696,33 @@ public class EnemyGore : MonoBehaviour
         Vector3 stump = Vector3.Lerp(cutBone.position, endBone.position, place);
         Vector3 along = (endBone.position - cutBone.position).normalized;
         var piece = new GameObject("Severed " + region) { layer = 2 };
-        piece.transform.SetPositionAndRotation(stump, Quaternion.LookRotation(along));
+        piece.transform.SetPositionAndRotation(stump, Quaternion.LookRotation(along, cutBone.TransformDirection(fronts[bone])));
         bool hasMesh = false;
+        skinRim.Clear();
+        clothRim.Clear();
         foreach (Skin skin in skins)
-            hasMesh |= Cut(skin, cutBone, stump, along, piece.transform);
+            hasMesh |= Cut(skin, cutBone, stump, along, piece.transform, skin.IsCloth ? clothRim : skinRim);
         if (!hasMesh)
         {
             Destroy(piece);
             return null;
         }
         severed.Add(bone);
+        SeveredStump.Contour contour = SeveredStump.Measure(skinRim, false) ?? SeveredStump.Measure(clothRim, true);
+        if (contour != null)
+        {
+            Mesh end = SeveredStump.Build(bone, contour, false);
+            if (end != null)
+                stumps.Add(end);
+            AddStump(end, cutBone, stump, piece.transform.rotation, skins[0].Renderer.gameObject.layer);
+            AddStump(
+                SeveredStump.Build(bone, contour, true),
+                piece.transform,
+                stump,
+                piece.transform.rotation * Quaternion.Euler(0f, 180f, 0f),
+                piece.layer
+            );
+        }
 
         // Kesiğin üstündeki kumaş kana bulanır
         Vector3 aside = Vector3.Cross(along, Mathf.Abs(along.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
@@ -686,9 +736,25 @@ public class EnemyGore : MonoBehaviour
 
         DisableBodies(endBone);
         Launch(piece, impulse, along);
+        CombatEffects.FleshChunks(stump, along, impulse);
         CombatEffects.BloodHit(stump, impulse.sqrMagnitude > 0.01f ? impulse : along, 2.6f);
         StartCoroutine(Spurt(cutBone, cutBone.InverseTransformPoint(stump), cutBone.InverseTransformDirection(along)));
         return piece;
+    }
+
+    // Kenarın noktaları kopan parçanın uzayında, metre olarak
+    private readonly List<Vector3> skinRim = new List<Vector3>();
+    private readonly List<Vector3> clothRim = new List<Vector3>();
+
+    private void AddStump(Mesh mesh, Transform parent, Vector3 point, Quaternion rotation, int layer)
+    {
+        if (mesh == null)
+            return;
+        var holder = new GameObject("Stump", typeof(MeshFilter), typeof(MeshRenderer)) { layer = layer };
+        holder.transform.SetPositionAndRotation(point, rotation);
+        holder.transform.SetParent(parent, true);
+        holder.GetComponent<MeshFilter>().sharedMesh = mesh;
+        holder.GetComponent<MeshRenderer>().sharedMaterial = settings.Stump;
     }
 
     // Fizik gövdesi durur ama artık vurulamaz ve yere takılmaz
@@ -765,7 +831,7 @@ public class EnemyGore : MonoBehaviour
         }
     }
 
-    private bool Cut(Skin skin, Transform cutBone, Vector3 stump, Vector3 along, Transform piece)
+    private bool Cut(Skin skin, Transform cutBone, Vector3 stump, Vector3 along, Transform piece, List<Vector3> edge)
     {
         int index = System.Array.IndexOf(skin.Bones, cutBone);
         Shape shape = skin.Shape;
@@ -784,10 +850,14 @@ public class EnemyGore : MonoBehaviour
         // Düz kesilmiş değil, parçalanmış görünsün
         float ragged = toMesh.MultiplyVector(along).magnitude;
         float seed = Random.Range(0f, 50f);
+        // Kumaş deriden uzun ve saçak saçak yırtılır
+        float tear = skin.IsCloth ? 0.095f : 0.06f;
+        float detail = skin.IsCloth ? 30f : 45f;
 
         // Kesiğin ötesindeki uzva bağlı noktalar artı, gövdede kalanlar eksi
         int count = shape.Vertices.Length;
         var side = new float[count];
+        bool hasLimb = false;
         for (int i = 0; i < count; i++)
         {
             BoneWeight w = shape.Weights[i];
@@ -805,18 +875,22 @@ public class EnemyGore : MonoBehaviour
             Vector3 offset = (shape.Vertices[i] - center) / ragged;
             float distance = Vector3.Dot(offset, normal);
             // Yalnız kesiğin yakınında dişli kenar gerekir
-            if (distance > -0.06f && distance < 0.06f)
+            if (distance > -tear && distance < tear)
             {
                 Vector3 around = offset - normal * distance;
-                distance += (Mathf.PerlinNoise(seed + (around.x + around.y) * 45f, seed + (around.z - around.y) * 45f) - 0.5f) * 0.05f;
+                distance += (Mathf.PerlinNoise(seed + (around.x + around.y) * detail, seed + (around.z - around.y) * detail) - 0.5f) * tear;
             }
             side[i] = share >= 0.5f ? distance : -Mathf.Abs(distance) - 0.00001f;
+            hasLimb |= side[i] > 0f;
         }
+        // Düğme, kemer gibi bu uzuvda parçası olmayanlara hiç dokunulmaz
+        if (!hasLimb)
+            return false;
 
         var points = new Points(shape);
         int parts = shape.Parts.Length;
-        var kept = new List<int>[parts + 1];
-        var gone = new List<int>[parts + 1];
+        var kept = new List<int>[parts];
+        var gone = new List<int>[parts];
         var rim = new List<int>();
         bool hasPiece = false;
         for (int part = 0; part < parts; part++)
@@ -831,17 +905,21 @@ public class EnemyGore : MonoBehaviour
         if (!hasPiece)
             return false;
 
-        kept[parts] = new List<int>();
-        gone[parts] = new List<int>();
-        AddCaps(points, rim, normal, kept[parts], gone[parts]);
-
-        Material[] materials = skin.Renderer.sharedMaterials;
-        var withFlesh = new Material[parts + 1];
-        for (int i = 0; i < parts; i++)
-            withFlesh[i] = i < materials.Length ? materials[i] : materials.Length > 0 ? materials[0] : null;
-        withFlesh[parts] = settings.Flesh;
-
-        CreatePiece(skin, points, gone, withFlesh, piece);
+        var bones = new Matrix4x4[skin.Bones.Length];
+        for (int i = 0; i < bones.Length; i++)
+            bones[i] =
+                skin.Bones[i] != null
+                    ? piece.worldToLocalMatrix * skin.Bones[i].localToWorldMatrix * shape.BindPoses[i]
+                    : Matrix4x4.identity;
+        foreach (int i in rim)
+        {
+            Point point = points[i];
+            Vector3 position = Blend(bones, point.Weight).MultiplyPoint3x4(point.Position);
+            // Omuz gibi uzaktaki dikişler kesiğin kenarı değildir
+            if (Mathf.Abs(position.z) < 0.1f)
+                edge.Add(position);
+        }
+        CreatePiece(points, gone, bones, skin.Renderer.sharedMaterials, piece, settings.BloodSoak);
 
         // Gövdenin kendi kopyası: ötekiler etkilenmez. Noktalar olduğu gibi kalır, yalnız üçgenler değişir.
         Shape body = points.ToShape(kept);
@@ -855,7 +933,6 @@ public class EnemyGore : MonoBehaviour
         if (skin.CutMesh != null)
             Destroy(skin.CutMesh);
         skin.CutMesh = mesh;
-        skin.Renderer.sharedMaterials = withFlesh;
         skin.Renderer.localBounds = bounds;
         skin.Shape = body;
 
@@ -993,64 +1070,75 @@ public class EnemyGore : MonoBehaviour
         return points.Count - 1;
     }
 
-    // Kesik yüzeyi et dokusuyla kapatır. İki yüzü de çizilir, bu yüzden kenarın sırası önemsizdir.
-    private static void AddCaps(Points points, List<int> rim, Vector3 normal, List<int> kept, List<int> gone)
-    {
-        if (rim.Count < 6)
-            return;
-        Vector3 center = Vector3.zero;
-        foreach (int index in rim)
-            center += points[index].Position;
-        center /= rim.Count;
-        float radius = 0.0001f;
-        foreach (int index in rim)
-            radius = Mathf.Max(radius, (points[index].Position - center).magnitude);
-        Vector3 right = Vector3.Cross(normal, Mathf.Abs(normal.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
-        Vector3 up = Vector3.Cross(normal, right);
-
-        for (int end = 0; end < 2; end++)
-        {
-            Vector3 outward = end == 0 ? normal : -normal;
-            List<int> target = end == 0 ? kept : gone;
-            int middle = points.Count;
-            Point core = points[rim[0]];
-            core.Position = center + outward * (radius * 0.22f);
-            core.Normal = outward;
-            core.Tangent = new Vector4(right.x, right.y, right.z, 1f);
-            core.Uv = new Vector2(0.5f, 0.5f);
-            points.Add(core);
-            for (int i = 0; i < rim.Count; i += 2)
-            {
-                int first = points.Count;
-                for (int k = 0; k < 2; k++)
-                {
-                    Point edge = points[rim[i + k]];
-                    Vector3 offset = (edge.Position - center) / radius;
-                    edge.Normal = outward;
-                    edge.Tangent = core.Tangent;
-                    edge.Uv = new Vector2(0.5f, 0.5f) + new Vector2(Vector3.Dot(offset, right), Vector3.Dot(offset, up)) * 0.48f;
-                    points.Add(edge);
-                }
-                target.AddRange(new[] { middle, first, first + 1, middle, first + 1, first });
-            }
-        }
-    }
-
     // Kopan parça artık bükülmez: o anki duruşunda donmuş, düz bir model olur
-    private static void CreatePiece(Skin skin, Points points, List<int>[] parts, Material[] materials, Transform piece)
+    private static void CreatePiece(Points points, List<int>[] parts, Matrix4x4[] bones, Material[] materials, Transform piece, Material blood)
     {
-        var bones = new Matrix4x4[skin.Bones.Length];
-        for (int i = 0; i < bones.Length; i++)
-            bones[i] =
-                skin.Bones[i] != null
-                    ? piece.worldToLocalMatrix * skin.Bones[i].localToWorldMatrix * skin.Shape.BindPoses[i]
-                    : Matrix4x4.identity;
         Mesh mesh = Build(points, parts, bones);
         mesh.name = "Severed";
         var holder = new GameObject("Skin", typeof(MeshFilter), typeof(MeshRenderer)) { layer = piece.gameObject.layer };
         holder.transform.SetParent(piece, false);
         holder.GetComponent<MeshFilter>().sharedMesh = mesh;
         holder.GetComponent<MeshRenderer>().sharedMaterials = materials;
+        Mesh stain = Stain(mesh);
+        if (stain == null)
+            return;
+        var stained = new GameObject("Stain", typeof(MeshFilter), typeof(MeshRenderer)) { layer = piece.gameObject.layer };
+        stained.transform.SetParent(piece, false);
+        stained.GetComponent<MeshFilter>().sharedMesh = stain;
+        var stainRenderer = stained.GetComponent<MeshRenderer>();
+        stainRenderer.sharedMaterial = blood;
+        stainRenderer.shadowCastingMode = ShadowCastingMode.Off;
+    }
+
+    private const int StainSides = 4;
+
+    // Kopan parçanın kesiğe yakın yüzü kana bulanır: leke dört yandan düz izdüşümle yapışır
+    private static Mesh Stain(Mesh piece)
+    {
+        Vector3[] vertices = piece.vertices;
+        Vector3[] normals = piece.normals;
+        var positions = new List<Vector3>();
+        var outward = new List<Vector3>();
+        var tangents = new List<Vector4>();
+        var uvs = new List<Vector2>();
+        var triangles = new List<int>();
+        float turn = Random.Range(0f, 90f);
+        float radius = Random.Range(0.06f, 0.085f);
+        foreach (int[] part in PartsOf(piece))
+            for (int i = 0; i < part.Length; i += 3)
+            {
+                Vector3 middle = (vertices[part[i]] + vertices[part[i + 1]] + vertices[part[i + 2]]) / 3f;
+                if (middle.z > radius || middle.x * middle.x + middle.y * middle.y > 0.04f)
+                    continue;
+                float angle = Mathf.Atan2(middle.y, middle.x) * Mathf.Rad2Deg - turn;
+                float facing = turn + Mathf.Round(angle / (360f / StainSides)) * (360f / StainSides);
+                Vector3 aside = Quaternion.AngleAxis(facing + 90f, Vector3.forward) * Vector3.right;
+                for (int k = 0; k < 3; k++)
+                {
+                    int vertex = part[i + k];
+                    Vector3 position = vertices[vertex];
+                    triangles.Add(positions.Count);
+                    positions.Add(position + normals[vertex] * 0.0014f);
+                    outward.Add(normals[vertex]);
+                    tangents.Add(new Vector4(aside.x, aside.y, aside.z, 1f));
+                    uvs.Add(new Vector2(0.5f + Vector3.Dot(position, aside) * 0.5f / radius, 0.5f + position.z * 0.5f / radius));
+                }
+            }
+        if (triangles.Count == 0)
+            return null;
+        var mesh = new Mesh { name = "Severed Stain" };
+        mesh.SetVertices(positions);
+        mesh.SetNormals(outward);
+        mesh.SetTangents(tangents);
+        mesh.SetUVs(0, uvs);
+        mesh.SetTriangles(triangles, 0);
+        return mesh;
+    }
+
+    private static IEnumerable<int[]> PartsOf(Mesh mesh)
+    {
+        for (int i = 0; i < mesh.subMeshCount; i++)
+            yield return mesh.GetTriangles(i);
     }
 
     // Yalnız kullanılan noktaları alır ve onları o anki duruşa taşır
@@ -1098,6 +1186,8 @@ public class EnemyGore : MonoBehaviour
 
     private static Matrix4x4 Blend(Matrix4x4[] bones, BoneWeight weight)
     {
+        if (weight.weight0 > 0.98f)
+            return bones[weight.boneIndex0];
         var result = new Matrix4x4();
         for (int i = 0; i < 16; i++)
             result[i] =
@@ -1143,7 +1233,7 @@ public class SeveredLimb : MonoBehaviour
     private void OnDestroy()
     {
         foreach (MeshFilter filter in GetComponentsInChildren<MeshFilter>())
-            if (filter.name == "Skin")
+            if (filter.name == "Skin" || filter.name == "Stump" || filter.name == "Stain")
                 Destroy(filter.sharedMesh);
     }
 }
