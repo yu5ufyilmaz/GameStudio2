@@ -239,6 +239,14 @@ namespace DotGalacticos.Melee
             return shown;
         }
 
+        // Eller silahtayken yerlerini bildirir; dövüş hareketi oradan başlar
+        public void Follow(bool right, HandPose pose)
+        {
+            int i = right ? 1 : 0;
+            hands[i].Shown = hands[i].LastShown = hands[i].Pose = pose;
+            hands[i].ShownSpeed = hands[i].Speed = hands[i].Gap = hands[i].GapSpeed = default;
+        }
+
         // Bundan sonra gösterilecek duruş nereden başlarsa başlasın el sıçramaz, bulunduğu yerden akar.
         // speed: farkın kapanma hızı (1/sn)
         private void Join(float speed)

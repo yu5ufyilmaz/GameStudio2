@@ -85,7 +85,7 @@ namespace DotGalacticos.Melee
                 Rest();
             }
             weight = Mathf.MoveTowards(weight, touched != null ? 1f : 0f, Time.deltaTime / (touched != null ? FadeIn : FadeOut));
-            if (weight <= 0f || shape == null || !view.HasEmptyHands)
+            if (weight <= 0f || shape == null || view.FreeHand(false) <= 0f)
             {
                 Rest();
                 return;
@@ -94,20 +94,30 @@ namespace DotGalacticos.Melee
             float share = Mathf.SmoothStep(0f, 1f, weight);
             for (int i = 0; i < 2; i++)
             {
-                PlaceArm(i, arms[i], share);
-                PlaceFingers(i, arms[i], share);
+                // Silah tutan el yerinden oynamaz
+                float free = share * view.FreeHand(i == 0);
+                if (free <= 0f)
+                {
+                    Rest(arms[i]);
+                    continue;
+                }
+                PlaceArm(i, arms[i], free);
+                PlaceFingers(i, arms[i], free);
             }
         }
 
         private void Rest()
         {
             foreach (Arm arm in arms)
-            {
-                arm.Push = Vector3.zero;
-                arm.Tilt = Quaternion.identity;
-                arm.Swivel = 0f;
-                System.Array.Clear(arm.Close, 0, FingerCount);
-            }
+                Rest(arm);
+        }
+
+        private static void Rest(Arm arm)
+        {
+            arm.Push = Vector3.zero;
+            arm.Tilt = Quaternion.identity;
+            arm.Swivel = 0f;
+            System.Array.Clear(arm.Close, 0, FingerCount);
         }
 
         #region Avuç ve dirsek
