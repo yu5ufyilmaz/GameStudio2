@@ -15,6 +15,12 @@ namespace DotGalacticos.Melee
         // Önünde bitirilebilecek biri var mı? Varsa F yerdeki silahı almaz
         public bool CanFinish => IsUnarmedReady && FinishTarget() != null || SilentTarget() != null;
 
+        // Ellerin üstünde durduğu beden: tutulan ya da infaz edilen düşman
+        public BodyShape TouchedBody =>
+            held != null ? held.Shape
+            : fighter != null && fighter.State == FighterState.Finishing && target != null ? target.Shape
+            : null;
+
         private bool IsUnarmedReady =>
             fighter != null && guns.IsUnarmed
             && (fighter.State == FighterState.Ready || fighter.State == FighterState.Recovery || fighter.State == FighterState.Blocking);
@@ -261,6 +267,8 @@ namespace DotGalacticos.Melee
                 Play(settings.Whoosh, 0.7f, 0.85f);
                 Vector3 from = enemy.transform.position;
                 Vector3 to = WallSpot(enemy, wall);
+                if (slam == 0)
+                    enemy.FightPose.KeepOut(to + wall * WallGap, -wall);
                 const float drive = 0.13f;
                 for (float time = 0f; time < drive; time += Time.deltaTime)
                 {
@@ -306,13 +314,15 @@ namespace DotGalacticos.Melee
             yield return Settle(0.45f);
         }
 
+        private const float WallGap = 0.24f;
+
         private Vector3 WallSpot(EnemyReactions enemy, Vector3 wall)
         {
             Vector3 spot = enemy.transform.position;
             if (Physics.Raycast(enemy.HeadPoint - Vector3.up * 0.1f, wall, out RaycastHit hit, 2f, body.GroundLayers, QueryTriggerInteraction.Ignore))
             {
                 // Kafa gövdeden biraz geriye yatar; gövde duvara bu kadar yaklaşınca ense değer
-                Vector3 touch = hit.point - wall * 0.24f;
+                Vector3 touch = hit.point - wall * WallGap;
                 spot.x = touch.x;
                 spot.z = touch.z;
             }

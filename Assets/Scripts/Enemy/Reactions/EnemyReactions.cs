@@ -210,6 +210,8 @@ public class EnemyReactions : MonoBehaviour
         SimplifyFarModel();
         points = gameObject.AddComponent<BodyPoints>();
         points.Initialize(rig, head, chest, hips);
+        Shape = gameObject.AddComponent<DotGalacticos.Melee.BodyShape>();
+        Shape.Initialize(animator);
         IsReady = true;
     }
 
@@ -415,6 +417,9 @@ public class EnemyReactions : MonoBehaviour
     private Transform head;
     private Transform chest;
     private BodyPoints points;
+
+    // Bedenin yüzeyi; tutan eller içine girmez
+    public DotGalacticos.Melee.BodyShape Shape { get; private set; }
     private Blow blow;
     private bool isBlowPending;
     private float freezeUntil;

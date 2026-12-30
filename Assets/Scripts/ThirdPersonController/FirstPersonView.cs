@@ -394,6 +394,13 @@ namespace DotGalacticos
         // Gard ve vuruşların kol hareketi; zamanını PlayerMelee ilerletir
         public MeleeArms Melee { get; } = new MeleeArms();
 
+        // Kol ve parmak kemikleri; HandContact elleri tuttuğu bedenin yüzeyinde durdurur. Parmaklar önce sağ, sonra sol
+        public bool HasEmptyHands => gun == null && fingerJoints != null;
+        public Transform Limb(string bone) => bones[Prefix + bone];
+        public Transform[] FingerJoints => fingerJoints;
+        public Quaternion[] FistHand => fistHand;
+        public Quaternion[] OpenHand => openHand;
+
         // Yenen darbeyle savrulan baş; zamanını PlayerMelee ilerletir
         public Flinch Flinch { get; } = new Flinch();
 

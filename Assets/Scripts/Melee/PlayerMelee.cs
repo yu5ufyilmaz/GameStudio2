@@ -142,6 +142,7 @@ namespace DotGalacticos.Melee
             rightAction = input.actions["Aim"];
 
             view.LimbsPlaced += OnLimbsPlaced;
+            gameObject.AddComponent<HandContact>().Initialize(view, this);
             health.OnDeath += OnDeath;
         }
 
@@ -185,6 +186,7 @@ namespace DotGalacticos.Melee
             }
             if (held != null)
                 TendHold();
+            GlowPlaces();
             switch (fighter.State)
             {
                 case FighterState.Windup:
