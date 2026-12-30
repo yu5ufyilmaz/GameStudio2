@@ -132,6 +132,8 @@ namespace DotGalacticos.Melee
             }
             arms = view.Melee;
             leg = view.Kick;
+            flinch = view.Flinch;
+            hurtScreen = HurtScreen.Create();
             shooting = GetComponent<ShootController>();
             fighter = gameObject.AddComponent<Fighter>();
             fistLength = Vector3.Distance(view.FistPoint(true), view.WristPoint(true));
@@ -140,7 +142,7 @@ namespace DotGalacticos.Melee
             leftAction = input.actions["Shoot"];
             rightAction = input.actions["Aim"];
 
-            voices = new AudioSource[6];
+            voices = new AudioSource[9];
             for (int i = 0; i < voices.Length; i++)
             {
                 voices[i] = gameObject.AddComponent<AudioSource>();
@@ -158,6 +160,7 @@ namespace DotGalacticos.Melee
                 view.LimbsPlaced -= OnLimbsPlaced;
             if (health != null)
                 health.OnDeath -= OnDeath;
+            ClearPain();
         }
 
         private void OnDeath(Vector3 position)
@@ -165,6 +168,7 @@ namespace DotGalacticos.Melee
             Cancel();
             if (hud != null)
                 Destroy(hud.gameObject);
+            ClearPain();
             enabled = false;
         }
 
@@ -225,6 +229,7 @@ namespace DotGalacticos.Melee
                     guardUntil = Mathf.Max(guardUntil, Time.time + 1.2f);
             }
             TendBody(isUnarmed);
+            TendPain(Time.deltaTime);
             arms.Tick(
                 Time.deltaTime,
                 isUnarmed && (isEnemyNear || held != null || IsBlocking || fighter.State == FighterState.Staggered || fighter.State == FighterState.Grabbed
