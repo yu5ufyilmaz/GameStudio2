@@ -127,9 +127,10 @@ namespace DotGalacticos.Guns
             canShoot = true;
         }
 
-        public void StartReloading()
+        public void StartReloading(bool playsSound = true)
         {
-            AudioConfig.PlayReloadClip(modelAudioSource);
+            if (playsSound)
+                AudioConfig.PlayReloadClip(modelAudioSource);
             canShoot = false;
         }
 
