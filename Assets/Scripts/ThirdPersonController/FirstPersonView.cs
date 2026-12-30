@@ -1034,7 +1034,9 @@ namespace DotGalacticos
                 bob.x * amount,
                 eyeHeight + bob.y * amount,
                 CameraForward
-            ) + StoopOffset * (Mathf.SmoothStep(0f, 1f, Stoop) * (1f - Moves.CrouchAmount)) + Moves.EyeShift + Flinch.Offset;
+            ) + StoopOffset * (Mathf.SmoothStep(0f, 1f, Stoop) * (1f - Moves.CrouchAmount)) + Moves.EyeShift + Flinch.Offset
+                // Öfkeliyken baş öne uzanır, omuzların arasına gömülür
+                + new Vector3(0f, -0.04f, 0.045f) * Melee.Fury;
             if (Floored > 0f)
             {
                 float down = Mathf.SmoothStep(0f, 1f, Floored);
@@ -1049,7 +1051,7 @@ namespace DotGalacticos
                 CameraRoot.rotation
                 * Quaternion.Euler(0f, 0f, (strafeRoll - bob.x * 25f) * amount + Moves.ViewRoll)
                 * Quaternion.Euler(handling != null ? handling.CameraAngles : Vector3.zero)
-                * Quaternion.Euler(Melee.CameraAngles + Flinch.Angles + Vector3.right * (Kick.Pose.LookDown * Kick.Weight));
+                * Quaternion.Euler(Melee.CameraAngles + Melee.FurySway * (1f - 0.8f * aimBlend) + Flinch.Angles + Vector3.right * (Kick.Pose.LookDown * Kick.Weight));
         }
 
         #endregion
@@ -1683,7 +1685,7 @@ namespace DotGalacticos
 
             VirtualCamera.transform.rotation = viewRotation;
             VirtualCamera.m_Lens.FieldOfView = Mathf.Lerp(
-                FieldOfView + LeapWiden * Moves.Slowness,
+                FieldOfView + Mathf.Max(LeapWiden * Moves.Slowness, 5f * Melee.Fury),
                 gun != null ? pose.AimFieldOfView : FieldOfView,
                 Mathf.SmoothStep(0f, 1f, aimBlend)
             );
@@ -1802,6 +1804,8 @@ namespace DotGalacticos
             offset += Vector3.up * (0.14f * lookDown * (1f - aim));
             offset += new Vector3(-sway.x, sway.y, 0f) * (0.006f * steady);
             offset += Vector3.back * (pose.Kick * kick);
+            if (gun != null)
+                offset += Melee.GunTremor * steady;
 
             // Silah çekme ve koşu: silah aşağı iner.
             float lower = 1f - Mathf.SmoothStep(0f, 1f, equipTime / EquipDuration);
