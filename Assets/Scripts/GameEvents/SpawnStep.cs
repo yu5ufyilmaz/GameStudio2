@@ -55,7 +55,12 @@ namespace DotGalacticos.Events
                 spawned.Add(enemy);
                 owner.Register(enemy);
                 if (isPassive)
+                {
                     enemy.SetPassive(true);
+                    // Dersi başlamadan arkasından infaz edilmesin; LessonStep kaldırır
+                    if (enemy.TryGetComponent(out EnemyReactions body))
+                        body.IsSpared = true;
+                }
             }
 
             if (isAlerted)
