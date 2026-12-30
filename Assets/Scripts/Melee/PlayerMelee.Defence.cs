@@ -48,6 +48,9 @@ namespace DotGalacticos.Melee
 
         public bool IsAlive => enabled && health.CurrentHealth > 0;
         public bool IsUnarmed => guns.IsUnarmed;
+
+        // Vuruş, blok, tutuş ya da sersemlik yok: eğilebilir, atlayabilir
+        public bool IsFree => fighter == null || fighter.State == FighterState.Ready;
         public bool IsBlocking => fighter != null && fighter.State == FighterState.Blocking;
         public Vector3 EyePosition => view.EyePosition;
 

@@ -127,6 +127,16 @@ namespace DotGalacticos.Melee
             hurtScreen.Tick(flinch.Dizzy, deltaTime);
         }
 
+        // Ağır çekimde sesler boğuklaşır (0-1)
+        public float Muffle
+        {
+            set
+            {
+                if (hurtScreen != null)
+                    hurtScreen.Muffle = value;
+            }
+        }
+
         private void ClearPain()
         {
             flinch?.Clear();
