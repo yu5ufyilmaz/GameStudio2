@@ -28,6 +28,9 @@ namespace DotGalacticos.Guns
             "Cercle.015", "Cercle.014", "Cercle.012", "Cercle.011", "Cercle.013",
         };
 
+        // Pompalının sadece doldururken görünen yedek fişeği
+        public const string SpareShell = "Cercle.006";
+
         private readonly Transform model;
         private readonly float unit;
         private readonly Dictionary<GunPart, Part> parts;
@@ -101,7 +104,7 @@ namespace DotGalacticos.Guns
                     found[GunPart.Cylinder].Parent = GunPart.Crane;
                     found[GunPart.Ejector] = New(axis, "Cylindre.001");
                     found[GunPart.Ejector].Parent = GunPart.Crane;
-                    found[GunPart.Shell] = New(new Vector3(-0.0395f, -0.019f, 0.02f), "Cercle.006");
+                    found[GunPart.Shell] = New(new Vector3(-0.0395f, -0.019f, 0.02f), SpareShell);
                     break;
             }
             return found;

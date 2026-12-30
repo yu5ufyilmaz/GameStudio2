@@ -1,34 +1,68 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
-using DotGalacticos.Guns.Modifiers;
-using Unity.VisualScripting;
+using DotGalacticos.Melee;
 using UnityEngine;
 using UnityEngine.Animations.Rigging;
 
 namespace DotGalacticos.Guns.Demo
 {
+    // Oyuncunun silahları. En çok iki silah taşınır: bir uzun silah (1) ve bir tabanca (2).
+    // Yenileri yerden ya da düşmandan alınır (E); eldeki silah fırlatılabilir (G).
     [DisallowMultipleComponent]
     public class PlayerGunSelector : MonoBehaviour
     {
-        private Animator animator;
+        public enum Loadout
+        {
+            Nothing,
+            Sidearm,
+            Both,
+        }
+
+        // Göstergenin okuduğu bilgi
+        public struct GunSlot
+        {
+            public GunScriptableObject Gun;
+            public int Clip;
+            public int Reserve;
+            public bool IsActive;
+        }
+
+        private class Slot
+        {
+            // Assets/Guns altındaki asıl dosya; yere düşen silah bununla kurulur
+            public GunScriptableObject Source;
+
+            // Oyuncudaki kopyası. Mermisi kendi üstünde durur, elde olmasa da.
+            public GunScriptableObject Gun;
+        }
+
+        public const int PrimarySlot = 0;
+        public const int SidearmSlot = 1;
+
+        // Başlangıçtaki yedek mermi, şarjör sayısı olarak
+        private const int StartingClips = 4;
+
+        // Yeni silah ele oturana kadar ateş etmez
+        private const float DrawTime = 0.55f;
 
         private static readonly int IsOneHanded = Animator.StringToHash("Is1HandedGun");
         private static readonly int IsSecondHanded = Animator.StringToHash("Is2HandedGun");
 
+        // Animator'da silahlı kol duruşlarının katmanı
+        private const string GunLayer = "Shoot";
+
+        [Tooltip("Bölüm başında oyuncunun üstünde olanlar; Nothing: sadece yumruklar")]
+        [SerializeField]
+        private Loadout StartingLoadout = Loadout.Sidearm;
+
+        [Tooltip("Başlangıçtaki uzun silah")]
         [SerializeField]
         private GunType Gun;
 
+        [Tooltip("Başlangıçtaki tabanca")]
         [SerializeField]
         private GunType SecondGun;
-
-        // Üçüncü silah her zaman oyuncunun yanında; 3 tuşuyla ele alınır, yerdekilerle değişmez.
-        [SerializeField]
-        private GunType ThirdGun = GunType.Kar98;
-
-        // Dördüncü silah da hep yanında, 5 tuşunda; 4 tuşu silahı kaldırır.
-        [SerializeField]
-        private GunType FourthGun = GunType.M1911;
 
         [SerializeField]
         private Transform GunParent;
@@ -36,135 +70,205 @@ namespace DotGalacticos.Guns.Demo
         [SerializeField]
         private GameObject SecondHandTarget;
 
+        [Tooltip("Başlangıç silahları buradan seçilir; yerden alınanların burada olması gerekmez")]
         public List<GunScriptableObject> Guns;
 
         [SerializeField]
         private GameObject[] gunUIs;
 
-        [Space]
-        [Header("Runtime Filled")]
-        public GunScriptableObject ActiveGun;
+        private readonly Slot[] slots = { new Slot(), new Slot() };
+        private int activeSlot;
 
-        [SerializeField]
-        public GunScriptableObject ActiveBaseGun;
-
-        public GunScriptableObject FirstHandGun; // İkinci el silahı
-
-        [SerializeField]
-        public GunScriptableObject FirstHandBaseGun;
-
-        public GunScriptableObject SecondHandGun; // İkinci el silahı
-
-        [SerializeField]
-        public GunScriptableObject SecondHandBaseGun;
-
-        public GunScriptableObject ThirdHandGun;
-        public GunScriptableObject FourthHandGun;
+        private Animator animator;
         private ShootController shootController;
-        private Rig rig2;
-        private TwoBoneIKConstraint ik;
-        private int activeGunIndex = 1;
+        private FirstPersonView view;
+        private PlayerHealth health;
+        private PlayerMelee melee;
+        private CharacterController body;
+        private Rig leftHandRig;
+        private float leftHandWeight;
+        private GameObject iconUI;
+        private Coroutine drawing;
 
         // Yeni silah ele alındığında haber verir (birinci şahıs kolları silaha göre yerleşir)
-        public event System.Action<GunScriptableObject> GunEquipped;
-        public event System.Action GunHolstered;
+        public event Action<GunScriptableObject> GunEquipped;
+        public event Action GunHolstered;
 
-        // Silahlar kaldırılmış, eller boş. ActiveGun yine son silahtır, sadece görünmez ve ateş etmez.
+        // Alma, değiştirme, fırlatma, kaldırma ve çekmede
+        public event Action SlotsChanged;
+
+        // Son ele alınan silah. Eller boşken görünmez; hiç silah yoksa null.
+        public GunScriptableObject ActiveGun { get; private set; }
+
+        // Eller boş: silah kaldırılmış ya da hiç yok
         public bool IsUnarmed { get; private set; }
 
-        // Animator'da silahlı kol duruşlarının katmanı
-        private const string GunLayer = "Shoot";
-        private float leftHandWeight;
+        // Silah elden çıkmak üzere; ateş ve silah değişimi bekler
+        public bool IsThrowing { get; private set; }
+
+        public GunScriptableObject PrimaryGun => slots[PrimarySlot].Gun;
+        public GunScriptableObject SidearmGun => slots[SidearmSlot].Gun;
+        public bool IsPrimaryActive => !IsUnarmed && activeSlot == PrimarySlot && PrimaryGun != null;
+
+        public IEnumerable<GunScriptableObject> Carried
+        {
+            get
+            {
+                foreach (Slot slot in slots)
+                    if (slot.Gun != null)
+                        yield return slot.Gun;
+            }
+        }
+
+        // 0 uzun silah, 1 tabanca. Yuva boşsa Gun null'dır.
+        public GunSlot GetSlot(int index)
+        {
+            GunScriptableObject gun = slots[index].Gun;
+            return gun == null
+                ? default
+                : new GunSlot
+                {
+                    Gun = gun,
+                    Clip = gun.AmmoConfig.CurrentClipAmmo,
+                    Reserve = gun.AmmoConfig.CurrentAmmo,
+                    IsActive = !IsUnarmed && index == activeSlot,
+                };
+        }
 
         public void SetGunParent(Transform parent)
         {
             GunParent = parent;
         }
 
-        public class AmmoState
-        {
-            public int CurrentClipAmmo;
-            public int CurrentAmmo;
-            public int MaxAmmo;
-            public int ClipSize;
-
-            public AmmoState(int clipAmmo, int totalAmmo, int maxAmmo, int clipSize)
-            {
-                CurrentClipAmmo = clipAmmo;
-                CurrentAmmo = totalAmmo;
-                MaxAmmo = maxAmmo;
-                ClipSize = clipSize;
-            }
-        }
-
-        private Dictionary<int, AmmoState> ammoStates = new Dictionary<int, AmmoState>();
-
         private void Awake()
         {
-            GunScriptableObject firstGun = Guns.Find(gun => gun.Type == Gun);
-            GunScriptableObject secondGun = Guns.Find(gun => gun.Type == SecondGun);
-
-            if (Guns == null || Guns.Count == 0)
-            {
-                Debug.LogError("No GunScriptableObject found.");
-                return;
-            }
-
-            rig2 = GameObject.Find("Left Hand Rig").GetComponent<Rig>();
-            ik = rig2.GetComponentInChildren<TwoBoneIKConstraint>();
+            leftHandRig = GameObject.Find("Left Hand Rig").GetComponent<Rig>();
+            leftHandWeight = leftHandRig.weight;
             animator = GetComponent<Animator>();
             shootController = GetComponent<ShootController>();
-            ActiveBaseGun = firstGun; // Başlangıçta aktif silahı birinci el silahı olarak ayarla
-            SetOriginalAmmoValues();
-            SetupGun(ActiveBaseGun);
-            SetupHandGuns(firstGun, secondGun);
+            view = GetComponent<FirstPersonView>();
+            health = GetComponent<PlayerHealth>();
+            body = GetComponent<CharacterController>();
 
-            GunScriptableObject thirdGun = Guns.Find(gun => gun.Type == ThirdGun);
-            if (thirdGun != null)
-                ThirdHandGun = thirdGun.Clone() as GunScriptableObject;
+            if (StartingLoadout == Loadout.Both)
+                Give(PrimarySlot, Gun);
+            if (StartingLoadout != Loadout.Nothing)
+                Give(SidearmSlot, SecondGun);
 
-            GunScriptableObject fourthGun = Guns.Find(gun => gun.Type == FourthGun);
-            if (fourthGun != null)
-                FourthHandGun = fourthGun.Clone() as GunScriptableObject;
+            if (PrimaryGun != null)
+                Equip(PrimarySlot);
+            else if (SidearmGun != null)
+                Equip(SidearmSlot);
+            else
+                EmptyHands();
         }
 
-        private void SetupHandGuns(
-            GunScriptableObject firstHandGun,
-            GunScriptableObject secondHandGun
-        )
+        private void Start()
         {
-            FirstHandBaseGun = firstHandGun;
-            SecondHandBaseGun = secondHandGun;
-
-            FirstHandGun = firstHandGun.Clone() as GunScriptableObject;
-
-            SecondHandGun = secondHandGun.Clone() as GunScriptableObject;
+            // Animator ilk karesinde katman ağırlıklarını sıfırlayabilir
+            if (IsUnarmed)
+                animator.SetLayerWeight(animator.GetLayerIndex(GunLayer), 0f);
         }
 
-        private void SetupGun(GunScriptableObject gun)
+        private void Give(int index, GunType type)
         {
-            // Mevcut silahın ammo durumunu kaydet
-            // SaveAmmoAmount(ActiveGun);
+            GunScriptableObject source = Guns.Find(gun => gun != null && gun.Type == type);
+            if (source == null)
+            {
+                Debug.LogError($"Başlangıç silahı {type}, PlayerGunSelector'ın Guns listesinde yok.", this);
+                return;
+            }
+            int clip = source.AmmoConfig.OriginalClipSize;
+            Fill(index, source, clip, clip * StartingClips);
+        }
+
+        private void Fill(int index, GunScriptableObject source, int clip, int reserve)
+        {
+            var gun = source.Clone() as GunScriptableObject;
+            AmmoScriptableObject ammo = gun.AmmoConfig;
+            ammo.MaxAmmo = ammo.OriginalMaxAmmo;
+            ammo.ClipSize = ammo.OriginalClipSize;
+            ammo.CurrentClipAmmo = Mathf.Clamp(clip, 0, ammo.ClipSize);
+            ammo.CurrentAmmo = Mathf.Clamp(reserve, 0, ammo.MaxAmmo);
+            if (PlayerStats.Instance != null)
+                PlayerStats.Instance.ApplyTo(gun);
+            slots[index].Source = source;
+            slots[index].Gun = gun;
+        }
+
+        #region Çekme ve kaldırma
+
+        private void Equip(int index)
+        {
+            PutAway();
+            GunScriptableObject gun = slots[index].Gun;
             if (IsUnarmed)
             {
                 IsUnarmed = false;
                 animator.SetLayerWeight(animator.GetLayerIndex(GunLayer), 1f);
-                rig2.weight = leftHandWeight;
+                leftHandRig.weight = leftHandWeight;
             }
 
-            ActiveBaseGun = gun;
-            ActiveGun = gun.Clone() as GunScriptableObject; // Aktif silahı klonla
-            ActiveGun.Spawn(GunParent, this); // Silahı sahneye yerleştir
-            ShowGunUI(gun);
+            activeSlot = index;
+            ActiveGun = gun;
+            gun.Spawn(GunParent, this);
             shootController.isReloading = false;
-            // Yeni silahın mermi durumunu ayarla
-            ActiveGun.AmmoConfig.CurrentClipAmmo = gun.GetClipAmmo(gun.name);
-            ActiveGun.AmmoConfig.CurrentAmmo = gun.GetTotalAmmo(gun.name);
-            UpdateAnimator(gun); // Animatörü güncelle
-            GunEquipped?.Invoke(ActiveGun);
+            animator.SetBool(IsSecondHanded, gun.Place == GunPlace.FirstHand);
+            animator.SetBool(IsOneHanded, gun.Place == GunPlace.SecondHand);
+            ShowGunUI(gun);
+            GunEquipped?.Invoke(gun);
+
+            if (drawing != null)
+                StopCoroutine(drawing);
+            drawing = StartCoroutine(Draw(gun));
+            SlotsChanged?.Invoke();
         }
 
-        private GameObject iconUI;
+        private IEnumerator Draw(GunScriptableObject gun)
+        {
+            gun.canShoot = false;
+            animator.SetTrigger("Switch");
+            yield return new WaitForSeconds(DrawTime);
+            animator.ResetTrigger("Switch");
+            drawing = null;
+            // Bu arada başlayan doldurma kendi sonunda açar
+            if (ActiveGun == gun && !shootController.isReloading && !IsThrowing)
+                gun.canShoot = true;
+        }
+
+        // Eldeki silahın modeli kalkar; silah ve mermisi yuvasında durur
+        private void PutAway()
+        {
+            if (ActiveGun != null && ActiveGun.Model != null)
+                ActiveGun.Despawn();
+        }
+
+        private void Holster()
+        {
+            PutAway();
+            EmptyHands();
+        }
+
+        private void EmptyHands()
+        {
+            if (drawing != null)
+                StopCoroutine(drawing);
+            drawing = null;
+
+            IsUnarmed = true;
+            shootController.isReloading = false;
+            foreach (GameObject gunUI in gunUIs)
+                gunUI.SetActive(false);
+            if (iconUI != null)
+                iconUI.SetActive(false);
+
+            // Gölgedeki kollar da silah tutmayı bıraksın.
+            animator.SetLayerWeight(animator.GetLayerIndex(GunLayer), 0f);
+            leftHandRig.weight = 0f;
+
+            GunHolstered?.Invoke();
+            SlotsChanged?.Invoke();
+        }
 
         private void ShowGunUI(GunScriptableObject gun)
         {
@@ -190,384 +294,254 @@ namespace DotGalacticos.Guns.Demo
             }
         }
 
-        private void Holster()
+        #endregion
+
+        private bool CanUseHands
         {
-            if (ActiveGun == null)
-                return;
-
-            SaveAmmoAmount(ActiveGun);
-            IsUnarmed = true;
-            shootController.isReloading = false;
-            ActiveGun.Model.SetActive(false);
-
-            foreach (GameObject gunUI in gunUIs)
-                gunUI.SetActive(false);
-            if (iconUI != null)
-                iconUI.SetActive(false);
-
-            // Gölgedeki kollar da silah tutmayı bıraksın.
-            animator.SetLayerWeight(animator.GetLayerIndex(GunLayer), 0f);
-            leftHandWeight = rig2.weight;
-            rig2.weight = 0f;
-
-            GunHolstered?.Invoke();
-        }
-
-        private void UpdateAnimator(GunScriptableObject gun)
-        {
-            bool isOneHanded = gun.Place != GunPlace.FirstHand;
-            bool isTwoHanded = gun.Place != GunPlace.SecondHand;
-
-            animator.SetBool(IsSecondHanded, isTwoHanded);
-            animator.SetBool(IsOneHanded, isOneHanded);
-        }
-
-        public void DespawnActiveGun()
-        {
-            if (ActiveGun != null)
+            get
             {
-                ActiveGun.Despawn();
-                Destroy(ActiveGun);
+                if (LoadingScreen.IsVisible || Time.timeScale == 0f || IsThrowing)
+                    return false;
+                if (health != null && health.CurrentHealth <= 0)
+                    return false;
+                // Yakasından tutarken ya da infaz sırasında silaha geçilmez
+                if (melee == null)
+                    TryGetComponent(out melee);
+                return melee == null || !melee.HasBusyHands;
             }
         }
-
-        public void PickupGun(GunScriptableObject firstHandGun, GunScriptableObject secondHandGun)
-        {
-            DespawnActiveGun();
-            SetupHandGuns(firstHandGun, secondHandGun);
-        }
-
-        private void SetOriginalAmmoValues()
-        {
-            foreach (var gun in Guns)
-            {
-                if (gun != null && gun.AmmoConfig != null)
-                {
-                    // Orijinal değerleri geri yükle
-                    gun.AmmoConfig.MaxAmmo = gun.AmmoConfig.OriginalMaxAmmo;
-                    gun.AmmoConfig.ClipSize = gun.AmmoConfig.OriginalClipSize;
-
-                    // Mevcut mermi sayısını orijinal değerlere göre ayarla
-                    gun.AmmoConfig.CurrentAmmo = gun.AmmoConfig.MaxAmmo; // Başlangıçta tam mermi
-                    gun.AmmoConfig.CurrentClipAmmo = gun.AmmoConfig.ClipSize; // Başlangıçta tam şarjör
-
-                    if (gun == ActiveGun)
-                    { // Orijinal değerleri sakla
-                        ActiveGun.AmmoConfig.CurrentAmmo = gun.AmmoConfig.OriginalMaxAmmo;
-                        ActiveGun.AmmoConfig.CurrentClipAmmo = gun.AmmoConfig.OriginalClipSize;
-                    }
-                    if (gun == SecondHandGun)
-                    {
-                        SecondHandGun.AmmoConfig.CurrentAmmo = gun.AmmoConfig.OriginalMaxAmmo;
-                        SecondHandGun.AmmoConfig.CurrentClipAmmo = gun.AmmoConfig.OriginalClipSize;
-                    }
-                }
-            }
-        }
-
-        public void ApplyModifier(IModifiers[] modifier)
-        {
-            DespawnActiveGun();
-            SetupGun(ActiveBaseGun); // Temel silahı kur
-
-            foreach (IModifiers mod in modifier)
-            {
-                mod.Apply(ActiveGun);
-            }
-        }
-
-        private DotGalacticos.Melee.PlayerMelee melee;
 
         private void Update()
         {
-            // Yakasından tutarken ya da infaz sırasında silaha geçilmez; önündekini bitirecekken F infazdır
-            if (melee == null)
-                TryGetComponent(out melee);
-            if (melee != null && melee.HasBusyHands)
+            if (!CanUseHands)
                 return;
-            if (melee != null && Input.GetKeyDown(KeyCode.F) && melee.CanFinish)
-                return;
+
             if (Input.GetKeyDown(KeyCode.Alpha1))
-            {
-                if (activeGunIndex != 1 || IsUnarmed)
-                    StartCoroutine(SwitchGunCoroutine(1)); // 1 tuşuna basıldığında birinci silahı seç
-            }
+                Select(PrimarySlot);
             else if (Input.GetKeyDown(KeyCode.Alpha2))
+                Select(SidearmSlot);
+            else if (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Alpha4))
             {
-                if (activeGunIndex != 2 || IsUnarmed)
-                    StartCoroutine(SwitchGunCoroutine(2)); // 2 tuşuna basıldığında ikinci silahı seç
-            }
-            else if (Input.GetKeyDown(KeyCode.Alpha3))
-            {
-                if ((activeGunIndex != 3 || IsUnarmed) && ThirdHandGun != null)
-                    StartCoroutine(SwitchGunCoroutine(3)); // 3 tuşu: Kar98
-            }
-            else if (Input.GetKeyDown(KeyCode.Alpha5))
-            {
-                if ((activeGunIndex != 4 || IsUnarmed) && FourthHandGun != null)
-                    StartCoroutine(SwitchGunCoroutine(4)); // 5 tuşu: M1911
-            }
-            else if (Input.GetKeyDown(KeyCode.Alpha4))
-            {
-                // 4 tuşu: silahı kaldır, tekrar basınca son silahı geri al
-                if (IsUnarmed)
-                    StartCoroutine(SwitchGunCoroutine(activeGunIndex));
-                else
+                // Silahı kaldır, tekrar basınca son silahı geri al
+                if (!IsUnarmed)
                     Holster();
+                else if (slots[activeSlot].Gun != null)
+                    Equip(activeSlot);
+                else if (slots[1 - activeSlot].Gun != null)
+                    Equip(1 - activeSlot);
             }
-            else if (Input.GetKeyDown(KeyCode.F))
-            {
-                // Yerdeki silahı almak için F tuşuna basıldığında
-                TryPickupGroundGun();
-            }
+            else if (Input.GetKeyDown(KeyCode.G) && !IsUnarmed)
+                BeginThrow();
         }
 
-        private IEnumerator SwitchGunCoroutine(int gunNumber)
+        private void Select(int index)
         {
-            // Silah değişimi animasyonunu başlat
-            animator.SetTrigger("Switch");
-
-            // Aktif silahı ateş edemez hale getir
-            if (ActiveGun != null)
-                ActiveGun.canShoot = false;
-
-            // UI değişimini hemen yap
-            SwitchGun(gunNumber); // Silahı değiştir ve UI'yı güncelle
-
-            // Animasyon süresi kadar bekle
-            yield return new WaitForSeconds(1.1f);
-
-            // Animasyon tetikleyicisini sıfırla
-            animator.ResetTrigger("Switch");
-
-            // Aktif silahı tekrar ateş edebilir hale getir
-            if (ActiveGun != null)
-                ActiveGun.canShoot = true;
+            if (slots[index].Gun != null && (IsUnarmed || activeSlot != index))
+                Equip(index);
         }
 
-        private void SwitchGun(int gunNumber)
+        #region Alma
+
+        private static int SlotOf(GunScriptableObject gun) =>
+            gun.Place == GunPlace.FirstHand ? PrimarySlot : SidearmSlot;
+
+        // Bakılan silah için ekrandaki yazı; alınacak bir şey yoksa null
+        public string PromptFor(GunPickup pickup)
         {
-            // Mevcut silahın ammo durumunu kaydet
-            SaveAmmoAmount(ActiveGun);
-
-            if (gunNumber == 1 && FirstHandGun != null)
-            {
-                //SaveAmmoAmount(SecondHandGun);
-                activeGunIndex = 1;
-
-                DespawnActiveGun();
-                ActiveBaseGun = FirstHandGun;
-
-                SetupGun(FirstHandGun);
-
-                // Ammo durumunu yükle
-                if (ammoStates.ContainsKey(1))
-                {
-                    ActiveGun.AmmoConfig.CurrentClipAmmo = ammoStates[1].CurrentClipAmmo;
-                    ActiveGun.AmmoConfig.CurrentAmmo = ammoStates[1].CurrentAmmo;
-                }
-            }
-            else if (gunNumber == 2 && SecondHandGun != null)
-            {
-                //SaveAmmoAmount(FirstHandGun);
-                activeGunIndex = 2;
-
-                DespawnActiveGun();
-                ActiveBaseGun = SecondHandGun;
-
-                SetupGun(SecondHandGun);
-
-                // Ammo durumunu yükle
-                if (ammoStates.ContainsKey(2))
-                {
-                    ActiveGun.AmmoConfig.CurrentClipAmmo = ammoStates[2].CurrentClipAmmo;
-                    ActiveGun.AmmoConfig.CurrentAmmo = ammoStates[2].CurrentAmmo;
-                }
-            }
-            else if (gunNumber == 3 && ThirdHandGun != null)
-            {
-                activeGunIndex = 3;
-
-                DespawnActiveGun();
-                SetupGun(ThirdHandGun);
-
-                if (ammoStates.ContainsKey(3))
-                {
-                    ActiveGun.AmmoConfig.CurrentClipAmmo = ammoStates[3].CurrentClipAmmo;
-                    ActiveGun.AmmoConfig.CurrentAmmo = ammoStates[3].CurrentAmmo;
-                }
-            }
-            else if (gunNumber == 4 && FourthHandGun != null)
-            {
-                activeGunIndex = 4;
-
-                DespawnActiveGun();
-                SetupGun(FourthHandGun);
-
-                if (ammoStates.ContainsKey(4))
-                {
-                    ActiveGun.AmmoConfig.CurrentClipAmmo = ammoStates[4].CurrentClipAmmo;
-                    ActiveGun.AmmoConfig.CurrentAmmo = ammoStates[4].CurrentAmmo;
-                }
-            }
+            if (!CanUseHands)
+                return null;
+            Slot slot = slots[SlotOf(pickup.Gun)];
+            string gunName = pickup.Gun.Name;
+            if (slot.Gun == null)
+                return $"[E] Take {gunName}";
+            if (slot.Source != pickup.Gun)
+                return $"[E] Swap {slot.Gun.Name} for {gunName}";
+            if (pickup.IsEmpty)
+                return null;
+            return slot.Gun.AmmoConfig.CurrentAmmo < slot.Gun.AmmoConfig.MaxAmmo
+                ? $"[E] Take {gunName} ammo"
+                : $"{gunName} ammo is full";
         }
 
-        private void TryPickupGroundGun()
+        // Silahı alır; o yuvadaki eski silah yere düşer. Aynı silahsa sadece mermisi alınır.
+        public void Take(GunPickup pickup)
         {
-            // Yerdeki silahları kontrol et
-            Collider[] hitColliders = Physics.OverlapSphere(
-                transform.position,
-                2f,
-                1 << LayerMask.NameToLayer("Pickups")
+            if (!CanUseHands || pickup == null || pickup.Gun == null)
+                return;
+            int index = SlotOf(pickup.Gun);
+            Slot slot = slots[index];
+
+            if (slot.Source == pickup.Gun && slot.Gun != null)
+            {
+                TakeAmmo(slot.Gun.AmmoConfig, pickup);
+                return;
+            }
+
+            GunScriptableObject source = pickup.Gun;
+            int clip = pickup.CurrentClipAmmo;
+            int reserve = pickup.CurrentAmmo;
+            if (slot.Gun != null)
+                DropFrom(index);
+            Destroy(pickup.gameObject);
+
+            Fill(index, source, clip, reserve);
+            Equip(index);
+            GunHandling.PlaySound("MagTouch", transform.position + Vector3.up, 0.8f);
+        }
+
+        private void TakeAmmo(AmmoScriptableObject ammo, GunPickup pickup)
+        {
+            int taken = Mathf.Min(ammo.MaxAmmo - ammo.CurrentAmmo, pickup.CurrentAmmo + pickup.CurrentClipAmmo);
+            if (taken <= 0)
+                return;
+            ammo.CurrentAmmo += taken;
+            int fromReserve = Mathf.Min(taken, pickup.CurrentAmmo);
+            pickup.CurrentAmmo -= fromReserve;
+            pickup.CurrentClipAmmo -= taken - fromReserve;
+            GunHandling.PlaySound("RifleMagOut", transform.position + Vector3.up, 0.6f);
+            SlotsChanged?.Invoke();
+        }
+
+        // Yerini yenisine bırakan silah ayağın önüne düşer
+        private void DropFrom(int index)
+        {
+            Slot slot = slots[index];
+            Transform eye = Camera.main.transform;
+            bool isHeld = ActiveGun == slot.Gun && !IsUnarmed && slot.Gun.Model != null;
+            Vector3 position = isHeld
+                ? slot.Gun.Model.transform.position
+                : transform.position + Vector3.up * 0.9f + transform.forward * 0.35f;
+            Quaternion rotation = isHeld ? slot.Gun.Model.transform.rotation : transform.rotation * GunRig.ModelFacing;
+            GunPickup.Drop(
+                slot.Source,
+                OutOfWall(position),
+                rotation,
+                slot.Gun.AmmoConfig.CurrentClipAmmo,
+                slot.Gun.AmmoConfig.CurrentAmmo,
+                body.velocity + transform.right * 0.9f + transform.forward * 0.5f + Vector3.up * 0.8f,
+                eye.forward * -4f + UnityEngine.Random.insideUnitSphere * 2f
             );
-
-            // En yakın silahı bulmak için değişkenler
-            GunScriptableObject closestGun = null;
-            GunPickup gunPickup = null;
-            float closestDistance = Mathf.Infinity;
-
-            foreach (var hitCollider in hitColliders)
-            {
-                if (hitCollider != null)
-                {
-                    GunPickup gunPickupScript = hitCollider.GetComponent<GunPickup>();
-                    if (gunPickupScript != null)
-                    {
-                        GunScriptableObject gunToPickup = gunPickupScript.Gun; // Silahın verisini al
-
-                        if (gunToPickup != null && (ActiveGun.Place == gunToPickup.Place))
-                        {
-                            // Silahın pozisyonu ile oyuncunun pozisyonu arasındaki mesafeyi hesapla
-                            float distance = Vector3.Distance(
-                                transform.position,
-                                hitCollider.transform.position
-                            );
-
-                            // Eğer bu silah, şu ana kadar bulduğumuz en yakın silah ise, güncelle
-                            if (distance < closestDistance)
-                            {
-                                closestDistance = distance;
-                                closestGun = gunToPickup;
-                                gunPickup = gunPickupScript;
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Eğer en yakın silah bulunduysa, onu al
-            if (closestGun != null)
-            {
-                // Kar98 ve M1911 bırakılmaz; yerdeki silah birinci ya da ikinci silahın yerine geçer.
-                if (activeGunIndex >= 3)
-                    SwitchGun(closestGun.Place == GunPlace.FirstHand ? 1 : 2);
-
-                if (closestGun.Place == GunPlace.FirstHand)
-                {
-                    DropGun(FirstHandGun);
-                    gunPickup.SetWeaponAmmoAmount(closestGun);
-                    PickupGun(closestGun, SecondHandGun);
-                    SetupGun(closestGun);
-                }
-                else
-                {
-                    DropGun(SecondHandGun);
-                    gunPickup.SetWeaponAmmoAmount(closestGun);
-                    PickupGun(FirstHandGun, closestGun); // Yeni silahı al
-                    SetupGun(closestGun);
-                }
-
-                // En yakın silahın bulunduğu collider'ı yok et
-                Collider closestCollider = hitColliders.FirstOrDefault(c =>
-                    c.GetComponent<GunPickup>().Gun == closestGun
-                );
-                if (closestCollider != null)
-                {
-                    Destroy(closestCollider.gameObject); // Yerdeki silahı yok et
-                }
-            }
+            Clear(index);
         }
+
+        private void Clear(int index)
+        {
+            Slot slot = slots[index];
+            if (slot.Gun != null && slot.Gun.Model != null)
+                slot.Gun.Despawn();
+            if (ActiveGun == slot.Gun)
+                ActiveGun = null;
+            // Havadaki mermilerin izi bu kopyayı hâlâ okur; onlar bitince silinir
+            Destroy(slot.Gun, 5f);
+            slot.Gun = null;
+            slot.Source = null;
+        }
+
+        // Default, Obstacle, Ground
+        private const int WallMask = (1 << 0) | (1 << 7) | (1 << 8);
+
+        // Duvara dayanmışken silah duvarın arkasında belirmesin
+        private static Vector3 OutOfWall(Vector3 position)
+        {
+            Vector3 eye = Camera.main.transform.position;
+            return Physics.Linecast(eye, position, out RaycastHit wall, WallMask, QueryTriggerInteraction.Ignore)
+                ? Vector3.Lerp(eye, wall.point, 0.6f)
+                : position;
+        }
+
+        #endregion
+
+        #region Fırlatma
+
+        // Silah omza çekilir, kol öne savrulurken elden çıkar (hareketi FirstPersonView oynatır).
+        private void BeginThrow()
+        {
+            IsThrowing = true;
+            ActiveGun.canShoot = false;
+            shootController.isReloading = false;
+            if (view != null)
+            {
+                view.BeginThrow(ReleaseGun, EndThrow);
+                return;
+            }
+            ReleaseGun();
+            EndThrow();
+        }
+
+        private void ReleaseGun()
+        {
+            Slot slot = slots[activeSlot];
+            GunScriptableObject gun = slot.Gun;
+            Transform model = gun.Model.transform;
+            Transform eye = Camera.main.transform;
+            bool isLong = gun.Place == GunPlace.FirstHand;
+            float speed = isLong ? 14f : 18f;
+
+            // Elden çıkan silah ekranın ortasındaki noktaya varsın; düşüşü kadar yukarı atılır
+            float distance = 25f;
+            if (Physics.Raycast(eye.position, eye.forward, out RaycastHit seen, 25f, WallMask | (1 << 10), QueryTriggerInteraction.Ignore))
+                distance = Mathf.Max(seen.distance, 1.5f);
+            Vector3 position = OutOfWall(model.position);
+            Vector3 way = (eye.position + eye.forward * distance - position).normalized;
+            float lift = Mathf.Min(0.5f * -Physics.gravity.y * distance / speed, 3.5f);
+
+            GunPickup thrown = GunPickup.Drop(
+                slot.Source,
+                position,
+                model.rotation,
+                gun.AmmoConfig.CurrentClipAmmo,
+                gun.AmmoConfig.CurrentAmmo,
+                way * speed + Vector3.up * lift + body.velocity * 0.5f,
+                eye.right * (isLong ? 11f : 17f) + eye.up * UnityEngine.Random.Range(-2f, 2f)
+            );
+            thrown.Throw(transform);
+
+            AudioClip[] whoosh = MeleeSettings.Current != null ? MeleeSettings.Current.Whoosh : null;
+            if (whoosh != null && whoosh.Length > 0)
+                AudioSource.PlayClipAtPoint(
+                    whoosh[UnityEngine.Random.Range(0, whoosh.Length)],
+                    eye.position + eye.forward * 0.3f,
+                    0.8f * PlayerPrefs.GetFloat("SFXVolume", 1f)
+                );
+
+            // Kopya, kol yerine dönene kadar yaşar; duruşu görünüm hâlâ ondan okuyor
+            gun.SetActiveModel(false);
+        }
+
+        private void EndThrow()
+        {
+            int thrown = activeSlot;
+            Clear(thrown);
+            IsThrowing = false;
+
+            // Öteki silahta mermi varsa o çekilir, yoksa yumruklar kalır
+            GunScriptableObject other = slots[1 - thrown].Gun;
+            if (other != null && other.AmmoConfig.CurrentClipAmmo + other.AmmoConfig.CurrentAmmo > 0)
+                Equip(1 - thrown);
+            else
+                EmptyHands();
+        }
+
+        #endregion
 
         // Mermiyi taşınan uygun silaha ekler, elde olmasa da. Eklenen miktarı, uygun silah yoksa -1 döndürür.
         public int GiveAmmo(GunType type, int amount)
         {
             int given = 0;
             bool hasGun = false;
-            for (int i = 0; i < 5 && given < amount; i++)
+            for (int i = 0; i < slots.Length; i++)
             {
                 // Önce eldeki silah dolar
-                int slot = i == 0 ? activeGunIndex : i;
-                if (i == activeGunIndex)
-                    continue;
-                GunScriptableObject gun =
-                    slot == activeGunIndex ? ActiveGun
-                    : slot == 1 ? FirstHandGun
-                    : slot == 2 ? SecondHandGun
-                    : slot == 3 ? ThirdHandGun
-                    : FourthHandGun;
+                GunScriptableObject gun = slots[i == 0 ? activeSlot : 1 - activeSlot].Gun;
                 if (gun == null || !AmmoPickups.IsAmmoFor(type, gun.Type))
                     continue;
                 hasGun = true;
-
-                if (slot == activeGunIndex)
-                {
-                    int before = gun.AmmoConfig.CurrentAmmo;
-                    gun.AmmoConfig.AddAmmo(amount - given);
-                    given += Mathf.Max(0, gun.AmmoConfig.CurrentAmmo - before);
-                    continue;
-                }
-                if (!ammoStates.TryGetValue(slot, out AmmoState state))
-                {
-                    state = new AmmoState(
-                        gun.GetClipAmmo(gun.name),
-                        gun.GetTotalAmmo(gun.name),
-                        gun.AmmoConfig.MaxAmmo,
-                        gun.AmmoConfig.ClipSize
-                    );
-                    ammoStates[slot] = state;
-                }
-                int added = Mathf.Clamp(gun.AmmoConfig.MaxAmmo - state.CurrentAmmo, 0, amount - given);
-                state.CurrentAmmo += added;
+                AmmoScriptableObject ammo = gun.AmmoConfig;
+                int added = Mathf.Clamp(ammo.MaxAmmo - ammo.CurrentAmmo, 0, amount - given);
+                ammo.CurrentAmmo += added;
                 given += added;
             }
             return hasGun ? given : -1;
-        }
-
-        private void SaveAmmoAmount(GunScriptableObject gun)
-        {
-            if (gun != null)
-            {
-                if (ammoStates.ContainsKey(activeGunIndex))
-                {
-                    // Mevcut silahın ammo durumunu güncelle
-                    ammoStates[activeGunIndex].CurrentClipAmmo = gun.AmmoConfig.CurrentClipAmmo;
-                    ammoStates[activeGunIndex].CurrentAmmo = gun.AmmoConfig.CurrentAmmo;
-                }
-                else
-                {
-                    // Yeni bir AmmoState oluştur ve kaydet
-                    ammoStates[activeGunIndex] = new AmmoState(
-                        gun.AmmoConfig.CurrentClipAmmo,
-                        gun.AmmoConfig.CurrentAmmo,
-                        gun.AmmoConfig.MaxAmmo,
-                        gun.AmmoConfig.ClipSize
-                    );
-                }
-            }
-        }
-
-        private void DropGun(GunScriptableObject gunToDrop)
-        {
-            if (gunToDrop != null)
-            {
-                GameObject PickupObject = Instantiate(
-                    gunToDrop.PickupPrefab,
-                    GunParent.position,
-                    Quaternion.identity
-                );
-                GunPickup gunPickups = PickupObject.GetComponent<GunPickup>();
-                gunPickups.SetPickupAmmoAmount(this);
-            }
         }
     }
 }
