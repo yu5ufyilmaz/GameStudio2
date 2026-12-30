@@ -36,7 +36,7 @@ namespace DotGalacticos.Melee
         private bool IsGunHeld => !guns.IsUnarmed && fighter.State != FighterState.Finishing && IsHoldingOne;
 
         private bool CanGrabArmed =>
-            !guns.IsUnarmed && !guns.IsThrowing && !shooting.isReloading && !view.Moves.IsDown
+            !guns.IsUnarmed && !guns.IsDual && !guns.IsThrowing && !shooting.isReloading && !view.Moves.IsDown
             && guns.ActiveGun != null && guns.ActiveGun.Place == GunPlace.SecondHand;
 
         // Bakışın gösterdiği: ayaktaki ya da yerden kaldırılabilecek olan
