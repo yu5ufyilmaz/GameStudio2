@@ -40,8 +40,8 @@ MonoBehaviour:
   Contact:
     Wrist: {x: 0.095, y: -0.075, z: 0.44}
     Fingers: {x: -1, y: 0.05, z: 0.22}
-    Palm: {x: -0.12, y: 0.12, z: -1}
-    Elbow: {x: 1, y: -0.15, z: -0.25}
+    Palm: {x: -0.12, y: -0.72, z: -0.68}
+    Elbow: {x: 1, y: -0.4, z: -0.15}
   Arc: {x: 0.13, y: 0.015, z: 0.03}
   BodyYaw: 46
   BodyPush: {x: 0.03, y: -0.05, z: 0.15}

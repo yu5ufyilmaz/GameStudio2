@@ -370,7 +370,6 @@ namespace DotGalacticos.Melee
             view.Stoop = Mathf.MoveTowards(view.Stoop, stoop, deltaTime / (isStooping ? 0.13f : 0.3f));
 
             TendRage(deltaTime);
-            arms.Tremble = 0.0035f * Mathf.InverseLerp(40f, 100f, rage) + 0.004f * Mathf.InverseLerp(0.45f, 0.1f, fighter.Share);
         }
 
         private void PlaceStance(bool isBroken)
