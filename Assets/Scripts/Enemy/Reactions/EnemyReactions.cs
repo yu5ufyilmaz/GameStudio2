@@ -230,6 +230,9 @@ public class EnemyReactions : MonoBehaviour
         lastHitTime = Time.time;
         burstDamage += 100f * damage / Mathf.Max(1, health.MaxHealth);
 
+        // Sıçrarken ya da oyuncunun üstündeyken vurulan düşman yere düşer
+        FallFromLeap(direction * 1.6f);
+
         bool wasAlive = health.CurrentHealth > 0;
         bool isHead = hitRegion == BodyRegion.Head;
         float multiplier = Injuries.GetRule(hitRegion).DamageMultiplier;
@@ -384,6 +387,8 @@ public class EnemyReactions : MonoBehaviour
         BodyRegion region = BlowRegion(blow.Collider);
         bool isHead = region == BodyRegion.Head;
         BlowResult result = isHead ? BlowResult.Head : BlowResult.Body;
+        // Havada karşılanan düşman, gelişinin tersine savrulur
+        FallFromLeap(blow.Direction * 2.4f);
         if (!IsStanding)
         {
             HitOnGround(region);
@@ -531,7 +536,7 @@ public class EnemyReactions : MonoBehaviour
 
     public bool TryHold()
     {
-        if (!CanBeKnockedDown || !IsStanding || receiver.IsDying || locomotion.IsRecovering || melee == null || melee.SlipsGrab())
+        if (!CanBeKnockedDown || !IsStanding || IsLeaping || receiver.IsDying || locomotion.IsRecovering || melee == null || melee.SlipsGrab())
             return false;
         BeginHold();
         return true;
@@ -573,6 +578,69 @@ public class EnemyReactions : MonoBehaviour
         if (root != null)
             root.enabled = true;
     }
+
+    #region Oyuncunun üstüne sıçrama
+
+    // Sıçrıyor ya da yere devirdiği oyuncunun üstünde. Bu sırada düşmanı EnemyPounce taşır.
+    public bool IsLeaping { get; private set; }
+
+    public bool BeginLeap()
+    {
+        if (!CanBeKnockedDown || melee == null || !IsStanding || IsLeaping || IsHeld || IsDazed || receiver.IsDying || locomotion.IsRecovering)
+            return false;
+        if (isBlowPending)
+            LandBlow();
+        if (!IsStanding || IsDazed)
+            return false;
+        IsLeaping = true;
+        knockback = Vector3.zero;
+        shoveUntil = 0f;
+        reactions.StopStumble();
+        root = GetComponent<CharacterController>();
+        if (root != null)
+            root.enabled = false;
+        melee.StopAttack();
+        return true;
+    }
+
+    public void MoveLeap(Vector3 position, Quaternion rotation)
+    {
+        if (IsLeaping && !rig.IsPhysical)
+            transform.SetPositionAndRotation(position, rotation);
+    }
+
+    // Ayakta biten sıçrama. stagger: toparlanana kadar geçen süre (saniye)
+    public void EndLeap(float stagger)
+    {
+        if (!IsLeaping)
+            return;
+        ReleaseLeap();
+        Stagger(stagger);
+        melee.ReturnToGuard(0.3f);
+    }
+
+    // Havadayken ya da oyuncunun üstündeyken yere savrulur
+    public void FallFromLeap(Vector3 velocity)
+    {
+        if (!IsLeaping)
+            return;
+        fightPose.ApplyNow();
+        ReleaseLeap();
+        reactions.KnockDown();
+        rig.ApplyImpulse(rig.FindBody(BodyRegion.Torso, chest.position), velocity * 40f, chest.position);
+        rig.ApplyImpulse(rig.FindBody(BodyRegion.Pelvis, hips.position), velocity * 28f, hips.position);
+        keepDownUntil = Time.time + 1.2f;
+    }
+
+    private void ReleaseLeap()
+    {
+        IsLeaping = false;
+        fightPose.StopTumble();
+        if (root != null)
+            root.enabled = true;
+    }
+
+    #endregion
 
     // Bıraktı ya da kurtuldu
     public void LetGo(float stagger)
@@ -918,6 +986,7 @@ public class EnemyReactions : MonoBehaviour
     // EnemyHealth can bitince çağırır
     public void Kill()
     {
+        FallFromLeap(Vector3.zero);
         deathTime = Time.time;
         if (hitRegion == BodyRegion.Head)
             receiver.Die();
@@ -945,6 +1014,7 @@ public class EnemyReactions : MonoBehaviour
         bool reacting =
             Time.time < staggerUntil
             || IsHeld
+            || IsLeaping
             || reactions.IsStumbling
             || reactions.IsHurt && reactions.ProtectiveWeight > 0.6f
             || rig.IsPhysical

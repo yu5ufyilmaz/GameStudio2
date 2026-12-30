@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using DotGalacticos;
+using DotGalacticos.Events;
 using DotGalacticos.Guns;
 using DotGalacticos.Guns.Demo;
 using Gelibolu.Combat;
@@ -131,6 +132,11 @@ public class TestArena : MonoBehaviour
             SpawnBoss();
         if (Input.GetKeyDown(KeyCode.Y))
             SpawnBrawler(0f, 3.5f, nextStyle);
+        if (Input.GetKeyDown(KeyCode.J))
+            SpawnPouncer();
+        if (Input.GetKeyDown(KeyCode.K))
+            foreach (GameEvent gameEvent in FindObjectsByType<GameEvent>(FindObjectsSortMode.None))
+                gameEvent.Rearm();
         if (Input.GetKeyDown(KeyCode.U))
             for (int i = 0; i < 3; i++)
                 SpawnBrawler((i - 1) * 35f, 4.5f, i);
@@ -245,13 +251,13 @@ public class TestArena : MonoBehaviour
     };
 
     // Oyuncunun önüne yumruklarıyla dövüşen bir düşman koyar; her basışta sıradaki tip gelir
-    private void SpawnBrawler(float angle, float distance, int style)
+    private GameObject SpawnBrawler(float angle, float distance, int style)
     {
         nextStyle = (style + 1) % Styles.Length;
         Vector3 way = Quaternion.Euler(0f, player.transform.eulerAngles.y + angle, 0f) * Vector3.forward;
         Vector3 spot = player.transform.position + way * distance;
         if (!NavMesh.SamplePosition(spot, out NavMeshHit ground, 3f, NavMesh.AllAreas))
-            return;
+            return null;
         GameObject enemy = Instantiate(EnemyPrefab, ground.position, Quaternion.LookRotation(-way));
         EnemyController controller = enemy.GetComponent<EnemyController>();
         controller.Style = Styles[style];
@@ -264,6 +270,15 @@ public class TestArena : MonoBehaviour
             Destroy(gun);
         }
         fighters.Add(enemy);
+        return enemy;
+    }
+
+    // Beş metre öteden koşup üstüne atlayan düşman
+    private void SpawnPouncer()
+    {
+        GameObject enemy = SpawnBrawler(0f, 5f, 1);
+        if (enemy != null)
+            EnemyPounce.Begin(enemy.GetComponent<EnemyController>(), new DotGalacticos.Melee.PounceSettings());
     }
 
     private void SetPeaceful(bool peaceful)
@@ -364,6 +379,8 @@ public class TestArena : MonoBehaviour
                 + "Düşman seni yakalarsa Q'ya art arda bas\n"
                 + "F: infaz (sersemlemiş, yerdeki ya da tuttuğun düşman)\n"
                 + $"Y: yumruklu rakip (sıradaki: {StyleNames[nextStyle]})    U: üç kişilik grup\n"
+                + "J: üstüne atlayan düşman (Q'ya art arda: üstünden at)\n"
+                + "K: arkandaki evin event'lerini yeniden kur\n"
                 + "F2: yumruk ayarları\n"
                 + "F1: bu listeyi gizle\n\n"
                 + text;

@@ -93,6 +93,18 @@ public class EnemyFightPose : MonoBehaviour
         isTumbling = true;
     }
 
+    // Gövde dönükken eller ve gözler yine de gerçek noktalara gitsin mi? Oyuncunun üstüne atlayan düşman kullanır
+    public bool KeepsAim { get; set; }
+
+    // Yerdeki oyuncunun üstünde diz çökme (0-1)
+    public float Straddle { get; set; }
+
+    // Dünyadaki noktanın, gövde çevrilmeden önceki yeri
+    private Vector3 Upright(Vector3 point)
+    {
+        return isTumbling && KeepsAim ? hips.position + Quaternion.Inverse(tumble) * (point - tumblePoint) : point;
+    }
+
     // Dik duruşa göre dönme
     public Quaternion Turn => tumble;
 
@@ -101,6 +113,8 @@ public class EnemyFightPose : MonoBehaviour
     public void StopTumble()
     {
         isTumbling = false;
+        KeepsAim = false;
+        Straddle = 0f;
         air = 0f;
         tumble = Quaternion.identity;
     }
@@ -299,7 +313,7 @@ public class EnemyFightPose : MonoBehaviour
     private void PlaceHead(float blend)
     {
         // Gövde ne yaparsa yapsın gözler oyuncuda; sersemken baş sallanır
-        Vector3 look = LookPoint - head.position;
+        Vector3 look = Upright(LookPoint) - head.position;
         Vector3 flat = Vector3.ProjectOnPlane(look, Vector3.up);
         float pitch = flat.sqrMagnitude > 0.01f ? -Mathf.Atan2(look.y, flat.magnitude) * Mathf.Rad2Deg : 0f;
         float spineYaw = Current.Yaw;
@@ -332,12 +346,12 @@ public class EnemyFightPose : MonoBehaviour
         if (isStriking && Current.Reach > 0f)
         {
             // Yazılan yerden çok uzaklaşmaz, yoksa kol kopuk görünür
-            Vector3 miss = Vector3.ClampMagnitude(StrikePoint - point, 0.34f);
+            Vector3 miss = Vector3.ClampMagnitude(Upright(StrikePoint) - point, 0.34f);
             point += miss * Current.Reach;
         }
         if (Current.Clinch > 0f)
         {
-            Vector3 grip = StrikePoint + facing * new Vector3(left ? -0.075f : 0.075f, 0f, 0f);
+            Vector3 grip = Upright(StrikePoint) + facing * new Vector3(left ? -0.075f : 0.075f, 0f, 0f);
             point += Vector3.ClampMagnitude(grip - point, 0.4f) * Current.Clinch;
         }
         arms.Reach(left, point, facing * arm.Elbow, (facing * arm.Palm).normalized, blend, true);
@@ -457,6 +471,14 @@ public class EnemyFightPose : MonoBehaviour
             ankle = Vector3.Lerp(ankle, transform.position + transform.rotation * loose, air);
             rotation = Quaternion.Slerp(rotation, transform.rotation * Quaternion.Euler(48f, left ? -4f : 10f, 0f), air);
             knee = Vector3.Slerp(knee, transform.forward, air);
+        }
+        if (Straddle > 0f)
+        {
+            // Gövde sonradan öne yattığı için ayaklar burada kalçanın altına toplanır; yatınca diz ve ayak ucu yere gelir
+            Vector3 kneeling = hips.position + transform.rotation * new Vector3(left ? -0.19f : 0.19f, -0.5f * arms.Length / 0.52f, 0.02f);
+            ankle = Vector3.Lerp(ankle, kneeling, Straddle);
+            rotation = Quaternion.Slerp(rotation, transform.rotation * Quaternion.Euler(78f, left ? -8f : 8f, 0f), Straddle);
+            knee = Vector3.Slerp(knee, transform.rotation * new Vector3(left ? -0.25f : 0.25f, 0f, 1f).normalized, Straddle);
         }
         arms.Step(left, ankle, knee, rotation * foot.Rest, blend);
     }

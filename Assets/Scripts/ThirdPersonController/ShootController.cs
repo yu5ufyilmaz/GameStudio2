@@ -110,6 +110,9 @@ namespace DotGalacticos.Guns.Demo
             Cursor.lockState = CursorLockMode.Locked;
         }
 
+        // Yere devrilmişken ateş edilemez; PlayerMelee ayarlar
+        public bool IsBlocked { get; set; }
+
         void Update()
         {
             // Yükleme ekranı açıkken ateş ve nişan çalışmasın
@@ -166,7 +169,7 @@ namespace DotGalacticos.Guns.Demo
                 // gösterdiği yere gider
                 if (GunSelector != null && !isReloading)
                     GunSelector.ActiveGun.Tick(
-                        isShooting,
+                        isShooting && !IsBlocked,
                         firstPersonView != null
                             ? firstPersonView.GetAimRay(mainCamera.transform)
                             : new Ray(
