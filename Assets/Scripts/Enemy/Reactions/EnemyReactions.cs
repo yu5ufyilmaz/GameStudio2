@@ -30,7 +30,7 @@ public class EnemyReactions : MonoBehaviour
 
     [Tooltip("Ölmeden yere düşünce ayağa kalkmayı denemeden önce yerde kaldığı süre (saniye).")]
     [SerializeField]
-    private float DownTime = 3f;
+    private float DownTime = 2f;
 
     [Tooltip("Ölümcül vuruştan sonra bilincini kaybetmeden önce geçen süre. Kafadan vurulunca beklemez.")]
     [SerializeField]
@@ -152,6 +152,7 @@ public class EnemyReactions : MonoBehaviour
         gameObject.AddComponent<BodyFallSound>().Follow(this, reactions);
         locomotion = gameObject.AddComponent<ActorLocomotion>();
         locomotion.Profile = Mobility;
+        locomotion.RestTime = DownTime;
         locomotion.BodyScale = ActorRigBuilder.LegLength(animator) / Mobility.ReferenceLegLength;
 
         rig.Configure(Reaction);
@@ -740,6 +741,15 @@ public class EnemyReactions : MonoBehaviour
 
     #endregion
 
+    // Yakasından sarsılır: baş, çekildiği yönün tersinde kalıp sonra savrulur. direction: başın gittiği yön (dünya)
+    public void Whip(Vector3 direction, float weight)
+    {
+        if (!IsHeld || isBlowPending)
+            return;
+        blowPose.Strike(HeadPoint, direction, 0.8f, weight * MeleeSettings.Current.Reaction);
+        blowPose.Release();
+    }
+
     // Bıraktı ya da kurtuldu
     public void LetGo(float stagger)
     {
@@ -1131,6 +1141,31 @@ public class EnemyReactions : MonoBehaviour
     // Ders sürerken infaz edilemez (LessonStep)
     public bool IsSpared { get; set; }
 
+    // Dersteki düşman yerde oyalanmaz (LessonStep)
+    private const float LessonRest = 0.4f;
+    private const float LessonHurry = 1.5f;
+
+    private bool risesQuickly;
+
+    public void RiseQuickly(bool isQuick)
+    {
+        risesQuickly = isQuick;
+        locomotion.RestTime = isQuick ? LessonRest : DownTime;
+        locomotion.Hurry = isQuick ? LessonHurry : 1f;
+    }
+
+    // Dengesi ve yaraları tazelenir, sersemliği geçer
+    public void Refresh()
+    {
+        fighter.Refill();
+        receiver.HealInjuries();
+        if (!IsDazed || IsHeld)
+            return;
+        dazedUntil = 0f;
+        staggerUntil = Time.time;
+        fightPose.MoveTo(DotGalacticos.Melee.FightPose.Guard, 0.3f);
+    }
+
     // Kurşunla ölmez ve parçalanmaz: ölümcül mermi onu bir canla sersem bırakır, işi elle bitirmek gerekir
     public bool RefusesBullets { get; set; }
 
@@ -1198,7 +1233,7 @@ public class EnemyReactions : MonoBehaviour
                     if (crippledTime > CrippledLifetime)
                         health.TakeDamage(health.CurrentHealth, hips.position);
                 }
-                else if (locomotion.DownTime > DownTime && Time.time > keepDownUntil)
+                else if (locomotion.DownTime > locomotion.RestTime && (risesQuickly || Time.time > keepDownUntil))
                     locomotion.RequestGetUp();
             }
         }

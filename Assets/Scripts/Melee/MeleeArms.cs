@@ -114,13 +114,17 @@ namespace DotGalacticos.Melee
         private Vector3 pushGapSpeed;
         private Vector3 pushSpeed;
         private float settledAt = -1f;
-        public Vector3 CameraAngles => shake + lean;
+        public Vector3 CameraAngles => shake + lean + drag;
 
         // Kameranın itilmeden sonra toplanma hızı
         public float CameraReturn { get; set; } = 21f;
 
         // Vuruş dolarken bakışın yaslandığı açı (derece)
         public Vector3 CameraLean { get; set; }
+
+        // Tutulan düşmanın ağırlığıyla bakışın yatması (derece); her karede yeniden verilir, verilmezse söner
+        public Vector3 Drag { get; set; }
+        private Vector3 drag;
         public bool IsStriking { get; private set; }
 
         // Öfkenin gövdeye yerleşme oranı (0-1): duruş öne ve yana açılır, eller titrer
@@ -535,6 +539,8 @@ namespace DotGalacticos.Melee
             // Yavaş yaslanır, vuruş çıkınca birden boşalır
             float ease = CameraLean.sqrMagnitude < 0.0001f ? 26f : 9f;
             lean = Vector3.Lerp(lean, CameraLean, 1f - Mathf.Exp(-ease * deltaTime));
+            drag = Vector3.Lerp(drag, Drag, 1f - Mathf.Exp(-14f * deltaTime));
+            Drag = Vector3.zero;
         }
 
         // Silah çekildi ya da vuruş yarıda kaldı

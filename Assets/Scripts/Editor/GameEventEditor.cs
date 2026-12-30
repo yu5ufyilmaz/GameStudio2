@@ -23,6 +23,7 @@ public class GameEventEditor : Editor
         {
             case EventStart.AreaEntered:
                 Field("areaSize", "Alan boyutu");
+                Field("otherEvent", "Önce bitmesi gereken event");
                 break;
             case EventStart.LookedAt:
                 Field("areaSize", "Alan boyutu");
