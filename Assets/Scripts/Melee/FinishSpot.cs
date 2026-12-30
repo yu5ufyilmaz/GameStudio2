@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DotGalacticos.Sound;
 using UnityEngine;
 
 namespace DotGalacticos.Melee
@@ -52,6 +53,7 @@ namespace DotGalacticos.Melee
 
         private bool isCracked;
         private ParticleSystem jet;
+        private SoundHandle hum;
         private float jetUntil;
 
         // Duvara ya da eşyaya doğru, yere paralel
@@ -73,6 +75,9 @@ namespace DotGalacticos.Melee
         private void OnDisable()
         {
             All.Remove(this);
+            hum?.Stop();
+            if (jet != null)
+                Destroy(jet.gameObject);
         }
 
         // Yüzeyde çatlak açılır
@@ -110,6 +115,7 @@ namespace DotGalacticos.Melee
             {
                 jet = FinishEffects.Water(Source);
                 jetUntil = Time.time + JetTime;
+                hum = GameAudio.Play("Finish.WaterRun", Source.position);
             }
         }
 
@@ -117,9 +123,13 @@ namespace DotGalacticos.Melee
         public void Burn(bool isOn)
         {
             if (isOn && jet == null && Source != null)
+            {
                 jet = FinishEffects.Flame(Source);
+                hum = GameAudio.Play("Finish.GasFlame", Source.position);
+            }
             if (jet == null || isOn)
                 return;
+            hum?.Stop(0.4f);
             jet.Stop(false, ParticleSystemStopBehavior.StopEmitting);
             Destroy(jet.gameObject, 2f);
             jet = null;
@@ -133,8 +143,11 @@ namespace DotGalacticos.Melee
             float left = Mathf.Clamp01((jetUntil - Time.time) / JetTime);
             ParticleSystem.MainModule main = jet.main;
             main.startSpeedMultiplier = Mathf.Lerp(0.6f, 4.6f, left);
+            if (hum != null)
+                hum.Volume = Mathf.Lerp(0.15f, 1f, left);
             if (left > 0f)
                 return;
+            hum?.Stop(2f);
             jet.Stop();
             Destroy(jet.gameObject, 2f);
             jet = null;
@@ -144,7 +157,16 @@ namespace DotGalacticos.Melee
         {
             piece.SetParent(null, true);
             if (!piece.TryGetComponent(out Collider _))
-                piece.gameObject.AddComponent<BoxCollider>();
+            {
+                BoxCollider box = piece.gameObject.AddComponent<BoxCollider>();
+                if (piece.TryGetComponent(out MeshFilter shape) && shape.sharedMesh != null)
+                {
+                    Bounds bounds = shape.sharedMesh.bounds;
+                    box.center = bounds.center;
+                    // İnce cam parçası zeminden geçmesin
+                    box.size = Vector3.Max(bounds.size, Vector3.one * 0.015f);
+                }
+            }
             // Oyuncunun ve düşmanların ayağına takılmasın
             piece.gameObject.layer = LayerMask.NameToLayer("Ignore Raycast");
             Rigidbody part = piece.gameObject.AddComponent<Rigidbody>();

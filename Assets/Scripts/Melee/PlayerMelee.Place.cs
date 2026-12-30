@@ -443,7 +443,7 @@ namespace DotGalacticos.Melee
         {
             Vector3 rim = spot.transform.position;
             Vector3 tap = spot.Source != null ? spot.Source.position : rim + spot.Inward * 0.33f;
-            Vector3 standAt = At(spot, -0.42f * Hand, 0f, 0.72f);
+            Vector3 standAt = At(spot, -0.52f * Hand, 0f, 0.78f);
             crouch = 0.4f;
             Drag raised = Pose(spot, At(spot, 0f, 0.44f, 0.24f), 28f, 0.14f, 0.62f);
             yield return DragTo(enemy, spot, raised, standAt, 0.62f);
@@ -459,7 +459,7 @@ namespace DotGalacticos.Melee
             yield return Bring(enemy, Pose(spot, At(spot, 0f, 0.085f, 0.035f), 62f, 0.14f, 0.6f), 0.12f, 2f, -14f, new Vector3(0f, -0.05f, 0.13f));
             Hit(enemy, spot, rim + Vector3.up * 0.02f, 1f);
             spot.Crack();
-            FinishSounds.Crack(rim);
+            FinishSounds.Crack(spot.Kind, rim);
             FinishEffects.Chips(rim + Vector3.up * 0.1f, Vector3.down, 1);
             enemy.FightPose.MoveTo(FightPose.Limp, 0.35f);
             yield return HoldDown(enemy, 0.13f);
@@ -470,13 +470,13 @@ namespace DotGalacticos.Melee
             yield return HoldDown(enemy, IsEnraged ? 0.03f : 0.12f);
 
             // İkinci vuruş: musluk
-            stand = At(spot, -0.42f * Hand, 0f, 0.52f);
+            stand = At(spot, -0.62f * Hand, 0f, 0.44f);
             Vector3 onTap = tap + Vector3.up * 0.09f - spot.Inward * 0.05f;
             FinishSounds.Swing(rim);
             yield return Bring(enemy, Pose(spot, onTap, 50f, 0.14f, 0.4f), 0.13f, 2.2f, -18f, new Vector3(0f, -0.05f, 0.14f));
             Hit(enemy, spot, tap, 1.6f);
             spot.Break(spot.Inward);
-            FinishSounds.Shatter(tap);
+            FinishSounds.Shatter(spot.Kind, tap);
             FinishEffects.Chips(tap + Vector3.up * 0.1f, Vector3.down, 3);
             yield return HoldDown(enemy, 0.16f);
 
@@ -486,6 +486,7 @@ namespace DotGalacticos.Melee
                 yield return Bring(enemy, Pose(spot, At(spot, 0f, 0.42f, 0.12f), 10f, 0.14f, 0.5f), 0.17f, 1f, 9f, Vector3.zero);
                 yield return Bring(enemy, Pose(spot, At(spot, 0f, 0.08f, 0.02f), 62f, 0.14f, 0.58f), 0.11f, 2.2f, -18f, new Vector3(0f, -0.05f, 0.14f));
                 Hit(enemy, spot, rim, 1.8f);
+                FinishSounds.Crack(spot.Kind, rim);
                 yield return HoldDown(enemy, 0.08f);
             }
             // Kenara asılı kalır, sonra kayıp düşer
@@ -497,7 +498,7 @@ namespace DotGalacticos.Melee
         private void Hit(EnemyReactions enemy, FinishSpot spot, Vector3 point, float force)
         {
             Jolt(new Vector3(4.2f, -0.9f, 1.4f) * force, 14f);
-            FinishSounds.Impact(point, force);
+            FinishSounds.Impact(spot.Kind, point, force);
             Vector3 way = (Vector3.down + spot.Inward * 0.4f).normalized;
             CombatEffects.BloodHit(point + Vector3.up * 0.03f, way, 0.75f * force);
             CombatEffects.BloodSpit(point + Vector3.up * 0.06f, -spot.Inward * 0.3f + Vector3.up * 0.6f, force);
@@ -604,7 +605,8 @@ namespace DotGalacticos.Melee
 
             enemy.FightPose.MoveTo(FightPose.Dragged, 0.2f);
             float burn = IsEnraged ? 1.5f : 1.1f;
-            float nextSizzle = 0f;
+            float nextSmoke = 0f;
+            FinishSounds.Sizzle(burner);
             for (float time = 0f; time < burn; time += Time.deltaTime)
             {
                 // Çırpınma sonlara doğru söner
@@ -618,11 +620,10 @@ namespace DotGalacticos.Melee
                 CarryHead(enemy, 1f);
                 PlaceDragHands(-15f * Hand + 2f * Mathf.Sin(time * 11f) * wild, new Vector3(0f, -0.06f, 0.13f));
                 arms.CameraLean = new Vector3(Mathf.Sin(time * 19f) * 0.35f, 0f, Mathf.Sin(time * 14f) * 0.5f) * (wild * settings.Camera);
-                if (time >= nextSizzle)
+                if (time >= nextSmoke)
                 {
-                    nextSizzle = time + 0.11f;
+                    nextSmoke = time + 0.11f;
                     CombatEffects.Smoke(burner + Vector3.up * 0.1f);
-                    FinishSounds.Sizzle(burner);
                 }
                 yield return null;
             }
@@ -668,17 +669,17 @@ namespace DotGalacticos.Melee
                 float force = isLast ? 1.6f : 1.1f;
                 Vector3 point = At(spot, 0f, height, 0.02f);
                 Jolt(new Vector3(-2.8f, 1f, 1.8f) * force, 14f);
-                FinishSounds.Impact(point, force);
+                FinishSounds.Impact(spot.Kind, point, force);
                 CombatEffects.BloodHit(point - spot.Inward * 0.05f, spot.Inward, force);
                 if (isLast)
                 {
                     spot.Break(-spot.Inward);
-                    FinishSounds.Shatter(point);
+                    FinishSounds.Shatter(spot.Kind, point);
                 }
                 else
                 {
                     spot.Crack();
-                    FinishSounds.Crack(point);
+                    FinishSounds.Crack(spot.Kind, point);
                 }
                 FinishEffects.Chips(point - spot.Inward * 0.1f, spot.Inward, isLast ? 4 : 2);
                 yield return HoldDown(enemy, isLast ? 0.2f : 0.1f);
@@ -770,6 +771,7 @@ namespace DotGalacticos.Melee
                 Vector3 way = Random.insideUnitSphere;
                 way.y = 0f;
                 enemy.Twitch(way.normalized * (16f - 3f * i));
+                FinishSounds.Chain(enemy.HeadPoint, 0.7f - 0.15f * i);
             }
         }
 
@@ -843,7 +845,7 @@ namespace DotGalacticos.Melee
             FinishSounds.Seize(enemy.HeadPoint);
             enemy.FightPose.MoveTo(FightPose.Held, 0.2f);
             yield return DriveBack(enemy, spot, At(spot, 0f, 0f, 0.82f), 0.2f, 0.6f);
-            FinishSounds.Impact(rail, 0.4f);
+            FinishSounds.Impact(spot.Kind, rail, 0.4f);
             Jolt(new Vector3(-1.8f, 0.8f, 1.2f), 14f);
 
             float yaw = Quaternion.LookRotation(spot.Inward).eulerAngles.y;

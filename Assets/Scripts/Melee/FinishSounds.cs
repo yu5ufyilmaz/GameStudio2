@@ -1,59 +1,52 @@
+using DotGalacticos.Sound;
 using UnityEngine;
 
 namespace DotGalacticos.Melee
 {
-    // Çevresel ve sessiz infazların sesleri, an an. Şimdilik eldeki yumruk seslerinden kurulu;
-    // yeni ses geldiğinde yalnız bu dosyadaki ilgili satır değişir.
+    // Çevresel ve sessiz infazların sesleri, an an. Katmanlar Resources/Audio/Finish altında ayarlanır.
     public static class FinishSounds
     {
         private static MeleeSettings Set => MeleeSettings.Current;
 
-        private static void At(AudioClip[] clips, Vector3 point, float volume, float pitch) => MeleeSettings.PlayAt(clips, point, volume, pitch);
-
         public static void Seize(Vector3 at)
         {
-            At(Set.Flesh, at, 0.7f, 0.75f);
-            At(Set.Thud, at, 0.6f, 0.9f);
+            MeleeSettings.PlayAt(Set.Flesh, at, 0.7f, 0.75f);
+            MeleeSettings.PlayAt(Set.Thud, at, 0.5f, 0.9f);
         }
 
-        public static void Swing(Vector3 at) => At(Set.Whoosh, at, 0.8f, 0.75f);
+        public static void Swing(Vector3 at) => MeleeSettings.PlayAt(Set.Whoosh, at, 0.8f, 0.75f);
 
-        // Kafa sert bir kenara çarptı
-        public static void Impact(Vector3 at, float force)
+        // Kafa sert bir yere çarptı. Lavabo ve aynada Crack ile Shatter vuruşu da taşır.
+        public static void Impact(FinishKind kind, Vector3 at, float force)
         {
-            At(Set.Thud, at, 1f, 0.68f - 0.12f * force);
-            At(Set.Bone, at, 1f, 1f - 0.16f * force);
-            At(Set.Flesh, at, 0.8f, 0.7f);
+            if (kind == FinishKind.Basin || kind == FinishKind.Mirror)
+                return;
+            GameAudio.Play(kind == FinishKind.Edge ? "Finish.HeadOnWood" : "Finish.HeadOnSteel", at, Mathf.Clamp01(0.42f + 0.33f * force));
         }
 
-        // Çatlayan porselen ya da cam
-        public static void Crack(Vector3 at) => At(Set.Bone, at, 0.9f, 1.7f);
+        public static void Crack(FinishKind kind, Vector3 at) =>
+            GameAudio.Play(kind == FinishKind.Mirror ? "Finish.GlassCrack" : "Finish.PorcelainCrack", at, 0.85f);
 
         // Kopan musluk, dağılan ayna
-        public static void Shatter(Vector3 at)
+        public static void Shatter(FinishKind kind, Vector3 at)
         {
-            At(Set.Bone, at, 1f, 1.95f);
-            At(Set.Bone, at, 0.9f, 1.5f);
-            At(Set.Thud, at, 1f, 1.3f);
+            GameAudio.Play(kind == FinishKind.Mirror ? "Finish.GlassBreak" : "Finish.PorcelainBreak", at);
+            if (kind == FinishKind.Basin)
+                GameAudio.Play("Finish.WaterBurst", at);
         }
 
-        public static void Sizzle(Vector3 at) => At(Set.Whoosh, at, 0.35f, 0.4f);
+        // Yüz ateşe basılıyken; bir kez çağrılır, bir buçuk saniye sürer
+        public static void Sizzle(Vector3 at) => GameAudio.Play("Finish.Sizzle", at);
 
-        public static void Hook(Vector3 at)
-        {
-            At(Set.Flesh, at, 1f, 0.55f);
-            At(Set.Bone, at, 0.9f, 0.6f);
-        }
+        public static void Hook(Vector3 at) => GameAudio.Play("Finish.HookIn", at);
+
+        public static void Chain(Vector3 at, float strength) => GameAudio.Play("Finish.Chain", at, strength);
 
         // Sessiz infaz: hepsi kısık, uzaktan duyulmaz
-        public static void Muffle(Vector3 at) => At(Set.Flesh, at, 0.3f, 0.6f);
+        public static void Muffle(Vector3 at) => GameAudio.Play("Finish.Struggle", at);
 
-        public static void NeckQuiet(Vector3 at)
-        {
-            At(Set.Bone, at, 0.55f, 0.95f);
-            At(Set.Flesh, at, 0.25f, 0.6f);
-        }
+        public static void NeckQuiet(Vector3 at) => GameAudio.Play("Finish.NeckSnap", at, 0.8f);
 
-        public static void LayDown(Vector3 at) => At(Set.Thud, at, 0.18f, 0.6f);
+        public static void LayDown(Vector3 at) => GameAudio.Play("Finish.BodyLower", at);
     }
 }

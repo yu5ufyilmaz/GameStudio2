@@ -50,6 +50,15 @@ public class TestArena : MonoBehaviour
     [SerializeField]
     private GunScriptableObject[] EnemyGuns = new GunScriptableObject[0];
 
+    [Header("İnfaz köşesi")]
+    [Tooltip("Lavabo, ocak, ayna, tezgâh, kanca ve korkuluk; T ile yenilenir")]
+    [SerializeField]
+    private GameObject FinishCorner;
+
+    [Tooltip("Arkası dönük, sessizce öldürülebilecek düşmanın yeri")]
+    [SerializeField]
+    private Transform SilentPoint;
+
     [SerializeField]
     private float TargetRespawnTime = 4f;
 
@@ -84,6 +93,9 @@ public class TestArena : MonoBehaviour
         surface.collectObjects = CollectObjects.Children;
         surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
         surface.BuildNavMesh();
+        // Asıl köşe örnek olarak kapalı durur, oynanan onun kopyasıdır: kırılanlar T ile geri gelir
+        if (FinishCorner != null)
+            FinishCorner.SetActive(false);
 
         GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
         player = playerObject.GetComponent<PlayerHealth>();
@@ -118,6 +130,7 @@ public class TestArena : MonoBehaviour
         SpawnPunchTarget();
         tuning = gameObject.AddComponent<MeleeTuningPanel>();
         ResetArena();
+        PlaceVictims();
     }
 
     private void Update()
@@ -145,6 +158,8 @@ public class TestArena : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.U))
             for (int i = 0; i < 3; i++)
                 SpawnBrawler((i - 1) * 35f, 4.5f, i);
+        if (Input.GetKeyDown(KeyCode.O))
+            DazeNearest();
         if (Input.GetKeyDown(KeyCode.F8))
             showMinds = !showMinds;
         if (Input.GetKeyDown(KeyCode.F1))
@@ -171,6 +186,14 @@ public class TestArena : MonoBehaviour
             fighters.Add(fighter);
         }
         firstGun++;
+
+        if (FinishCorner != null)
+        {
+            if (corner != null)
+                Destroy(corner);
+            corner = Instantiate(FinishCorner, FinishCorner.transform.parent);
+            corner.SetActive(true);
+        }
 
         foreach (GameObject pickup in pickups)
             if (pickup != null)
@@ -234,6 +257,56 @@ public class TestArena : MonoBehaviour
                 Quaternion.LookRotation(toPlayer),
                 160f * Time.deltaTime
             );
+    }
+
+    private GameObject corner;
+
+    // İnfaz köşesindeki her eşyanın önünde bir düşman durur; ölünce yenisi gelir
+    private void PlaceVictims()
+    {
+        if (corner != null)
+            foreach (DotGalacticos.Melee.FinishSpot spot in corner.GetComponentsInChildren<DotGalacticos.Melee.FinishSpot>())
+            {
+                Vector3 front = spot.transform.position + spot.transform.forward * 1.15f;
+                if (Physics.Raycast(front, Vector3.down, out RaycastHit ground, 3f, 1 << 7 | 1 << 8, QueryTriggerInteraction.Ignore))
+                    front = ground.point;
+                StartCoroutine(KeepVictim(front, spot.transform.rotation));
+            }
+        if (SilentPoint != null)
+            StartCoroutine(KeepVictim(SilentPoint.position, SilentPoint.rotation));
+    }
+
+    private IEnumerator KeepVictim(Vector3 position, Quaternion rotation)
+    {
+        Transform point = new GameObject("Finish Victim Point").transform;
+        point.SetParent(transform, false);
+        point.SetPositionAndRotation(position, rotation);
+        while (true)
+        {
+            GameObject victim = SpawnEnemy(EnemyPrefab, point, true);
+            victim.GetComponent<EnemyController>().SetPatrolPoints(new[] { point });
+            EnemyHealth health = victim.GetComponent<EnemyHealth>();
+            while (victim != null && health.CurrentHealth > 0)
+                yield return new WaitForSeconds(0.5f);
+            yield return new WaitForSeconds(TargetRespawnTime);
+        }
+    }
+
+    // En yakındaki ayakta düşman sersemler: infazı yumruk atmadan denemek için
+    private void DazeNearest()
+    {
+        EnemyReactions nearest = null;
+        float best = 6f;
+        foreach (EnemyReactions enemy in FindObjectsByType<EnemyReactions>(FindObjectsSortMode.None))
+        {
+            float distance = Vector3.Distance(enemy.transform.position, player.transform.position);
+            if (distance >= best || !enemy.IsStanding)
+                continue;
+            best = distance;
+            nearest = enemy;
+        }
+        if (nearest != null)
+            nearest.Daze();
     }
 
     private IEnumerator RespawnPunchTarget()
@@ -391,7 +464,7 @@ public class TestArena : MonoBehaviour
         string text = $"Alınan hasar: {damageTaken}\n";
         if (showHelp)
             text =
-                "T: düşmanları ve silahları yenile\n"
+                "T: düşmanları, silahları ve infaz köşesini yenile\n"
                 + "H: can ve mermi doldur\n"
                 + "E: ölen düşmanın üstünü ara\n"
                 + $"P: düşmanlar {(isPeaceful ? "ateş etmiyor" : "ateş ediyor")}\n"
@@ -408,6 +481,8 @@ public class TestArena : MonoBehaviour
                 + "Q: yakala, yeniden Q: judo atışı    Tutarken tık: yumruk, V: diz\n"
                 + "Düşman seni yakalarsa Q'ya art arda bas\n"
                 + "F: infaz (sersemlemiş, yerdeki ya da tuttuğun düşman)\n"
+                + "Sağ arka köşe, çevresel infazlar: O ile yakındaki düşmanı sersemlet, eşyanın yanında F\n"
+                + "Arkası dönük düşmana yavaşça yaklaş, F: sessiz infaz (silah elindeyken de)\n"
                 + $"Y: yumruklu rakip (sıradaki: {StyleNames[nextStyle]})    U: üç kişilik grup\n"
                 + "J: üstüne atlayan düşman (Q'ya art arda: üstünden at)\n"
                 + "K: arkandaki evin event'lerini yeniden kur\n"
