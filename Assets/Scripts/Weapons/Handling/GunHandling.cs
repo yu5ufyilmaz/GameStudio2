@@ -145,6 +145,24 @@ namespace DotGalacticos.Guns
             return duration;
         }
 
+        // İki tabancadan birinin doldurulması; öteki elle aynı anda başlamasın diye bekleyebilir
+        public float BeginOneHanded(float delay)
+        {
+            if (isFresh)
+                ReadAmmo();
+            shouldStop = false;
+            queue.Clear();
+            GunClip reload = GunClips.OneHanded(gun.Type, gun.AmmoConfig.CurrentClipAmmo == 0);
+            if (delay <= 0f)
+            {
+                Play(reload, 0f);
+                return reload.Duration;
+            }
+            queue.Enqueue(reload);
+            Play(new GunClip(delay), 0f);
+            return delay + reload.Duration;
+        }
+
         // Fişek fişek dolan silah, elindeki fişeği sürüp kapanır.
         public void StopEarly()
         {
@@ -197,6 +215,12 @@ namespace DotGalacticos.Guns
                     break;
                 case GunMoment.DropMagazine:
                     Rig.Drop(GunPart.Magazine, down * 1.1f + back * 0.15f, model.right * 2.5f, owner);
+                    break;
+                case GunMoment.HideMagazine:
+                    Rig.Show(GunPart.Magazine, false);
+                    break;
+                case GunMoment.ShowMagazine:
+                    Rig.Show(GunPart.Magazine, true);
                     break;
                 case GunMoment.Released:
                     isLocked = false;
