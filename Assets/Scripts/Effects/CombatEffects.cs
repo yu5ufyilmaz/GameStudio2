@@ -27,6 +27,7 @@ public class CombatEffects : MonoBehaviour
     private ParticleSystem debris;
     private ParticleSystem sparks;
     private ParticleSystem flash;
+    private ParticleSystem chunks;
 
     private readonly Queue<GameObject> bloodStains = new Queue<GameObject>();
     private readonly Queue<GameObject> bulletHoles = new Queue<GameObject>();
@@ -71,6 +72,21 @@ public class CombatEffects : MonoBehaviour
                 Random.Range(0.4f, 0.9f)
             );
         }
+    }
+
+    // Kopan yerden saçılan et ve kemik parçaları; yere düşüp bir süre kalır
+    public static void FleshChunks(Vector3 point, Vector3 along, Vector3 impulse)
+    {
+        CombatEffects fx = Get();
+        Vector3 way = along * 0.8f + Vector3.ClampMagnitude(impulse, 9f) * 0.22f;
+        for (int i = Mathf.CeilToInt(9f * Mathf.Min(1.5f, fx.settings.BloodAmount)); i > 0; i--)
+            Emit(
+                fx.chunks,
+                point + Random.insideUnitSphere * 0.03f,
+                way * Random.Range(0.4f, 1.3f) + Random.insideUnitSphere * 1.5f + Vector3.up * Random.Range(0.3f, 1.6f),
+                Random.Range(0.008f, 0.026f),
+                Random.Range(8f, 14f)
+            );
     }
 
     // amount: 1 sıradan bir mermi yarası; saçma tanesi daha az, kafa vuruşu daha çok
@@ -491,11 +507,40 @@ public class CombatEffects : MonoBehaviour
         debris = CreateSystem("Impact Debris", settings.Debris, 300, 1f, Shrink(), 1f, 1);
         sparks = CreateSystem("Impact Sparks", settings.Spark, 120, 0.6f, Shrink(), 1f, 1);
         Stretch(sparks, 0.02f);
+        BuildChunks();
         flash = CreateSystem("Muzzle Flash", settings.MuzzleFlash, 30, 0f, Shrink(), 1f, 2);
         // Alev karesi canlanmaz, her atışta başka biri seçilir
         ParticleSystem.TextureSheetAnimationModule frames = flash.textureSheetAnimation;
         frames.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
         frames.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.999f);
+    }
+
+    private void BuildChunks()
+    {
+        chunks = CreateSystem("Flesh Chunks", settings.Stump, 60, 1f, Shrink(), 1f, 1);
+        var model = Resources.Load<GameObject>("Combat/Kopma/Parca");
+        MeshFilter filter = model != null ? model.GetComponentInChildren<MeshFilter>() : null;
+        var chunkRenderer = chunks.GetComponent<ParticleSystemRenderer>();
+        if (filter == null)
+        {
+            chunkRenderer.enabled = false;
+            return;
+        }
+        chunkRenderer.renderMode = ParticleSystemRenderMode.Mesh;
+        chunkRenderer.mesh = filter.sharedMesh;
+        chunkRenderer.alignment = ParticleSystemRenderSpace.World;
+        ParticleSystem.MainModule main = chunks.main;
+        main.startRotation3D = true;
+        main.startRotationX = main.startRotationY = main.startRotationZ = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+        ParticleSystem.CollisionModule collision = chunks.collision;
+        collision.enabled = true;
+        collision.type = ParticleSystemCollisionType.World;
+        collision.mode = ParticleSystemCollisionMode.Collision3D;
+        collision.collidesWith = WorldMask;
+        collision.bounce = 0.12f;
+        collision.dampen = 0.55f;
+        collision.radiusScale = 0.6f;
+        collision.enableDynamicColliders = false;
     }
 
     private ParticleSystem CreateSystem(
