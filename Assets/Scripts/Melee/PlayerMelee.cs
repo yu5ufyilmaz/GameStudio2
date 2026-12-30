@@ -186,6 +186,7 @@ namespace DotGalacticos.Melee
             }
             if (held != null)
                 TendHold();
+            GlowPlaces();
             switch (fighter.State)
             {
                 case FighterState.Windup:

@@ -24,6 +24,9 @@ namespace DotGalacticos.Melee
         // Avuç yüzeye yatmak için en çok bu kadar döner (derece)
         private const float MostTilt = 55f;
 
+        // Tutan parmak en çok bu kadar kapanır (1 yumruk)
+        private const float MostClose = 0.6f;
+
         private const int FingerCount = 5;
         private const int FingerSteps = 8;
 
@@ -248,33 +251,38 @@ namespace DotGalacticos.Melee
         // Her parmak ayrı kapanır: içeri girmişse açılır, avuç değiyorsa yüzeye varana kadar bükülür
         private void PlaceFingers(int side, Arm arm, float share)
         {
-            float near = shape.Distance(arm.Knuckles[1].position, false, out _);
-            bool isGripping = near < GripRange + PalmThick;
+            float near = shape.Distance(arm.Knuckles[1].position, false, out _) - PalmThick;
+            float most = MostClose * Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.4f * GripRange, 1.6f * GripRange, near));
             for (int finger = 0; finger < FingerCount; finger++)
             {
                 int first = (side * FingerCount + finger) * 3;
                 Keep(first);
 
                 float found = -1f;
-                float most = isGripping ? 0.6f : 0f;
-                for (int step = 0; step <= FingerSteps; step++)
+                float step = (most + 1f) / FingerSteps;
+                for (int i = 0; i <= FingerSteps; i++)
                 {
-                    float close = Mathf.Lerp(most, -1f, step / (float)FingerSteps);
-                    Bend(first, close);
-                    if (Clearance(first) >= -0.002f)
+                    float close = most - step * i;
+                    if (!IsClear(first, close))
+                        continue;
+                    found = close;
+                    // Basamaklar arasında titremesin diye değdiği açıya kadar inceltilir
+                    float inside = close + step;
+                    for (int half = 0; i > 0 && half < 4; half++)
                     {
-                        found = close;
-                        break;
+                        float middle = (found + inside) * 0.5f;
+                        if (IsClear(first, middle))
+                            found = middle;
+                        else
+                            inside = middle;
                     }
+                    break;
                 }
-                // Boşta kalan parmak sonuna kadar kapanıp yumruk olmaz
-                if (found >= most)
-                    found = Mathf.Min(found, 0.1f);
                 // Yan yana parmaklar birbirinden kopmaz
                 if (finger > 1)
                     found = Mathf.Min(found, arm.Close[finger - 1] + 0.3f);
                 // Açılmak gecikmez, kapanmak yumuşaktır
-                float speed = found < arm.Close[finger] ? 70f : 14f;
+                float speed = found < arm.Close[finger] ? 45f : 12f;
                 arm.Close[finger] = Mathf.Lerp(arm.Close[finger], found, 1f - Mathf.Exp(-speed * Time.deltaTime));
                 Bend(first, arm.Close[finger] * share);
             }
@@ -284,6 +292,12 @@ namespace DotGalacticos.Melee
         {
             for (int k = 0; k < 3; k++)
                 before[k] = view.FingerJoints[first + k].localRotation;
+        }
+
+        private bool IsClear(int first, float close)
+        {
+            Bend(first, close);
+            return Clearance(first) >= -0.002f;
         }
 
         // close: 1 yumruk, 0 geldiği gibi, -1 dümdüz

@@ -120,10 +120,10 @@ namespace DotGalacticos.Melee
                 float swing = Mathf.Sin(Mathf.PI * t);
                 HandPose l = HandPose.Lerp(leftFrom, left, t);
                 // Sol el önce başın yanından öne geçer, ağza sonra kapanır
-                l.Wrist.x = Mathf.Lerp(leftFrom.Wrist.x, left.Wrist.x, t * t) + 0.09f * swing;
+                l.Wrist.x = Mathf.Lerp(leftFrom.Wrist.x, left.Wrist.x, t * t) + 0.13f * swing;
                 l.Wrist.z = Mathf.Lerp(leftFrom.Wrist.z, left.Wrist.z, Glide(t * 1.4f));
                 HandPose r = HandPose.Lerp(rightFrom, right, t);
-                l.Wrist.y += 0.03f * swing;
+                l.Wrist.y = Mathf.Lerp(leftFrom.Wrist.y, left.Wrist.y, Glide(t * 1.8f)) + 0.05f * swing;
                 r.Wrist += new Vector3(0.08f, 0.02f, 0f) * swing;
                 arms.Script(l, r, 0f, new Vector3(0f, -0.02f, 0.08f * t));
                 yield return null;
@@ -224,8 +224,8 @@ namespace DotGalacticos.Melee
         // Sol avuç ağızda, sağ ön kol boğazda
         private void PlaceChoke(Vector3 skull, Quaternion face, float squeeze, float wrap, out HandPose left, out HandPose right)
         {
-            Vector3 mouth = skull + face * new Vector3(-0.015f, -0.085f, 0.112f - squeeze);
-            left = PalmAt(false, mouth, face * new Vector3(0.93f, 0.03f, -0.32f).normalized, face * Vector3.back);
+            Vector3 mouth = skull + face * new Vector3(-0.015f, -0.095f, 0.124f - squeeze);
+            left = PalmAt(false, mouth, face * new Vector3(0.97f, 0.04f, 0.02f).normalized, face * Vector3.back);
             left.Elbow = new Vector3(1f, -0.7f, -0.1f);
             // wrap: sağ el boynun sağından önüne dolanır, içinden geçmez
             Vector3 beside = new Vector3(0.135f, -0.15f, 0.03f);

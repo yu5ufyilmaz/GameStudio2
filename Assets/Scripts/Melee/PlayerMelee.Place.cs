@@ -109,6 +109,51 @@ namespace DotGalacticos.Melee
             return seenPlace;
         }
 
+        // Parıltı bu uzaklıktan başlar; düşman oraya sürüklenebilir (metre)
+        private const float GlowReach = 4.5f;
+        private const float FarGlow = 0.4f;
+        private const float SoonGlow = 0.65f;
+
+        private float nextGlowScan;
+
+        // Tutulan düşmanla kullanılabilecek yerler hafifçe parlar. F'nin seçtiği en parlak, uzaktakiler sönüktür;
+        // infaz henüz açılmadıysa seçilen de tam parlamaz. Sersemleyen düşmanda yalnız F'nin seçtiği parlar.
+        private void GlowPlaces()
+        {
+            if (Time.time < nextGlowScan)
+                return;
+            nextGlowScan = Time.time + PlaceScan;
+            if (!IsUnarmedReady && held == null || fighter.State == FighterState.Finishing)
+                return;
+            EnemyReactions ready = FinishTarget();
+            EnemyReactions enemy = held != null ? held : ready;
+            FinishSpot chosen = FindPlace(enemy);
+            if (chosen != null)
+                FinishGlow.Show(chosen, ready != null ? 1f : SoonGlow);
+            if (held == null)
+                return;
+            Vector3 chest = transform.position + Vector3.up * 1.15f;
+            foreach (FinishSpot spot in FinishSpot.All)
+            {
+                if (spot == chosen || spot.IsTaken || spot.Kind == FinishKind.Mirror && spot.IsBroken)
+                    continue;
+                Vector3 way = spot.transform.position - transform.position;
+                float height = way.y;
+                way.y = 0f;
+                if (way.magnitude > GlowReach || height < 0.5f || height > 2.4f)
+                    continue;
+                // Duvarın arkasındaki ya da ters yüzündeki parlamaz
+                Vector3 front = At(spot, 0f, 0f, 0.6f);
+                front.y = chest.y;
+                if (
+                    Vector3.Dot(-way, spot.Inward) > -0.1f
+                    || Physics.Linecast(chest, front, body.GroundLayers, QueryTriggerInteraction.Ignore)
+                )
+                    continue;
+                FinishGlow.Show(spot, FarGlow);
+            }
+        }
+
         // Önünde duracak, yanından tutacak yer var mı? isRight: oyuncu düşmanın soluna geçer, sağ eliyle vurur
         private bool HasPlaceRoom(FinishSpot spot, out bool isRight)
         {
@@ -293,7 +338,7 @@ namespace DotGalacticos.Melee
                 drag.Skull = drag.Root + bodyTurn * Vector3.Lerp(skullFrom, skullTo, t) + Vector3.down * (0.13f * Mathf.Sin(Mathf.PI * t));
                 drag.Face = bodyTurn * Quaternion.Euler(Mathf.Lerp(8f, pitchTo, turn) + 16f * Mathf.Sin(Mathf.PI * t), 0f, 0f);
                 // Ense yana gelene kadar el kafanın yanında bekler, sonra onunla döner
-                drag.Side = -Hand * Mathf.Max(0f, Mathf.Abs(Mathf.DeltaAngle(relative, 360f)) - 82f);
+                drag.Side = Hand * Mathf.Max(0f, Mathf.Abs(Mathf.DeltaAngle(relative, 360f)) - 82f);
 
                 gaze = Vector3.Lerp(drag.Skull, spot.transform.position, 0.6f * t);
                 WalkTo();
@@ -392,7 +437,9 @@ namespace DotGalacticos.Melee
             // Vuran el: ensede, parmaklar tepeye doğru saçı kavrar
             Vector3 out1 = Quaternion.AngleAxis(drag.Side, crown) * -face;
             Vector3 palm = drag.Skull + out1 * SkullRadius + crown * 0.02f;
-            Vector3 fingers = (Vector3.ProjectOnPlane(ahead + crown * 0.75f, out1).normalized + out1 * 0.2f).normalized;
+            // Yüzü oyuncuya dönükken tepesi de oyuncuya bakar ve parmaklar bir karede ters dönerdi; o zaman yukarıyı izler
+            Vector3 top = Vector3.Slerp(crown, Vector3.up, Mathf.InverseLerp(0f, 60f, Mathf.Abs(drag.Side)));
+            Vector3 fingers = (Vector3.ProjectOnPlane(ahead + top * 0.75f, out1).normalized + out1 * 0.2f).normalized;
             HandPose main = PalmAt(isMainRight, palm, fingers, -out1);
             // Dirsek dışarıda ve yüksekte: ön kol eğilen sırtın içinden geçmesin
             main.Elbow = new Vector3(1f, -0.25f, -0.1f);
@@ -691,7 +738,7 @@ namespace DotGalacticos.Melee
             {
                 bool isLast = slam == slams - 1;
                 enemy.FightPose.MoveTo(slam == 0 ? FightPose.Braced : FightPose.Limp, 0.18f);
-                yield return Bring(enemy, Pose(spot, At(spot, 0f, height + 0.03f, 0.46f), -8f, 0f, 0.56f), slam == 0 ? 0.16f : 0.24f, 1f, 11f, new Vector3(0f, 0f, 0.02f));
+                yield return Bring(enemy, Pose(spot, At(spot, 0f, height + 0.03f, 0.4f), -8f, 0f, 0.52f), slam == 0 ? 0.16f : 0.24f, 1f, 11f, new Vector3(0f, 0f, 0.02f));
                 FinishSounds.Swing(glass);
                 yield return Bring(enemy, Pose(spot, At(spot, 0f, height, 0.115f), 6f, 0f, 0.36f), 0.12f, 2f, -16f, new Vector3(0f, -0.03f, 0.15f));
                 float force = isLast ? 1.6f : 1.1f;
