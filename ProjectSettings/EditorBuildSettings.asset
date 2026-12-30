@@ -83,6 +83,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/TestArena/TestArena.unity
     guid: 2ccd4424393a5503a039863b83c956da
+  - enabled: 1
+    path: Assets/Scenes/KucukEv/KucukEv.unity
+    guid: 2776fd862e8a53ac8d23f1de7b4c5476
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 99f9c9493070a9d4c979a8fec7c5a8d3,
       type: 2}
