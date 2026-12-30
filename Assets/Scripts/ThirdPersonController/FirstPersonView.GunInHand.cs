@@ -32,7 +32,7 @@ namespace DotGalacticos
         public float FreeHand(bool right) =>
             fingerJoints == null ? 0f
             : gun == null ? 1f
-            : right ? 0f
+            : right || leftGun != null ? 0f
             : InHandShare * (1f - leftOnGun);
 
         private void UpdateGunInHand(float deltaTime)
@@ -137,11 +137,13 @@ namespace DotGalacticos
 
             // Sağ el; silah tam olarak elin vardığı yere oturur
             var grip = new Placement(handling.RightGrip.Position, handling.RightGrip.Rotation);
-            Placement atHip = new Placement(pose.HipPosition, Quaternion.identity) * handling.Gun * grip;
+            Placement atHip = leftGun != null
+                ? DualPlace(handling, 1, dualKickRight) * grip
+                : new Placement(pose.HipPosition, Quaternion.identity) * handling.Gun * grip;
             HandPose shown = Melee.Show(true, PoseOf(atHip, true, RightElbowHint));
             Placement hand = PlacementOf(shown, true);
             // Geri tepme bilekten yukarı atar
-            float jump = kick * (5f + 220f * pose.Kick);
+            float jump = kick * (5f + 220f * (leftGun != null ? dualKickRight : pose.Kick));
             hand = new Placement(hand.Position + new Vector3(0f, 0.02f, -0.06f) * kick, Quaternion.Euler(-jump, 0f, 0f) * hand.Rotation);
             hand = Placement.Blend(atHip, hand, share);
             PlaceArm("R", rightArm, hand.Position + heft * (0.35f * share), hand.Rotation * handRests[1], Vector3.Lerp(RightElbowHint, shown.Elbow, share));
@@ -150,6 +152,14 @@ namespace DotGalacticos
             Placement place = new Placement(wrist.position, wrist.rotation * Quaternion.Inverse(handRests[1])) * grip.Inverse;
             gunHolder.localPosition = place.Position;
             gunHolder.localRotation = place.Rotation * GunRig.ModelFacing;
+
+            if (leftGun != null)
+            {
+                PlaceLeftInHand(share);
+                HoldPistol(1, handling.RightGrip, restingIndex, 0f);
+                HoldPistol(0, leftGrip, leftRestingIndex, 0f);
+                return;
+            }
 
             // Sol el
             Placement onGun = place * handling.Gun.Inverse * handling.LeftWrist;
