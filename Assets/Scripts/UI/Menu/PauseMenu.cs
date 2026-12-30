@@ -19,11 +19,9 @@ public class PauseMenu : MonoBehaviour
         { "[Ctrl]", "Crouch" },
         { "[Space]", "With a gun: slow motion leap" },
         { "[E]", "Open, search, pick up" },
-        { "[1] [2]", "Gun, pistol" },
-        { "[2]", "Again: one pistol or both" },
+        { "[1] [2]", "Gun, pistol (2 again: one or both)" },
         { "[3]", "Empty hands" },
-        { "[LMB] [RMB]", "Fire, aim" },
-        { "[LMB] [RMB]", "Two pistols: fire left, right" },
+        { "[LMB] [RMB]", "Fire, aim (two pistols: left, right)" },
         { "[R]", "Reload" },
         { "[G]", "Throw the gun" },
         { "[Tab]", "Sins" },
@@ -37,7 +35,7 @@ public class PauseMenu : MonoBehaviour
         { "[Q]", "While holding: throw" },
         { "[F]", "Execute" },
     };
-    private const int FirstFistRow = 13;
+    private const int FirstFistRow = 11;
 
     private CanvasGroup group;
     private TextMeshProUGUI title;
