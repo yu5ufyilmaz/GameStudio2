@@ -5,7 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 // Menüde bir satır: düğme, sürgü ya da seçenek. Seçili satırın arkasına kan rengi fırça izi gelir.
-public class MenuItem
+public class MenuRow
     : MonoBehaviour,
         IPointerEnterHandler,
         IPointerClickHandler,
@@ -36,11 +36,11 @@ public class MenuItem
     private Func<string> getText;
     private Action<int> step;
 
-    public static MenuItem Create(MenuPage page, string title, float top, float height)
+    public static MenuRow Create(MenuPage page, string title, float top, float height)
     {
         var corner = new Vector2(0f, 1f);
         RectTransform rect = UiKit.Box(page.transform, title, corner, corner, new Vector2(0f, -top), new Vector2(Width, height));
-        var item = rect.gameObject.AddComponent<MenuItem>();
+        var item = rect.gameObject.AddComponent<MenuRow>();
         item.page = page;
         item.rect = rect;
         item.title = title;

@@ -5,15 +5,15 @@ using UnityEngine;
 // Alt alta menü satırları. Fareyle ya da yön tuşları ve Enter ile kullanılır; oyun dururken de çalışır.
 public class MenuPage : MonoBehaviour
 {
-    private readonly List<MenuItem> items = new List<MenuItem>();
-    private MenuItem selected;
+    private readonly List<MenuRow> items = new List<MenuRow>();
+    private MenuRow selected;
     private float rowHeight;
     private float nextTop;
 
     public static MenuPage Create(Transform parent, string pageName, Vector2 topLeft, float rowHeight)
     {
         var corner = new Vector2(0f, 1f);
-        RectTransform rect = UiKit.Box(parent, pageName, corner, corner, topLeft, new Vector2(MenuItem.Width, 0f));
+        RectTransform rect = UiKit.Box(parent, pageName, corner, corner, topLeft, new Vector2(MenuRow.Width, 0f));
         var page = rect.gameObject.AddComponent<MenuPage>();
         page.rowHeight = rowHeight;
         return page;
@@ -39,9 +39,9 @@ public class MenuPage : MonoBehaviour
         nextTop += height;
     }
 
-    private MenuItem Add(string title)
+    private MenuRow Add(string title)
     {
-        MenuItem item = MenuItem.Create(this, title, nextTop, rowHeight);
+        MenuRow item = MenuRow.Create(this, title, nextTop, rowHeight);
         nextTop += rowHeight + 8f;
         items.Add(item);
         return item;
@@ -50,7 +50,7 @@ public class MenuPage : MonoBehaviour
     public void Open()
     {
         gameObject.SetActive(true);
-        foreach (MenuItem item in items)
+        foreach (MenuRow item in items)
             item.Refresh();
         selected = items.Count > 0 ? items[0] : null;
     }
@@ -60,7 +60,7 @@ public class MenuPage : MonoBehaviour
         gameObject.SetActive(false);
     }
 
-    public void Select(MenuItem item)
+    public void Select(MenuRow item)
     {
         selected = item;
     }
@@ -78,7 +78,7 @@ public class MenuPage : MonoBehaviour
             selected.Step(-1);
         if (Input.GetKeyDown(KeyCode.RightArrow))
             selected.Step(1);
-        foreach (MenuItem item in items)
+        foreach (MenuRow item in items)
             item.Tick(item == selected, Time.unscaledDeltaTime);
         // En sonda: satır bu sayfayı kapatabilir
         if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
