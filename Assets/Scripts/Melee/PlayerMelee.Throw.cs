@@ -49,7 +49,10 @@ namespace DotGalacticos.Melee
             // Yürünen yana, basılmıyorsa sola döner; orası doluysa öteki yana
             Vector3 walking = Quaternion.Euler(0f, -startYaw, 0f) * body.MoveDirection;
             float side = walking.x > 0.3f ? -1f : 1f;
-            if (!HasRoom(startYaw, side))
+            // Omuzdan atmak iki el ister; silah eldeyse ayağını biçer
+            if (IsGunHeld)
+                side = 0f;
+            else if (!HasRoom(startYaw, side))
                 side = HasRoom(startYaw, -side) ? -side : 0f;
 
             // Omuzdan giderken içe kıvrılır; biçilirken gövdesi geriye açılır
@@ -209,7 +212,7 @@ namespace DotGalacticos.Melee
                 // İki el de kumaşta: sol yakada, sağ omuz başında
                 float reach = Mathf.SmoothStep(0f, 1f, time / 0.14f);
                 HandPose left = HandGrips.Cloth(settings.Grip, view.ToCamera(enemy.CollarPoint), false);
-                HandPose right = HandGrips.Cloth(settings.Grip, view.ToCamera(enemy.ShoulderPoint), true);
+                HandPose right = IsGunHeld ? GunPress : HandGrips.Cloth(settings.Grip, view.ToCamera(enemy.ShoulderPoint), true);
                 arms.Script(
                     HandPose.Lerp(leftFrom, left, reach),
                     HandPose.Lerp(rightFrom, right, reach),

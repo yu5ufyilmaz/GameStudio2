@@ -128,7 +128,7 @@ namespace DotGalacticos.Melee
         {
             bool isDown = pinner != null || isToppled;
             view.Floored = Mathf.MoveTowards(view.Floored, isDown ? 1f : 0f, Time.deltaTime / (isDown ? FallTime : RiseTime));
-            shooting.IsBlocked = isDown;
+            shooting.IsBlocked = isDown || IsTriggerOff;
         }
     }
 }

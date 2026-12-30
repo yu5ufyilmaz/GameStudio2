@@ -422,6 +422,10 @@ namespace DotGalacticos.Melee
                 lean = new Vector3(0f, 0.02f, -0.02f);
             }
             // Sol el yakadayken sağ yumruk vurmaya hazır, yüzün önünü kapatmadan yanda bekler
+            else if (IsGunHeld)
+                right = GunPress;
+            else if (isHauling && held != null)
+                right = HandGrips.Cloth(settings.Grip, view.ToCamera(held.ShoulderPoint), true);
             else if (held != null)
                 right.Wrist += new Vector3(0.055f, -0.015f, -0.05f);
             if (fighter.State != FighterState.Blocking && fighter.State != FighterState.Grabbed && !isBroken)

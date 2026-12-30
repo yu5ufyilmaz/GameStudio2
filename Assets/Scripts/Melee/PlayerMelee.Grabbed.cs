@@ -191,7 +191,7 @@ namespace DotGalacticos.Melee
             BlockSide from = Fighter.Needed(kind, isOnRight);
             hud.ShowThreat(from != BlockSide.Right ? threat : 0f, from != BlockSide.Left ? threat : 0f);
             hud.ShowHint(pinner != null ? "[Q] [Q] [Q] Throw him off" : isBound || HidesHints ? null
-                : SilentTarget() != null ? "[F] Silent kill" : isUnarmed ? Hint(isThreatened, kind) : null);
+                : SilentTarget() != null ? "[F] Silent kill" : isUnarmed ? Hint(isThreatened, kind) : ArmedHint());
         }
 
         private string Hint(bool isThreatened, StrikeKind kind)
@@ -207,6 +207,8 @@ namespace DotGalacticos.Melee
                 return "[Q] Grab first    [Wheel Up] Shove";
             if (isThreatened && parriesDone < 2)
                 return blocksDone < 3 ? "Hold [Space] to block" : "Tap [Space] just before the hit to parry";
+            if (haulsDone < 2 && target != null && target.CanBeHauled && Vector3.Distance(target.transform.position, transform.position) < 2f)
+                return "[Q] Haul him up";
             if (target != null && target.IsDazed && Vector3.Distance(target.transform.position, transform.position) < 2.6f)
                 return $"[Q] Grab    [F] {FinishName(target)}";
             return null;

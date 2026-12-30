@@ -242,7 +242,7 @@ public class EnemyReactions : MonoBehaviour
     {
         // Mermi, çizilen duruşa değdi; o sırada kemikler animasyondaki yerindedir. Diz çökmüş düşmanda aradaki
         // fark yarım metredir: yara yanlış yere açılır, ölen gövde önce ayağa sıçrardı.
-        bool isPosed = stance != null && stance.IsActive && !rig.IsPhysical;
+        bool isPosed = (IsHeld || stance != null && stance.IsActive) && !rig.IsPhysical;
         if (isPosed)
             rig.ShowPose();
         ResolveHit(damage, impulse, hit, direction);
@@ -343,6 +343,12 @@ public class EnemyReactions : MonoBehaviour
         {
             strength = Mathf.Min(strength, SparedStrength);
             impulse = Mathf.Min(impulse, 4f);
+        }
+        // Yakası elde olan yere düşmez, sarsılır
+        if (IsHeld)
+        {
+            strength = Mathf.Min(strength, HeldStrength);
+            impulse = Mathf.Min(impulse, 3f);
         }
         receiver.ReceiveHit(
             new DamageHit(strength, impulse, hit.point, direction, null, hit.collider),
@@ -614,6 +620,8 @@ public class EnemyReactions : MonoBehaviour
     // Dizin vuracağı gövde parçası
     public Collider BellyCollider => ColliderOf(BodyRegion.Abdomen, BellyPoint);
 
+    public Collider HeadCollider => ColliderOf(BodyRegion.Head, HeadPoint);
+
     // İki elle itmenin değdiği yer
     public Collider ChestCollider => ColliderOf(BodyRegion.Torso, ChestPoint);
 
@@ -632,8 +640,30 @@ public class EnemyReactions : MonoBehaviour
     public bool IsWeak => health.CurrentHealth < health.MaxHealth * 0.5f || fighter.Share < 0.6f;
     private bool isBrokenInHold;
 
+    // Yerden yakasından çekilip dikilme süresi (saniye)
+    public const float HaulTime = 0.5f;
+
+    // Yatan ya da kalkmaya çalışan düşman yakasından tutulup dikilebilir; iki bacağı da çökmüşse dikilemez
+    public bool CanBeHauled =>
+        CanBeKnockedDown && melee != null && !IsLeaping && !receiver.IsDying && (IsDown || IsRising)
+        && !reactions.IsIncapacitated && !(IsLeftLegBroken && IsRightLegBroken);
+
+    private bool TryHaul()
+    {
+        if (!CanBeHauled)
+            return false;
+        if (isBlowPending)
+            LandBlow();
+        if (health.CurrentHealth <= 0 || !locomotion.RiseNow() || !locomotion.StandNow(HaulTime))
+            return false;
+        BeginHold();
+        return IsHeld;
+    }
+
     public bool TryHold()
     {
+        if (IsDown || IsRising)
+            return TryHaul();
         if (!CanBeKnockedDown || !IsStanding || IsLeaping || receiver.IsDying || locomotion.IsRecovering || melee == null || melee.SlipsGrab())
             return false;
         BeginHold();
@@ -1086,6 +1116,7 @@ public class EnemyReactions : MonoBehaviour
 
     // Kurşunla ölmeyen düşman bundan sert sarsılmaz; yoksa bir daha kalkamayacak kadar yaralanabilir
     private const float SparedStrength = 18f;
+    private const float HeldStrength = 7f;
 
     private bool IsLeftLegBroken => leftLegDamage >= LegBreak * health.MaxHealth;
     private bool IsRightLegBroken => rightLegDamage >= LegBreak * health.MaxHealth;
@@ -1176,6 +1207,12 @@ public class EnemyReactions : MonoBehaviour
     public void Kill()
     {
         FallFromLeap(Vector3.zero);
+        // Tutulurken vurulup öldü: elden kayar
+        if (IsHeld)
+        {
+            fightPose.ApplyNow();
+            EndHold();
+        }
         deathTime = Time.time;
         if (hitRegion == BodyRegion.Head)
             receiver.Die();

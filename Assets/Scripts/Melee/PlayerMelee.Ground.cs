@@ -150,6 +150,12 @@ namespace DotGalacticos.Melee
                 float ahead = Mathf.Max(0.3f, new Vector2(way.x, way.z).magnitude);
                 down = Mathf.Clamp(Mathf.Atan2(-way.y, ahead) * Mathf.Rad2Deg - LookPitch - 3f, 0f, 32f);
             }
+            else if (isHauling && target != null)
+            {
+                Vector3 way = target.CollarPoint - view.EyePosition;
+                float ahead = Mathf.Max(0.35f, new Vector2(way.x, way.z).magnitude);
+                down = Mathf.Clamp(Mathf.Atan2(-way.y, ahead) * Mathf.Rad2Deg - LookPitch - 8f, 0f, 34f);
+            }
             else if (held != null && fighter.State != FighterState.Finishing && fighter.State != FighterState.Grabbing)
                 down = Mathf.Clamp(HoldLook - Mathf.Max(0f, LookPitch), 0f, HoldLook);
             view.LookDown = Mathf.Lerp(view.LookDown, down, 1f - Mathf.Exp(-(isLow ? 13f : 7f) * deltaTime));
