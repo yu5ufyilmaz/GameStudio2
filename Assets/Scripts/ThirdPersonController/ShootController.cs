@@ -133,7 +133,8 @@ namespace DotGalacticos.Guns.Demo
             {
                 //IKWeight(rig2, targetWeight);
                 BoltAction bolt = GunSelector.ActiveGun.Bolt;
-                GunSelector.ActiveGun.StartReloading();
+                // Birinci şahısta sesler hareketin kendi anlarında çalar, tek parça ses kullanılmaz
+                GunSelector.ActiveGun.StartReloading(firstPersonView == null);
                 isReloading = true;
 
                 if (bolt != null)
@@ -141,6 +142,13 @@ namespace DotGalacticos.Guns.Demo
                     // Sürgülü tüfek kendi klipleriyle dolar, mermiyi de kendisi sayar.
                     reloadDuration = bolt.BeginReload(GunSelector.ActiveGun.AmmoConfig);
                     StartCoroutine(HandleBoltReload(GunSelector.ActiveGun, bolt));
+                }
+                else if (firstPersonView != null)
+                {
+                    // Gölgedeki vücut kendi klibini oynatır; mermi, elde görünen şarjör yerine oturunca sayılır.
+                    animator.SetTrigger("Reload");
+                    reloadDuration = firstPersonView.BeginReload();
+                    StartCoroutine(HandleGunReload(GunSelector.ActiveGun));
                 }
                 else
                 {
@@ -189,11 +197,32 @@ namespace DotGalacticos.Guns.Demo
             reloadElapsedTime = 0f;
         }
 
+        private IEnumerator HandleGunReload(GunScriptableObject gun)
+        {
+            reloadElapsedTime = 0f;
+            while (GunSelector.ActiveGun == gun && !GunSelector.IsUnarmed && firstPersonView.IsReloadingGun)
+            {
+                reloadElapsedTime += Time.deltaTime;
+                // Pompalıda ateş tuşu dolumu keser; şarjördeki fişek kadar ateş edilir
+                if (isShooting && gun.AmmoConfig.CurrentClipAmmo > 0)
+                    firstPersonView.StopReloading();
+                yield return null;
+            }
+
+            // Silah bu sırada değiştirildiyse yeni silahın durumuna dokunma.
+            if (GunSelector.ActiveGun != gun || GunSelector.IsUnarmed)
+                yield break;
+
+            gun.canShoot = true;
+            isReloading = false;
+            reloadElapsedTime = 0f;
+        }
+
         // Vücudun doldurma klibindeki animasyon olayı
         private void EndReload()
         {
             // Önceki silahın klibi Kar98 eldeyken biterse onu doldurmasın.
-            if (GunSelector.IsUnarmed || GunSelector.ActiveGun.Bolt != null)
+            if (firstPersonView != null || GunSelector.IsUnarmed || GunSelector.ActiveGun.Bolt != null)
                 return;
 
             GunSelector.ActiveGun.EndReload();

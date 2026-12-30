@@ -66,6 +66,21 @@ namespace DotGalacticos.Guns
         private const int IgnoreRaycastLayer = 2;
         private const float CaseLifetime = 8f;
 
+        // Mekaniğin sesleri: aşama, o aşamanın hangi anında (oran), ses, yükseklik
+        private static readonly (Phase Phase, float Time, string Sound, float Volume)[] Sounds =
+        {
+            (Phase.Cycling, 0.08f, "MagTouch", 0.7f),
+            (Phase.Cycling, 0.48f, "BoltBack", 0.8f),
+            (Phase.Cycling, 0.86f, "BoltForward", 1f),
+            (Phase.Opening, 0.12f, "MagTouch", 0.7f),
+            (Phase.Opening, 0.66f, "BoltBack", 0.8f),
+            (Phase.InsertingClip, 0.31f, "MagTouch", 0.8f),
+            (Phase.InsertingClip, 0.36f, "RifleMagIn", 0.7f),
+            (Phase.InsertingClip, 0.76f, "MagTouch", 0.6f),
+            (Phase.InsertingRound, 0.42f, "ShellIn", 0.8f),
+            (Phase.Closing, 0.6f, "BoltForward", 1f),
+        };
+
         private Animator animator;
         private CharacterController owner;
         private AmmoScriptableObject ammo;
@@ -166,7 +181,11 @@ namespace DotGalacticos.Guns
             if (phase == Phase.Ready)
                 return;
 
+            float before = Progress;
             time += Time.deltaTime;
+            foreach ((Phase cuePhase, float cueTime, string sound, float volume) in Sounds)
+                if (cuePhase == phase && before < cueTime && Progress >= cueTime)
+                    GunHandling.PlaySound(sound, transform.position, volume);
 
             if (!isPhaseEventDone)
                 PlayPhaseEvent();
