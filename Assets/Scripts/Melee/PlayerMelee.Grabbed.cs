@@ -32,7 +32,7 @@ namespace DotGalacticos.Melee
         // Düşmanın elleri yetişti. Blok yakalamayı durdurmaz, ama tam anında basılan blok elleri savurur.
         public BlowResult ReceiveGrab(EnemyMelee enemy)
         {
-            if (!IsAlive || IsUntouchable || IsLeaping || fighter.State == FighterState.Grabbing || fighter.State == FighterState.Grabbed)
+            if (!IsAlive || IsUntouchable || IsLeaping || view.Moves.IsDown || fighter.State == FighterState.Grabbing || fighter.State == FighterState.Grabbed)
                 return BlowResult.Missed;
             if (fighter.State == FighterState.Blocking && CanParry(false))
             {

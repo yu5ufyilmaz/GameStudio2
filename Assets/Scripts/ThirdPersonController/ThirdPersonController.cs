@@ -406,8 +406,21 @@ namespace DotGalacticos
         // Vuruşta düşmana atılma (dünya uzayı, m/sn); yürüme hızına eklenir
         public Vector3 Lunge { get; set; }
 
-        // Blok tutarken, birini tutarken ve sersemken yavaşlar; 1 normal
-        public float Pace { get; set; } = 1f;
+        // Blok tutarken, birini tutarken ve sersemken yavaşlar; 1 normal. Eğilmek ayrıca yavaşlatır.
+        public float Pace
+        {
+            get => pace * StancePace;
+            set => pace = value;
+        }
+        private float pace = 1f;
+
+        // Eğilme ve atlayışın hızı (PlayerMoves); 1 ayakta
+        public float StancePace { get; set; } = 1f;
+
+        // Atlayış sırasında hareketi tuşlar değil bu hız belirler (dünya uzayı, m/sn)
+        public bool IsLeaping { get; set; }
+        public Vector3 LeapVelocity { get; set; }
+        public float VerticalVelocity => _verticalVelocity;
 
         // Koşarak vuruşta sıçrama (metre); havadayken yenisi olmaz
         public void Hop(float height)
@@ -456,13 +469,16 @@ namespace DotGalacticos
             Vector3 moveVelocity =
                 transform.rotation * new Vector3(_planarVelocity.x, 0f, _planarVelocity.y);
             _controller.Move(
-                (moveVelocity + Lunge + new Vector3(0.0f, _verticalVelocity, 0.0f)) * Time.deltaTime
+                ((IsLeaping ? LeapVelocity : moveVelocity + Lunge) + new Vector3(0.0f, _verticalVelocity, 0.0f)) * Time.deltaTime
             );
 
             // Animasyon gerçek hıza uyar; duvara dayanınca bacaklar yerinde koşmaz.
             if (_hasAnimator && Time.deltaTime > 0f)
             {
-                Vector3 velocity = transform.InverseTransformDirection(_controller.velocity);
+                // Atlarken ve yerde yatarken bacaklar koşmaz
+                Vector3 velocity = IsLeaping
+                    ? Vector3.zero
+                    : transform.InverseTransformDirection(_controller.velocity);
                 _animationVelocity = Vector2.Lerp(
                     _animationVelocity,
                     new Vector2(velocity.x, velocity.z),

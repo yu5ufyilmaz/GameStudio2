@@ -267,7 +267,7 @@ namespace DotGalacticos.Melee
             bool isRunning = held == null && Time.time - runTime < RunMemory;
 
             ReadGrabKeys(isUnarmed);
-            if (Input.GetKeyDown(KeyCode.V) && (isUnarmed || !shooting.isReloading))
+            if (Input.GetKeyDown(KeyCode.V) && !view.Moves.IsDown && (isUnarmed || !shooting.isReloading))
                 Buffer(StrikeKind.Kick, true, true, isRunning);
             // Boşluk basılıyken fare tuşları vuruş değil, bloğun yanını seçer
             if (isUnarmed && !Input.GetKey(KeyCode.Space))
