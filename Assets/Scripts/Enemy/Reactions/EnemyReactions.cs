@@ -451,7 +451,7 @@ public class EnemyReactions : MonoBehaviour
     public bool CanPose => IsStanding && !receiver.IsDying && !reactions.IsStumbling && !locomotion.IsRecovering;
 
     // İnfaz edilebilir mi? Bosslar edilemez
-    public bool IsOpenToFinish => CanBeKnockedDown && !receiver.IsDying && (IsDown || IsDazed || IsHeld);
+    public bool IsOpenToFinish => !IsSpared && CanBeKnockedDown && !receiver.IsDying && (IsDown || IsDazed || IsHeld);
     public EnemyMelee Melee => melee;
     public EnemyFightPose FightPose => fightPose;
 
@@ -1122,6 +1122,9 @@ public class EnemyReactions : MonoBehaviour
             CombatEffects.BloodDrip(hips.position + new Vector3(aside.x, 0f, aside.y));
         }
     }
+
+    // Ders sürerken infaz edilemez (LessonStep)
+    public bool IsSpared { get; set; }
 
     // Kurşunla ölmez ve parçalanmaz: ölümcül mermi onu bir canla sersem bırakır, işi elle bitirmek gerekir
     public bool RefusesBullets { get; set; }

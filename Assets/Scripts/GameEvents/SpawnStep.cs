@@ -30,6 +30,10 @@ namespace DotGalacticos.Events
         [SerializeField]
         private bool isAlerted;
 
+        [Tooltip("İşaretliyse bir ders uyandırana ya da vurulana kadar oyuncuya dokunmazlar")]
+        [SerializeField]
+        private bool isPassive;
+
         [SerializeField]
         private Until endsWhen = Until.Nothing;
 
@@ -50,6 +54,8 @@ namespace DotGalacticos.Events
                 EnemyController enemy = level.Spawn(point);
                 spawned.Add(enemy);
                 owner.Register(enemy);
+                if (isPassive)
+                    enemy.SetPassive(true);
             }
 
             if (isAlerted)
