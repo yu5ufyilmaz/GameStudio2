@@ -281,6 +281,7 @@ namespace DotGalacticos
         private bool isHipMoved;
         private Transform bodyHip;
         private Transform bodyWaist;
+        private Transform bodyNeck;
         private Quaternion waistRotation;
         private Transform sourceHip;
         private Transform leftToe;
@@ -681,6 +682,7 @@ namespace DotGalacticos
 
             // Belden yukarısı nişan animasyonuyla öne eğilmesin, yoksa bacakların önünü kapatır.
             bodyWaist = copies[Prefix + "Waist"];
+            bodyNeck = copies[Prefix + "NeckTwist01"];
             waistRotation = bodyWaist.rotation;
             bodyWaist.localScale = new Vector3(1f, 1f, 0.85f);
 
@@ -862,8 +864,8 @@ namespace DotGalacticos
             }
         }
 
-        // Atlarken bütün gövde gözün çevresinde atlanan yöne yatar; açı, ayakları yer hizasında tutacak kadardır,
-        // yerdeyken gövde boylu boyunca uzanır. Geriye atlayınca bacaklar önde görünür.
+        // Atlarken gövde boynun çevresinde atlanan yöne yatar. Boyun göze hep ayaktaki kadar yakındır, yoksa gövde
+        // kameradan kopmuş görünür. Yerdeyken boylu boyunca uzanır; geriye atlayınca bacaklar önde kalır.
         private void TipBody()
         {
             float prone = Moves.Prone;
@@ -875,19 +877,28 @@ namespace DotGalacticos
                 LyingAngle,
                 prone * prone * (1f - 0.5f * Moves.Gather));
             Quaternion turn = Quaternion.AngleAxis(angle, Vector3.Cross(Vector3.up, Moves.LeapDirection));
-            Vector3 standingEye = transform.TransformPoint(new Vector3(0f, eyeHeight, CameraForward));
-            Vector3 eye = standingEye + Vector3.down * (eyeHeight - height);
-            // Yatınca kalça yere değecek yüksekliğe gelir; ne havada durur ne yere girer
-            float hip = (eye + turn * (bodyHip.position - standingEye)).y;
-            eye.y += (transform.position.y + LyingHip - hip) * prone;
-            // Sırtüstüyken yaka gözün önünde değil altında ve gerisinde kalır
-            eye += Moves.LeapDirection * (0.2f * prone * Mathf.Clamp01(-Vector3.Dot(Moves.LeapDirection, transform.forward)));
+            Vector3 neck = bodyNeck.position;
+            Vector3 lowered = neck + Vector3.down * (eyeHeight - height);
             foreach (Transform tipped in new[] { body, Skeleton })
-                tipped.SetPositionAndRotation(eye + turn * (tipped.position - standingEye), turn * tipped.rotation);
+                tipped.SetPositionAndRotation(lowered + turn * (tipped.position - neck), turn * tipped.rotation);
+
+            // Ayak yere girmez, diz bükülür
+            float floor = transform.position.y + LyingAnkle;
+            foreach (Leg leg in legs)
+            {
+                Vector3 ankle = leg.Foot.position;
+                if (ankle.y >= floor)
+                    continue;
+                ankle.y = floor;
+                BendLeg(leg, ankle, leg.Calf.position - (leg.Thigh.position + leg.Foot.position) * 0.5f + body.forward * 0.02f);
+                leg.Sources[0].rotation = leg.Thigh.rotation;
+                leg.Sources[1].rotation = leg.Calf.rotation;
+                leg.Sources[2].rotation = leg.Foot.rotation;
+            }
         }
 
         private const float LyingAngle = 87f;
-        private const float LyingHip = 0.16f;
+        private const float LyingAnkle = 0.08f;
 
         // Sağ bacağı tekmeye, gövdeyi geriye koyar; sol ayak bastığı yerde kalır. Aynı karede yeniden çağrılabilir.
         public void PlaceKick()
