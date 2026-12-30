@@ -1,6 +1,7 @@
 using System.Collections;
 using DotGalacticos.Guns.Demo;
 using DotGalacticos.Melee;
+using DotGalacticos.Sound;
 using UnityEngine;
 
 namespace DotGalacticos.Events
@@ -73,7 +74,6 @@ namespace DotGalacticos.Events
             if (melee == null || !melee.IsBound)
                 yield break;
             LessonHud hud = LessonHud.Get();
-            MeleeSettings sounds = MeleeSettings.Current;
 
             // Aynı yana üst üste basmak sallamaz; durunca sandalye yavaş yavaş yerine oturur
             hud.Show("[A] [D] Rock the chair", "Left, right, left, right. Do not stop.");
@@ -89,7 +89,7 @@ namespace DotGalacticos.Events
                     float power = swing / rocks;
                     view.Melee.CameraReturn = 9f;
                     view.Melee.PushCamera(new Vector3(0.6f, 1.5f * way, -way * (3f + 9f * power)));
-                    MeleeSettings.PlayAt(sounds.Thud, transform.position, 0.35f + 0.5f * power, 1.35f - 0.3f * power);
+                    GameAudio.Play("Step.Wood", transform.position, 0.5f + 0.5f * power, 0.95f - 0.2f * power);
                 }
                 swing = Mathf.Max(0f, swing - 0.9f * Time.deltaTime);
                 hud.Fill(swing / rocks);
@@ -102,8 +102,9 @@ namespace DotGalacticos.Events
             view.Melee.PushCamera(new Vector3(-4f, 3f * last, -22f * last));
             yield return new WaitForSeconds(0.28f);
             Break(last);
-            MeleeSettings.PlayAt(sounds.Thud, transform.position, 1f, 0.55f);
-            MeleeSettings.PlayAt(sounds.Bone, transform.position, 1f, 0.6f);
+            GameAudio.Play("Impact.Wood", transform.position, 1f, 0.7f);
+            GameAudio.Play("Finish.HeadOnWood", transform.position, 0.8f, 0.8f);
+            GameAudio.PlayOwn("Body.Fall");
             view.Flinch.Hit(new Vector3(7f, 0f, 8f * last), new Vector3(0f, -0.05f, 0f), 0.08f);
             yield return new WaitForSeconds(0.8f);
 
@@ -116,12 +117,12 @@ namespace DotGalacticos.Events
                     float side = pulled % 2 == 0 ? 1f : -1f;
                     view.Melee.CameraReturn = 14f;
                     view.Melee.PushCamera(new Vector3(-2.2f, 1.2f * side, 2.5f * side));
-                    MeleeSettings.PlayAt(sounds.Whoosh, transform.position, 0.8f, 0.7f + 0.06f * pulled);
+                    GameAudio.PlayOwn("Finish.Struggle", 0.6f + 0.06f * pulled);
                     hud.Fill((float)pulled / pulls);
                 }
                 yield return null;
             }
-            MeleeSettings.PlayAt(sounds.Bone, transform.position, 0.7f, 1.4f);
+            GameAudio.PlayOwn("Foley.Raise");
             hud.Hide();
             melee.Unbind();
             yield return new WaitForSeconds(0.5f);
