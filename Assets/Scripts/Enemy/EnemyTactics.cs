@@ -84,6 +84,13 @@ public class EnemyTactics : MonoBehaviour
     private Vector3 lastKnown;
     private float callAt;
 
+    // Oyuncuyu en son kendisi ne zaman gördü ya da ondan darbe yedi; başkasından duyduğu sayılmaz
+    private float metAt = float.NegativeInfinity;
+
+    // Odadaki arkadaşının hali gözüne çarptı; bu anda dönüp dövüşe katılır
+    private float joinAt;
+    private Vector3 joinPlace;
+
     private CoverSpot cover;
     private bool hasCover;
     private int peeks;
@@ -112,6 +119,10 @@ public class EnemyTactics : MonoBehaviour
     // Oyuncunun orada olduğunu biliyor
     public bool IsAware => mood == Mood.Combat;
     public bool IsCalm => mood == Mood.Calm;
+
+    // Oyuncuyla kendisi uğraşıyor. Yalnızca haber almış olan yaymaz; yoksa iki düşman birbirini sonsuza dek uyarır
+    public bool IsFacingPlayer =>
+        IsAware && CanAct && (Time.time - metAt < 1f || controller.Melee != null && controller.Melee.IsEngaged);
     public bool IsFlanking => mood == Mood.Combat && act == Act.Flank && isActiveAndEnabled;
     public bool IsPushing => IsAware && act == Act.Advance && isActiveAndEnabled;
     public bool SeesPlayer => sees;
@@ -218,7 +229,7 @@ public class EnemyTactics : MonoBehaviour
         if (!CanAct)
             return;
         lastKnown = player.position;
-        lastSeen = Time.time;
+        lastSeen = metAt = Time.time;
         if (mood != Mood.Combat)
         {
             if (mood == Mood.Searching)
@@ -257,6 +268,7 @@ public class EnemyTactics : MonoBehaviour
         // Vurulunca nişanı bozulur
         seenSince = Mathf.Max(seenSince, Time.time - SettleTime * 0.4f);
         lastKnown = player.position;
+        metAt = Time.time;
         if (mood != Mood.Combat)
         {
             lastSeen = Time.time;
@@ -307,7 +319,7 @@ public class EnemyTactics : MonoBehaviour
             {
                 if (!wasSeen && Time.time - lastSeen > 0.6f)
                     seenSince = Time.time;
-                lastSeen = Time.time;
+                lastSeen = metAt = Time.time;
                 lastKnown = player.position;
             }
             // Ateş eden oyuncunun yeri bellidir
@@ -317,6 +329,8 @@ public class EnemyTactics : MonoBehaviour
                 EndCombat();
             return;
         }
+        if (isAlive && HasJoined())
+            return;
 
         // Arkasından koşarak yaklaşanı duyar
         bool isHeard = isAlive && distance < FootstepRange && controller.PlayerSpeed > 2.5f && HasLine();
@@ -332,9 +346,25 @@ public class EnemyTactics : MonoBehaviour
         if (notice < 1f)
             return;
         lastKnown = player.position;
-        lastSeen = seenSince = Time.time;
+        lastSeen = seenSince = metAt = Time.time;
         callAt = Time.time + Random.Range(0.35f, 0.7f);
         EnterCombat();
+    }
+
+    // Aynı odadaki arkadaşı oyuncuyla uğraşıyorsa arkası dönük olan da kısa süre sonra öğrenir
+    private bool HasJoined()
+    {
+        if (EnemySquad.HasAlarmedFriend(this))
+        {
+            joinPlace = player.position;
+            if (joinAt <= 0f)
+                joinAt = Time.time + Random.Range(0.5f, 1.1f);
+        }
+        if (joinAt <= 0f || Time.time < joinAt)
+            return false;
+        joinAt = 0f;
+        BeTold(joinPlace);
+        return mood == Mood.Combat;
     }
 
     #endregion
@@ -375,6 +405,7 @@ public class EnemyTactics : MonoBehaviour
         if (mood == Mood.Combat)
             return;
         mood = Mood.Combat;
+        joinAt = 0f;
         notice = 1f;
         hasCover = false;
         peeks = blindPeeks = 0;
@@ -419,7 +450,7 @@ public class EnemyTactics : MonoBehaviour
         if (player == null)
             return;
         lastKnown = player.position;
-        lastSeen = Time.time;
+        lastSeen = metAt = Time.time;
         nextCoverSearch = 0f;
         if (mood != Mood.Combat)
             EnterCombat();
@@ -431,7 +462,7 @@ public class EnemyTactics : MonoBehaviour
             return;
         LetGo();
         mood = Mood.Calm;
-        notice = 0f;
+        notice = joinAt = 0f;
     }
 
     private void Begin(Act next, float seconds = float.PositiveInfinity)

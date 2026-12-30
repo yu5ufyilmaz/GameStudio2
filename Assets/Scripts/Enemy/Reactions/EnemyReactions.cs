@@ -865,7 +865,7 @@ public class EnemyReactions : MonoBehaviour
 
     // Oyuncunun farkında değil: arkasından sessizce yaklaşılıp öldürülebilir. Kurşunla ölmeyen adlı düşmanlar hariç.
     public bool IsUnaware =>
-        CanBeKnockedDown && IsStanding && !IsHeld && !IsDazed && !IsLeaping && !RefusesBullets
+        CanBeKnockedDown && IsStanding && !IsHeld && !IsDazed && !IsLeaping && !RefusesBullets && !IsSpared
         && !receiver.IsDying && !reactions.IsStumbling && !locomotion.IsRecovering
         && (tactics == null || !tactics.IsAware)
         && (melee == null || !melee.IsEngaged);
