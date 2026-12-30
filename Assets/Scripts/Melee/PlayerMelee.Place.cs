@@ -123,9 +123,12 @@ namespace DotGalacticos.Melee
             if (Time.time < nextGlowScan)
                 return;
             nextGlowScan = Time.time + PlaceScan;
-            if (!IsUnarmedReady && held == null || fighter.State == FighterState.Finishing)
+            gunVictim = null;
+            if (!IsReadyToFinish && held == null || fighter.State == FighterState.Finishing)
                 return;
             EnemyReactions ready = FinishTarget();
+            if (IsArmed)
+                gunVictim = ready;
             EnemyReactions enemy = held != null ? held : ready;
             FinishSpot chosen = FindPlace(enemy);
             if (chosen != null)
@@ -168,11 +171,16 @@ namespace DotGalacticos.Melee
             )
                 return false;
             if (spot.Kind == FinishKind.Hook || spot.Kind == FinishKind.Railing || spot.Kind == FinishKind.Mirror)
+            {
+                isRight = !HasFreeHand || spot.Kind != FinishKind.Mirror;
                 return true;
-            Vector3 aside = Vector3.Cross(Vector3.up, spot.Inward);
+            }
+            // Silah sağ eldeyken kafayı sol el tutar; o yanda yer yoksa silah kaldırılır
+            Vector3 aside = Vector3.Cross(Vector3.up, spot.Inward) * (HasFreeHand ? -1f : 1f);
+            isRight = !HasFreeHand;
             if (!Physics.Raycast(middle, -aside, 0.68f, mask, QueryTriggerInteraction.Ignore))
                 return true;
-            isRight = false;
+            isRight = !isRight;
             return !Physics.Raycast(middle, aside, 0.68f, mask, QueryTriggerInteraction.Ignore);
         }
 
@@ -213,6 +221,11 @@ namespace DotGalacticos.Melee
             spot.Uses++;
             nextPlaceScan = 0f;
             HasPlaceRoom(spot, out isMainRight);
+            // Kanca, korkuluk ve dar yer iki el ister; çift tabancada boş el yoktur
+            if (IsArmed && isMainRight)
+                StowGun();
+            view.GunInHand = IsArmed;
+            gunStrike = 0f;
             MeleeRing.Quiet(4.5f);
             arms.GripWeight = 0f;
             // Düşmanın elleri tezgâhın üstünde ve duvarın önünde kalır
@@ -444,7 +457,7 @@ namespace DotGalacticos.Melee
             // Dirsek dışarıda ve yüksekte: ön kol eğilen sırtın içinden geçmesin
             main.Elbow = new Vector3(1f, -0.25f, -0.1f);
 
-            if (hands == Hands.Hammer)
+            if (hands == Hands.Hammer && !IsArmed)
             {
                 // Yumruk yukarıdan enseye iner; el yan durur, serçe parmağın olduğu kenar vurur
                 Vector3 hit = drag.Skull - face * 0.1f + crown * 0.015f;
@@ -459,7 +472,9 @@ namespace DotGalacticos.Melee
             Vector3 nape = drag.Skull - crown * 0.11f - spine * 0.13f;
             Vector3 back = Vector3.ProjectOnPlane(-face + Vector3.up * 0.6f - ahead * 0.5f, spine).normalized;
             Vector3 grip = nape + back * 0.12f - aside * 0.07f;
-            HandPose other = PalmAt(!isMainRight, grip, Vector3.ProjectOnPlane(ahead + aside * 0.25f, back).normalized, -back);
+            HandPose other = IsArmed
+                ? GunBeside(ahead, crown, face)
+                : PalmAt(!isMainRight, grip, Vector3.ProjectOnPlane(ahead + aside * 0.25f, back).normalized, -back);
 
             arms.Script(isMainRight ? other : main, isMainRight ? main : other, bodyYaw, push);
         }

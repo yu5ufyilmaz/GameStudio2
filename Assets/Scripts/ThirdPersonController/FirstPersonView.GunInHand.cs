@@ -28,6 +28,12 @@ namespace DotGalacticos
         public Vector3 Muzzle => muzzle;
         public Vector3 Butt => butt;
 
+        // Sol eldeki ikinci tabancanınkiler
+        private Vector3 leftMuzzle;
+        private Vector3 leftButt;
+        public Vector3 LeftMuzzle => leftMuzzle;
+        public Vector3 LeftButt => leftButt;
+
         // Elin düşmana dokunma payı: silah tutan el temas aramaz
         public float FreeHand(bool right) =>
             fingerJoints == null ? 0f
@@ -46,7 +52,14 @@ namespace DotGalacticos
         // Modellerin uçlarından ölçüldü (metre; z namlu yönü). Tabancada kabzanın altı vurur.
         private void ReadGunEnds()
         {
-            switch (gun.Type)
+            EndsOf(gun.Type, out muzzle, out butt);
+            if (leftGun != null)
+                EndsOf(leftGun.Type, out leftMuzzle, out leftButt);
+        }
+
+        private static void EndsOf(GunType type, out Vector3 muzzle, out Vector3 butt)
+        {
+            switch (type)
             {
                 case GunType.Rifle:
                     muzzle = new Vector3(-0.004f, 0.091f, 0.479f);
@@ -89,6 +102,18 @@ namespace DotGalacticos
             var place = new Placement(viewModel.InverseTransformPoint(point) - rotation * part, rotation);
             return PoseOf(place * new Placement(handling.RightGrip.Position, handling.RightGrip.Rotation), true, RightElbowHint);
         }
+
+        // Aynısı sol eldeki tabanca için; sol elin duruşu döner
+        public HandPose HandForLeftGun(Vector3 part, Vector3 point, Vector3 forward, Vector3 up)
+        {
+            Quaternion camera = Quaternion.Inverse(viewModel.rotation);
+            Quaternion rotation = Quaternion.LookRotation(camera * forward, camera * up);
+            var place = new Placement(viewModel.InverseTransformPoint(point) - rotation * part, rotation);
+            return PoseOf(place * new Placement(leftGrip.Position, leftGrip.Rotation), false, LeftElbowHint);
+        }
+
+        public Vector3 OnLeftGun(Vector3 part) =>
+            leftHolder.parent.TransformPoint(leftHolder.localPosition + leftHolder.localRotation * Quaternion.Inverse(GunRig.ModelFacing) * part);
 
         // Silahın kendi uzayındaki noktanın şu an dünyadaki yeri
         public Vector3 OnGun(Vector3 part) =>

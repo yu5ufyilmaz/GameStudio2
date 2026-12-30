@@ -13,7 +13,7 @@ namespace DotGalacticos.Melee
         private const float WallReach = 1.35f;
 
         // Önünde bitirilebilecek biri var mı? Varsa F yerdeki silahı almaz
-        public bool CanFinish => IsUnarmedReady && FinishTarget() != null || SilentTarget() != null;
+        public bool CanFinish => IsReadyToFinish && FinishTarget() != null || SilentTarget() != null;
 
         // Ellerin üstünde durduğu beden: tutulan ya da infaz edilen düşman
         public BodyShape TouchedBody =>
@@ -21,8 +21,8 @@ namespace DotGalacticos.Melee
             : fighter != null && fighter.State == FighterState.Finishing && target != null ? target.Shape
             : null;
 
-        private bool IsUnarmedReady =>
-            fighter != null && guns.IsUnarmed
+        private bool IsReadyToFinish =>
+            fighter != null && (guns.IsUnarmed || IsGunReady)
             && (fighter.State == FighterState.Ready || fighter.State == FighterState.Recovery || fighter.State == FighterState.Blocking);
 
         private EnemyReactions FinishTarget()
@@ -38,7 +38,7 @@ namespace DotGalacticos.Melee
 
         private bool TryFinish()
         {
-            if (!IsUnarmedReady)
+            if (!IsReadyToFinish)
                 return false;
             EnemyReactions enemy = FinishTarget();
             if (enemy == null)
@@ -50,13 +50,14 @@ namespace DotGalacticos.Melee
             isBuffered = false;
             side = picked = BlockSide.None;
             fighter.State = FighterState.Finishing;
+            shooting.IsFinishing = true;
             health.DamageFactor = 0.15f;
             pitchBefore = view.EyeAngles.x;
             MeleeRing.Quiet(2.4f);
             target = enemy;
 
             if (enemy.IsDown)
-                routine = StartCoroutine(Crush(enemy));
+                routine = StartCoroutine(IsArmed && (IsLongGun || HasAnyRound) ? ExecuteFallen(enemy) : Crush(enemy));
             else
             {
                 if (!wasHeld)
@@ -66,6 +67,8 @@ namespace DotGalacticos.Melee
                 FinishSpot place = FindPlace(enemy);
                 if (place != null)
                     routine = StartCoroutine(FinishAt(enemy, place));
+                else if (IsArmed)
+                    routine = StartCoroutine(IsLongGun ? JabAndBlast(enemy) : guns.IsDual ? DualBlank(enemy) : PointBlank(enemy));
                 else if (wasHeld)
                     routine = StartCoroutine(KneeAndSlam(enemy));
                 else if (FindWall(enemy, out Vector3 wall))
@@ -99,6 +102,9 @@ namespace DotGalacticos.Melee
             arms.IsOpen = false;
             arms.GripWeight = 0f;
             arms.EndStrike();
+            view.GunInHand = false;
+            view.LeftOnGun = 0f;
+            shooting.IsFinishing = false;
             leg.Clear();
             guardUntil = Time.time + settings.GuardTime;
             fighter.State = FighterState.Ready;
@@ -474,11 +480,16 @@ namespace DotGalacticos.Melee
             HandPose left = Scripted(false);
             HandPose right = Scripted(true);
             arms.IsOpen = false;
+            // Silah eldeyse eller garda değil, kendi tutuşuna döner
+            bool isArmed = view.GunInHand;
+            // Silahtaki sol el orada kalır; bayrağı EndFinish indirir
+            view.GunInHand = false;
             for (float time = 0f; time < seconds; time += Time.deltaTime)
             {
                 float t = Mathf.SmoothStep(0f, 1f, time / seconds);
                 EaseBack(9f);
-                arms.Script(HandPose.Lerp(left, settings.LeftGuard, t), HandPose.Lerp(right, settings.RightGuard, t), arms.ScriptYaw * (1f - t), Vector3.zero);
+                if (!isArmed)
+                    arms.Script(HandPose.Lerp(left, settings.LeftGuard, t), HandPose.Lerp(right, settings.RightGuard, t), arms.ScriptYaw * (1f - t), Vector3.zero);
                 yield return null;
             }
             EndFinish();

@@ -179,7 +179,10 @@ namespace DotGalacticos.Melee
             if (fighter.State == FighterState.Finishing)
                 return null;
             if (held != null)
-                return holdsDone <= 5 ? "[LMB] Shoot    [RMB] Pistol-whip    [Q] Throw" : null;
+                return IsReadyToFinish && FinishTarget() == held ? $"[F] {FinishName(held)}"
+                    : holdsDone <= 5 ? "[LMB] Shoot    [RMB] Pistol-whip    [Q] Throw" : null;
+            if (IsReadyToFinish && gunVictim != null && gunVictim.IsOpenToFinish)
+                return $"[F] {FinishName(gunVictim)}";
             if (Time.time >= nextArmedScan)
             {
                 nextArmedScan = Time.time + 0.15f;
