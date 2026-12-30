@@ -55,8 +55,9 @@ public class EnemyTactics : MonoBehaviour
     private const float AwareSight = 45f;
     private const float FootstepRange = 3f;
     private const float EyeHeight = 1.52f;
-    private const float PlayerChest = 1.12f;
-    private const float PlayerHead = 1.6f;
+
+    // Kaybettiği oyuncuya bu kadar yolu kalınca koşmayı bırakır, silahı doğrultup adım adım girer (metre)
+    private const float StalkRange = 6f;
     private const float SenseInterval = 0.08f;
     private const float FetchRange = 7f;
 
@@ -97,6 +98,7 @@ public class EnemyTactics : MonoBehaviour
     private bool isReloading;
     private float reloadEnd;
 
+    private float lastDodge;
     private Vector3 strafeGoal;
     private float nextStrafe;
     private GunPickup wanted;
@@ -111,6 +113,7 @@ public class EnemyTactics : MonoBehaviour
     public bool IsAware => mood == Mood.Combat;
     public bool IsCalm => mood == Mood.Calm;
     public bool IsFlanking => mood == Mood.Combat && act == Act.Flank && isActiveAndEnabled;
+    public bool IsPushing => IsAware && act == Act.Advance && isActiveAndEnabled;
     public bool SeesPlayer => sees;
     public string StateName => mood == Mood.Combat ? act.ToString() : mood.ToString();
     public EnemyTactic Tactic => tactic;
@@ -235,6 +238,15 @@ public class EnemyTactics : MonoBehaviour
         playerHealth = target != null ? target.GetComponent<PlayerHealth>() : null;
     }
 
+    // Oyuncu görünür kaldıkça nişanın oturması (saniye)
+    private float SettleTime => 1.4f * controller.Slowness;
+    private float AimTime => Weapon.AimTime * controller.Slowness;
+
+    private float RestTime()
+    {
+        return Random.Range(Weapon.RestMin, Weapon.RestMax) * controller.Slowness;
+    }
+
     private bool CanAct => player != null && !controller.IsPassive && !controller.isDie && isActiveAndEnabled;
 
     private void OnHurt(int damage)
@@ -242,6 +254,8 @@ public class EnemyTactics : MonoBehaviour
         lastHurt = Time.time;
         if (!CanAct)
             return;
+        // Vurulunca nişanı bozulur
+        seenSince = Mathf.Max(seenSince, Time.time - SettleTime * 0.4f);
         lastKnown = player.position;
         if (mood != Mood.Combat)
         {
@@ -253,9 +267,25 @@ public class EnemyTactics : MonoBehaviour
     // Oyuncunun göğsü ya da başı görünüyor mu?
     private bool HasLine()
     {
+        seesOnlyHead = false;
         Vector3 eye = transform.position + Vector3.up * Mathf.Lerp(EyeHeight, 1.02f, stance.Crouch);
-        return !Physics.Linecast(eye, player.position + Vector3.up * PlayerChest, EnemyCover.SolidMask, QueryTriggerInteraction.Ignore)
-            || !Physics.Linecast(eye, player.position + Vector3.up * PlayerHead, EnemyCover.SolidMask, QueryTriggerInteraction.Ignore);
+        aimOffset = controller.PlayerChestPoint - player.position;
+        if (IsClear(eye, controller.PlayerChestPoint))
+            return true;
+        // Göğsü siperde, başı dışarıda: başına nişan alır
+        seesOnlyHead = IsClear(eye, controller.PlayerHeadPoint);
+        if (seesOnlyHead)
+            aimOffset = controller.PlayerHeadPoint - player.position;
+        return seesOnlyHead;
+    }
+
+    // Oyuncunun ayağından görünen yerine
+    private Vector3 aimOffset = Vector3.up * 1.12f;
+    private bool seesOnlyHead;
+
+    private static bool IsClear(Vector3 from, Vector3 to)
+    {
+        return !Physics.Linecast(from, to, EnemyCover.SolidMask, QueryTriggerInteraction.Ignore);
     }
 
     private void Sense(float distance)
@@ -348,7 +378,7 @@ public class EnemyTactics : MonoBehaviour
         notice = 1f;
         hasCover = false;
         peeks = blindPeeks = 0;
-        restUntil = Time.time + (HasGun ? Weapon.AimTime : 0f);
+        restUntil = Time.time + (HasGun ? AimTime : 0f);
         Begin(Act.Decide);
     }
 
@@ -616,7 +646,7 @@ public class EnemyTactics : MonoBehaviour
             Go(cover.Peek, 1.9f, true);
             stance.Lean = Vector3.Dot(cover.Peek - cover.Position, transform.right) > 0f ? 0.6f : -0.6f;
         }
-        Begin(Act.Peek, Weapon.AimTime + 1.6f);
+        Begin(Act.Peek, AimTime + 1.6f);
     }
 
     // Aynı siperde kök salmaz
@@ -627,6 +657,13 @@ public class EnemyTactics : MonoBehaviour
         peeks = 0;
         if (isBlind && !IsGuard)
         {
+            if (!EnemySquad.TryPush(this))
+            {
+                // Sırası gelene kadar siperinden kollar
+                BeginHide(Random.Range(0.6f, 1.2f));
+                blindPeeks = 1;
+                return;
+            }
             LetGo();
             BeginAdvance();
             return;
@@ -646,7 +683,7 @@ public class EnemyTactics : MonoBehaviour
         bool isOut = cover.IsLow || Flat(cover.Peek - transform.position).sqrMagnitude < 0.04f;
         if (isOut && !cover.IsLow)
             Stop();
-        if (isOut && aim.IsOnTarget && Time.time - actSince > Weapon.AimTime + 0.15f)
+        if (isOut && aim.IsOnTarget && Time.time - actSince > AimTime + 0.15f)
         {
             // Görmüyorsa bile az önce orada olan oyuncunun başını kaldırtmaz
             bool suppresses = !sees && Time.time - lastSeen < 5f && Weapon.BurstMax > 2 && Weapon.Clip > Weapon.ClipSize / 3;
@@ -673,7 +710,7 @@ public class EnemyTactics : MonoBehaviour
         bool isDone = !RunBurst();
         if (!isDone && Time.time < actUntil && !IsJustHurt)
             return;
-        restUntil = Time.time + Random.Range(Weapon.RestMin, Weapon.RestMax);
+        restUntil = Time.time + RestTime();
         BeginHide(Random.Range(0.7f, 1.7f));
         // Önünde arkadaşı var: buradan hiç ateş edemez, yer değiştirir
         if (isLineBlocked)
@@ -711,7 +748,7 @@ public class EnemyTactics : MonoBehaviour
             if (!RunBurst())
             {
                 EnemySquad.StopShooting(this);
-                restUntil = Time.time + Random.Range(Weapon.RestMin, Weapon.RestMax);
+                restUntil = Time.time + RestTime();
             }
         }
         else if (Weapon.NeedsReload)
@@ -721,7 +758,7 @@ public class EnemyTactics : MonoBehaviour
             Begin(Act.Decide);
             return;
         }
-        else if (sees && Time.time >= restUntil && Time.time - seenSince > Weapon.AimTime && aim.IsOnTarget && EnemySquad.TryShoot(this, 2.5f))
+        else if (sees && Time.time >= restUntil && Time.time - seenSince > AimTime && aim.IsOnTarget && EnemySquad.TryShoot(this, 2.5f))
             BeginBurst();
 
         // Açıkta üstüne nişan alınmış bekleyen siper arar
@@ -738,6 +775,12 @@ public class EnemyTactics : MonoBehaviour
     {
         if (!agent.isStopped && Flat(strafeGoal - transform.position).sqrMagnitude < 0.06f)
             Stop();
+        // Nişangahın altında beklemez
+        if (Time.time - lastDodge > 1.1f * controller.Slowness && IsAimedAt(4f))
+        {
+            lastDodge = Time.time;
+            nextStrafe = Mathf.Min(nextStrafe, Time.time + Random.Range(0.1f, 0.3f));
+        }
         if (Time.time < nextStrafe)
             return;
         nextStrafe = Time.time + Random.Range(0.9f, 2.1f);
@@ -745,7 +788,7 @@ public class EnemyTactics : MonoBehaviour
         Vector3 forward = Flat(player.position - transform.position).normalized;
         Vector3 side = Vector3.Cross(Vector3.up, forward) * (Random.value < 0.5f ? -1f : 1f);
         Vector3 step = side * Random.Range(0.8f, 1.8f);
-        bool isCrowded = EnemySquad.IsAllyInLine(this, transform.position + Vector3.up * 1.4f, player.position + Vector3.up * PlayerChest);
+        bool isCrowded = EnemySquad.IsAllyInLine(this, transform.position + Vector3.up * 1.4f, player.position + aimOffset);
         if (distance < Weapon.Closest)
             step = step * 0.5f - forward * 1.8f;
         else if (distance > Weapon.Ideal * 1.25f || tactic == EnemyTactic.Rusher && distance > Weapon.Closest + 1f)
@@ -784,6 +827,16 @@ public class EnemyTactics : MonoBehaviour
             Begin(Act.Hold, 3f);
             return;
         }
+        // Köşeyi silahı doğrulmuş döner: görür görmez ateş eder
+        bool stalks = !sees && Time.time - lastSeen > 0.8f && !agent.pathPending && agent.hasPath && agent.remainingDistance < StalkRange;
+        if (stalks)
+            AimAlongPath();
+        else if (sees && stance.IsStrafing)
+        {
+            seenSince = Mathf.Min(seenSince, Time.time - AimTime * 0.6f);
+            BeginStandFire();
+            return;
+        }
         float reach = tactic == EnemyTactic.Rusher ? Weapon.Ideal : Weapon.Ideal * 1.3f;
         if (sees && Distance < reach || sees && tactic == EnemyTactic.Cover && Distance < Weapon.Farthest)
         {
@@ -795,11 +848,22 @@ public class EnemyTactics : MonoBehaviour
         if (Time.time >= nextCheck)
         {
             nextCheck = Time.time + 0.4f;
-            Go(lastKnown, controller.ChaseSpeed, false);
+            Go(lastKnown, stalks ? 1.7f : controller.ChaseSpeed, stalks);
         }
         // Oyuncunun son görüldüğü yere vardı, orada yok
         if (!sees && (Flat(lastKnown - transform.position).magnitude < 1.2f || Time.time > actUntil || HasStopped))
             BeginSearch(lastKnown, 0f, 3);
+    }
+
+    // Son bildiği yere bakar; araya duvar giriyorsa yolunun döndüğü köşeye
+    private void AimAlongPath()
+    {
+        Vector3 target = lastKnown + aimOffset;
+        if (!IsClear(transform.position + Vector3.up * EyeHeight, target) && Flat(agent.steeringTarget - transform.position).magnitude > 1f)
+            target = agent.steeringTarget + aimOffset;
+        Face(target, 260f);
+        aim.AimAt(target);
+        controller.AimPoint = target;
     }
 
     private bool HasStopped => Time.time - actSince > 1f && !agent.pathPending && (!agent.hasPath || agent.remainingDistance < 0.5f);
@@ -836,7 +900,9 @@ public class EnemyTactics : MonoBehaviour
         }
         if (IsGuard)
             BeginSearch(lastKnown, 0f, 1);
-        else if (tactic == EnemyTactic.Cover && Random.value < 0.4f || Time.time - lastSeen < 6f && tactic == EnemyTactic.Flanker)
+        else if (!EnemySquad.TryPush(this))
+            Begin(Act.Hold, Random.Range(0.8f, 1.6f));
+        else if (tactic == EnemyTactic.Cover && Random.value < 0.25f || Time.time - lastSeen < 6f && tactic == EnemyTactic.Flanker)
             Begin(Act.Decide);
         else
             BeginAdvance();
@@ -894,7 +960,7 @@ public class EnemyTactics : MonoBehaviour
     private void AimAtPlayer()
     {
         // Hedefi gövdesiyle izler; gövde dönmeye yetişemezse silah da şaşar
-        Vector3 target = (sees ? player.position : lastKnown) + Vector3.up * PlayerChest;
+        Vector3 target = (sees ? player.position : lastKnown) + aimOffset;
         Face(target, 260f);
         aim.AimAt(target);
         controller.AimPoint = target;
@@ -933,8 +999,10 @@ public class EnemyTactics : MonoBehaviour
         }
 
         // İlk mermiler ıskalar, oyuncu görünür kaldıkça nişan oturur
-        float settled = Mathf.Clamp01((Time.time - seenSince) / 1.8f);
-        float error = sees ? Mathf.Lerp(2.2f, 1f, settled) : 2.6f;
+        float settled = Mathf.Clamp01((Time.time - seenSince) / SettleTime);
+        float error = sees ? Mathf.Lerp(1.9f, 0.9f, settled) : 2.4f;
+        if (seesOnlyHead)
+            error *= 0.8f;
         if (stance.IsStrafing)
             error *= 1.35f;
         controller.Shoot(error);

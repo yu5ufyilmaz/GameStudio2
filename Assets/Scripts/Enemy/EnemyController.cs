@@ -198,6 +198,49 @@ public class EnemyController : MonoBehaviour
         set => postRadius = value;
     }
 
+    [Tooltip("0 acemi, 0,5 sıradan, 1 usta: ne kadar çabuk ve isabetli ateş ettiği, vurulunca ne kadar zor sendelediği")]
+    [Range(0f, 1f)]
+    [SerializeField]
+    private float skill = 0.5f;
+
+    public float Skill
+    {
+        get => skill;
+        set => skill = Mathf.Clamp01(value);
+    }
+
+    // Nişan alma süresi, sapma ve ara vermenin katı: usta az, acemi çok
+    public float Slowness => Mathf.Lerp(1.35f, 0.65f, skill);
+
+    public void SetHealth(int amount)
+    {
+        if (TryGetComponent(out EnemyHealth health))
+            health.CurrentHealth = health.MaxHealth = Mathf.Max(1, amount);
+    }
+
+    // Oyuncunun canını azaltan düşman ve giden can
+    public static event System.Action<EnemyController, int> HurtPlayer;
+
+    private PlayerHealth playerHealth;
+
+    public int PlayerHealthNow
+    {
+        get
+        {
+            if (playerHealth == null && playerTransform != null)
+                playerTransform.TryGetComponent(out playerHealth);
+            return playerHealth != null ? playerHealth.CurrentHealth : 0;
+        }
+    }
+
+    // before: vuruştan önceki PlayerHealthNow. Blok ya da ıska hiçbir şey azaltmaz, haber de verilmez
+    public void ReportHurt(int before)
+    {
+        int lost = before - PlayerHealthNow;
+        if (lost > 0)
+            HurtPlayer?.Invoke(this, lost);
+    }
+
     public float HearingRange
     {
         get => hearingRange;
@@ -221,14 +264,27 @@ public class EnemyController : MonoBehaviour
 
     private CharacterController playerBody;
 
-    public float PlayerSpeed
+    private CharacterController PlayerBody
     {
         get
         {
             if (playerBody == null && playerTransform != null)
                 playerTransform.TryGetComponent(out playerBody);
-            return playerBody != null ? playerBody.velocity.magnitude : 0f;
+            return playerBody;
         }
+    }
+
+    public float PlayerSpeed => PlayerBody != null ? PlayerBody.velocity.magnitude : 0f;
+
+    // Oyuncunun göğsü ve başı; çömelince ve atlayınca gövdesiyle birlikte alçalır. Düşmanlar oyuncuyu buradan
+    // görür, buraya nişan alır.
+    public Vector3 PlayerChestPoint => playerTransform.position + Vector3.up * PlayerHeightAt(0.62f, 1.12f);
+    public Vector3 PlayerHeadPoint => playerTransform.position + Vector3.up * PlayerHeightAt(0.89f, 1.6f);
+
+    private float PlayerHeightAt(float share, float standing)
+    {
+        CharacterController body = PlayerBody;
+        return body != null ? body.center.y + body.height * (share - 0.5f) : standing;
     }
 
     // Eline silah verir; null silahsız bırakır, yumruklarıyla dövüşür. Instantiate'ten hemen sonra çağrılabilir.
@@ -294,7 +350,7 @@ public class EnemyController : MonoBehaviour
         Vector3 velocity = way / time - Physics.gravity * (time * 0.5f);
         GameObject thrown = Aim.LoseGun(velocity);
         if (thrown != null)
-            thrown.AddComponent<EnemyThrownGun>().Launch(playerTransform, isLong ? 12 : 7);
+            thrown.AddComponent<EnemyThrownGun>().Launch(this, playerTransform, isLong ? 12 : 7);
     }
 
     // Yerdeki silahı alır
@@ -322,7 +378,7 @@ public class EnemyController : MonoBehaviour
         if (Physics.Linecast(chest, muzzle, EnemyCover.SolidMask, QueryTriggerInteraction.Ignore))
             muzzle = chest;
         Vector3 forward = (AimPoint - muzzle).normalized;
-        float spread = (weapon.Error * error + PlayerSpeed * movingTargetError) * aimPenalty;
+        float spread = (weapon.Error * error * Slowness + PlayerSpeed * movingTargetError) * aimPenalty;
         Vector3 center = Deviate(forward, spread);
 
         Aim.Kick();
@@ -333,7 +389,7 @@ public class EnemyController : MonoBehaviour
         {
             Vector3 direction = weapon.PelletSpread > 0f ? Deviate(center, weapon.PelletSpread) : center;
             GameObject bullet = Instantiate(bulletPrefab, muzzle, Quaternion.LookRotation(direction));
-            bullet.GetComponent<EnemyProjectile>().Launch(muzzle, direction, bulletSpeed, damage);
+            bullet.GetComponent<EnemyProjectile>().Launch(muzzle, direction, bulletSpeed, damage, this);
         }
         PlayGunSound(weapon.Gun);
         if (weapon.WorksBolt && weapon.Clip > 0)
@@ -1012,7 +1068,7 @@ public class EnemyController : MonoBehaviour
             Aim.Kick();
         CombatEffects.MuzzleFlash(muzzle, direction);
         GameObject bullet = Instantiate(bulletPrefab, muzzle, aim);
-        bullet.GetComponent<EnemyProjectile>().Launch(muzzle, direction, bulletSpeed, Damage);
+        bullet.GetComponent<EnemyProjectile>().Launch(muzzle, direction, bulletSpeed, Damage, this);
     }
 
     // Oyuncunun göğsü, düşmanın omzu ve elden namlu ucuna uzaklık (metre)

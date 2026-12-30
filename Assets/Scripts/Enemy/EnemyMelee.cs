@@ -593,6 +593,7 @@ public class EnemyMelee : MonoBehaviour
                 hit.Kind == StrikeKind.Hook || hit.Kind == StrikeKind.Kick ? -side * 0.9f + transform.forward * 0.45f
                 : hit.Kind == StrikeKind.Uppercut ? Vector3.up + transform.forward * 0.6f
                 : transform.forward;
+            int before = controller.PlayerHealthNow;
             lastResult = opponent.ReceiveBlow(
                 new IncomingBlow
                 {
@@ -607,6 +608,7 @@ public class EnemyMelee : MonoBehaviour
                     Attacker = this,
                 }
             );
+            controller.ReportHurt(before);
         }
 
         if (lastResult == BlowResult.Parried)
@@ -709,7 +711,9 @@ public class EnemyMelee : MonoBehaviour
         if (!hasKneed && time >= GripKneeAt)
         {
             hasKneed = true;
+            int before = controller.PlayerHealthNow;
             opponent.TakeGripKnee(Mathf.RoundToInt(8f * character.Damage * Settings.EnemyDamage), opponent.CollarPoint + Vector3.down * 0.35f);
+            controller.ReportHurt(before);
             pose.MoveTo(FightPose.Gripping, 0.3f, 0.7f);
         }
         if (!isPushing && time >= GripShoveAt - GripWindup)

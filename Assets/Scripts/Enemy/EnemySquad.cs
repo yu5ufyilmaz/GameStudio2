@@ -147,7 +147,7 @@ public static class EnemySquad
         if (!shooters.ContainsKey(member))
         {
             // Yanı başında dövüşülen oyuncuya uzaktan tek kişi sıkar
-            int most = DotGalacticos.Melee.MeleeRing.IsBusy ? 1 : MaxShooters;
+            int most = DotGalacticos.Melee.MeleeRing.IsBusy ? 1 : ShooterLimit();
             if (shooters.Count >= most || Time.time < nextTurn)
                 return false;
             nextTurn = Time.time + TurnGap;
@@ -167,6 +167,32 @@ public static class EnemySquad
             return false;
         Flanker = member;
         return true;
+    }
+
+    // Saklanan oyuncunun üstüne sırayla gidilir: biri köşeye sokulurken ötekiler nişanda bekler
+    public static bool TryPush(EnemyTactics member)
+    {
+        int aware = 0;
+        int pushing = 0;
+        foreach (EnemyTactics other in Members)
+        {
+            if (!other.IsAware)
+                continue;
+            aware++;
+            if (other != member && other.IsPushing)
+                pushing++;
+        }
+        return pushing < Mathf.Max(1, aware / 2);
+    }
+
+    // Dört kişiden kalabalıksa üçüncüsü de ateş eder
+    private static int ShooterLimit()
+    {
+        int aware = 0;
+        foreach (EnemyTactics member in Members)
+            if (member.IsAware)
+                aware++;
+        return aware >= 4 ? MaxShooters + 1 : MaxShooters;
     }
 
     // Başkasının siperi ya da gittiği yer

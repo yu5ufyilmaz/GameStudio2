@@ -9,13 +9,15 @@ public class EnemyThrownGun : MonoBehaviour
     private const float HitRadius = 0.38f;
     private const float Lifetime = 2f;
 
+    private EnemyController owner;
     private Transform target;
     private Rigidbody body;
     private Vector3 last;
     private int damage;
 
-    public void Launch(Transform player, int hitDamage)
+    public void Launch(EnemyController thrower, Transform player, int hitDamage)
     {
+        owner = thrower;
         target = player;
         damage = hitDamage;
         body = GetComponent<Rigidbody>();
@@ -50,7 +52,12 @@ public class EnemyThrownGun : MonoBehaviour
     {
         bool isBlocked = target.TryGetComponent(out PlayerMelee melee) && melee.IsBlocking;
         if (!isBlocked && target.TryGetComponent(out PlayerHealth health))
+        {
+            int before = health.CurrentHealth;
             health.TakeDamage(damage, point);
+            if (owner != null)
+                owner.ReportHurt(before);
+        }
         MeleeSettings settings = MeleeSettings.Current;
         MeleeSettings.PlayAt(settings.Thud, point, 0.8f, isBlocked ? 1.2f : 0.95f);
         body.linearVelocity = -way.normalized * 1.6f + Vector3.up * 1.4f;

@@ -166,8 +166,8 @@ MonoBehaviour:
   detectionRange: 24
   attackRange: 8
   fireRate: 1
-  patrolSpeed: 1.4
-  chaseSpeed: 3.6
+  patrolSpeed: 1.2
+  chaseSpeed: 3.3
   bulletSpeed: 120
   aimError: 3
   movingTargetError: 0.5
@@ -214,6 +214,7 @@ MonoBehaviour:
   isUnarmed: 0
   tactic: 0
   postRadius: 5
+  skill: 0.5
   hearingRange: 16
   FootstepAudioClips:
   - {fileID: 8300000, guid: 72f526a6a9890f643a88e85a61c86c8a, type: 3}
@@ -350,8 +351,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e3108d788d29b2e468eb39805ae4a77a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _MaxHealth: 50
-  _Health: 50
+  _MaxHealth: 60
+  _Health: 60
   fadeOutDelay: 10
   Icon: {fileID: 3480508150747294808}
 --- !u!114 &7204000000000000100
@@ -373,6 +374,9 @@ MonoBehaviour:
   DownTime: 3
   DyingTime: 2.6
   HeadshotKills: 1
+  StaggerDamage: 24
+  StaggerPause: 3
+  HeavyDamage: 28
   LegBreak: 0.24
   ArmBreak: 0.2
   LimpSpeed: 0.55

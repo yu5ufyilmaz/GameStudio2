@@ -255,10 +255,15 @@ public class EnemyReactions : MonoBehaviour
 
         if (Time.time - lastHitTime > BurstWindow)
         {
+            // Vurulmadan geçen her saniye toparlanır
+            if (!float.IsInfinity(lastHitTime))
+                staggerLoss = Mathf.Max(0f, staggerLoss - 8f * (Time.time - lastHitTime));
             burstDamage = 0f;
+            shotDamage = 0f;
             System.Array.Clear(regionBurst, 0, regionBurst.Length);
         }
         lastHitTime = Time.time;
+        shotDamage += damage;
         burstDamage += 100f * damage / Mathf.Max(1, health.MaxHealth);
 
         // Sıçrarken ya da oyuncunun üstündeyken vurulan düşman yere düşer
@@ -267,6 +272,9 @@ public class EnemyReactions : MonoBehaviour
         bool wasAlive = health.CurrentHealth > 0;
         bool isHead = hitRegion == BodyRegion.Head;
         float multiplier = Injuries.GetRule(hitRegion).DamageMultiplier;
+        // Hafif mermi gövdede eski katıyla sayılmaz: tabancayla üç, tüfekle dört isabet yetiyordu
+        if (CanBeKnockedDown && !isHead && hitRegion.IsTrunk())
+            multiplier = shotDamage >= HeavyDamage ? Mathf.Max(multiplier, 1.6f) : Mathf.Min(multiplier, 1f);
         int dealt = Mathf.Max(1, Mathf.RoundToInt(damage * multiplier));
         if (isHead && HeadshotKills && CanBeKnockedDown)
             dealt = Mathf.Max(dealt, health.CurrentHealth);
@@ -314,7 +322,7 @@ public class EnemyReactions : MonoBehaviour
                 receiver.BeginDying(0.35f);
         }
 
-        float strength = burstDamage;
+        float strength = Flinch(damage, limb, legGivesWay || severs);
         if (!CanBeKnockedDown && health.CurrentHealth > 0)
         {
             strength = 0f;
@@ -334,6 +342,45 @@ public class EnemyReactions : MonoBehaviour
             if (piece != null && aim.Gun != null && aim.Gun.IsChildOf(piece.transform))
                 aim.LoseGun(direction.normalized * 2f + Vector3.up * 1.5f);
         }
+    }
+
+    [Header("Direnç")]
+    [Tooltip("Hafif mermi bu kadar toplam hasar verince düşman sendeler; daha azında irkilir ama dövüşmeyi sürdürür")]
+    [SerializeField]
+    private float StaggerDamage = 24f;
+
+    [Tooltip("Sendeledikten sonra hafif mermiyle yeniden sendelemediği süre (saniye)")]
+    [SerializeField]
+    private float StaggerPause = 3f;
+
+    [Tooltip("Tek atışta bu kadar hasar veren silah (Kar98, yakından pompalı) her zaman sendeletir ve gövdeyi parçalar")]
+    [SerializeField]
+    private float HeavyDamage = 28f;
+
+    private float staggerLoss;
+    private float nextStagger;
+    private float shotDamage;
+
+    // Tepkinin şiddeti. İlk mermide dengesini kaybeden düşman ondan sonra hiç ateş edemiyordu.
+    private float Flinch(int damage, BodyRegion limb, bool collapses)
+    {
+        bool isFatal = health.CurrentHealth <= 0 || receiver.IsDying;
+        if (isFatal || collapses || shotDamage >= HeavyDamage || !CanBeKnockedDown)
+            return burstDamage;
+        staggerLoss += damage;
+        // Sendelemeye yeter, yere sermeye yetmez
+        float stumble = Mathf.Min(burstDamage, (limb.IsArm() || limb.IsLeg()) ? 30f : 22f);
+        if (isReacting)
+            return stumble;
+        if (Time.time < nextStagger || staggerLoss < StaggerDamage * Mathf.Lerp(0.75f, 1.35f, controller.Skill))
+        {
+            // Bir an nişanı bozulur
+            controller.HoldFire(0.2f);
+            return Mathf.Min(burstDamage, (limb.IsArm() || limb.IsLeg()) ? 2f : 8f);
+        }
+        staggerLoss = 0f;
+        nextStagger = Time.time + StaggerPause;
+        return stumble;
     }
 
     #region Yumruk ve tekme

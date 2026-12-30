@@ -34,14 +34,16 @@ namespace DotGalacticos.Enemy
         private float speed;
         private float damage;
         private float travelled;
+        private EnemyController owner;
         private LineRenderer tracer;
 
-        public void Launch(Vector3 origin, Vector3 aimDirection, float bulletSpeed, float bulletDamage)
+        public void Launch(Vector3 origin, Vector3 aimDirection, float bulletSpeed, float bulletDamage, EnemyController shooter)
         {
             start = origin;
             direction = aimDirection.normalized;
             speed = bulletSpeed;
             damage = bulletDamage;
+            owner = shooter;
             transform.SetPositionAndRotation(origin, Quaternion.LookRotation(direction));
 
             tracer = CombatEffects.CreateTracer("Enemy Tracer");
@@ -68,7 +70,12 @@ namespace DotGalacticos.Enemy
             {
                 PlayerHealth player = hit.collider.GetComponentInParent<PlayerHealth>();
                 if (player != null)
+                {
+                    int before = player.CurrentHealth;
                     player.TakeDamage(Mathf.RoundToInt(damage), hit.point);
+                    if (owner != null)
+                        owner.ReportHurt(before);
+                }
                 else
                     CombatEffects.SurfaceHit(hit, direction);
                 Destroy(gameObject);

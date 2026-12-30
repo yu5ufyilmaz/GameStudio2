@@ -157,9 +157,11 @@ public class EnemyPounce : MonoBehaviour
         miss.y = 0f;
         bool isReached = miss.magnitude < CatchDistance
             && !Physics.Linecast(transform.position + Vector3.up * 0.9f, opponent.EyePosition, WallMask, QueryTriggerInteraction.Ignore);
+        int before = controller.PlayerHealthNow;
         BlowResult result = isReached
             ? opponent.ReceivePounce(this, settings.Damage, way)
             : BlowResult.Missed;
+        controller.ReportHurt(before);
         switch (result)
         {
             case BlowResult.Body:
@@ -334,7 +336,9 @@ public class EnemyPounce : MonoBehaviour
             {
                 beat = 3;
                 beatEnd = Time.time + 0.12f;
+                int before = controller.PlayerHealthNow;
                 opponent.TakePinHit(settings.PunchDamage, pose.StrikePoint);
+                controller.ReportHurt(before);
             }
             else if (beat == 3 && Time.time >= beatEnd)
             {
