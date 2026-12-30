@@ -28,12 +28,15 @@ namespace DotGalacticos.Melee
         }
 
         // Silah eldeyken F'nin bitireceği düşman; ekrandaki yazı için
-        private EnemyReactions armedTarget;
+        private EnemyReactions gunVictim;
 
         // Çevresel infazda silahın taşınmadan vuruşa geçme payı
         private float gunStrike;
 
         private bool IsArmed => !guns.IsUnarmed && guns.ActiveGun != null;
+        // Çevresel infazda kafayı tutacak el; çift tabancada yoktur
+        private bool HasFreeHand => IsArmed && !guns.IsDual;
+        private bool HasAnyRound => guns.ActiveGun.HasRound || guns.IsDual && guns.LeftGun.HasRound;
         private bool IsLongGun => guns.ActiveGun.Place == GunPlace.FirstHand;
 
         private bool IsGunReady =>
@@ -45,27 +48,30 @@ namespace DotGalacticos.Melee
 
         private HandPose GunHand(GunSpot spot) => view.HandForGun(spot.Part, spot.Point, spot.Forward, spot.Up);
 
+        private HandPose LeftGunHand(GunSpot spot) => view.HandForLeftGun(spot.Part, spot.Point, spot.Forward, spot.Up);
+
         private void HoldGun(HandPose left, GunSpot spot, float bodyYaw, Vector3 push) => arms.Script(left, GunHand(spot), bodyYaw, push);
 
         // Dayanmış namludan bir el: kurşun kafadan geçer. Boşsa false döner.
-        private bool ShootHead(EnemyReactions enemy, Vector3 way, float amount)
+        private bool ShootHead(EnemyReactions enemy, Vector3 way, float amount, bool isLeft = false)
         {
-            GunScriptableObject gun = guns.ActiveGun;
+            GunScriptableObject gun = isLeft ? guns.LeftGun : guns.ActiveGun;
             if (!gun.FireTouching())
                 return false;
             Vector3 head = enemy.IsDown ? enemy.HeadPoint : enemy.FightPose.SkullPoint;
             CombatEffects.BloodHit(head + way * 0.1f, way, amount);
             CombatEffects.BloodSpit(head - way * 0.1f, -way + Vector3.up * 0.3f, 0.5f * amount);
-            CombatEffects.Smoke(view.OnGun(view.Muzzle));
+            CombatEffects.Smoke(isLeft ? view.OnLeftGun(view.LeftMuzzle) : view.OnGun(view.Muzzle));
             handBlood = Mathf.Min(1f, handBlood + 0.2f);
             arms.CameraReturn = 13f;
-            arms.PushCamera(new Vector3(IsLongGun ? -4.4f : -2.6f, 0.5f, 0.8f) * settings.Camera);
+            arms.PushCamera(new Vector3(IsLongGun ? -4.4f : -2.6f, isLeft ? -0.5f : 0.5f, isLeft ? -0.8f : 0.8f) * settings.Camera);
             return true;
         }
 
-        private int ShotsToHead()
+        private int ShotsToHead() => ShotsToHead(guns.ActiveGun);
+
+        private int ShotsToHead(GunScriptableObject gun)
         {
-            GunScriptableObject gun = guns.ActiveGun;
             int shots =
                 gun.Type == GunType.G18 ? IsEnraged ? 7 : 4
                 : gun.Type == GunType.Rifle ? IsEnraged ? 4 : 2
@@ -86,17 +92,18 @@ namespace DotGalacticos.Melee
         #region Tabanca
 
         // Namlu alnında: skull kafanın ortası, press namlunun kafayı geri itme payı (metre)
-        private GunSpot OnForehead(EnemyReactions enemy, float press)
+        private GunSpot OnForehead(EnemyReactions enemy, float press, bool isLeft = false)
         {
+            float side = isLeft ? -1f : 1f;
             Vector3 skull = enemy.FightPose.SkullPoint;
             // Yandan gelir: namlunun alna değdiği yer görünür, el yüzü örtmez
-            Vector3 way = (Ahead * 0.72f - Aside * 0.68f - Vector3.up * 0.04f).normalized;
+            Vector3 way = (Ahead * 0.72f - Aside * (0.68f * side) - Vector3.up * 0.04f).normalized;
             return new GunSpot
             {
-                Part = view.Muzzle,
+                Part = isLeft ? view.LeftMuzzle : view.Muzzle,
                 Point = skull + Vector3.up * 0.045f - way * (0.118f - press),
                 Forward = way,
-                Up = (Vector3.up + Aside * 0.12f).normalized,
+                Up = (Vector3.up + Aside * (0.12f * side)).normalized,
             };
         }
 
@@ -154,32 +161,37 @@ namespace DotGalacticos.Melee
             yield return LetFall(grip, last);
         }
 
+        // Kabza şakağın yanında kalkık / şakağa inmiş
+        private GunSpot GripRaised(EnemyReactions enemy, bool isLeft)
+        {
+            Vector3 aside = isLeft ? -Aside : Aside;
+            return new GunSpot
+            {
+                Part = isLeft ? view.LeftButt : view.Butt,
+                Point = enemy.FightPose.SkullPoint + aside * 0.24f + Vector3.up * 0.12f - Ahead * 0.2f,
+                Forward = (Ahead * 0.35f + Vector3.up * 0.9f - aside * 0.1f).normalized,
+                Up = (aside * 0.35f + Vector3.up * 0.35f - Ahead * 0.85f).normalized,
+            };
+        }
+
+        private GunSpot GripStruck(EnemyReactions enemy, bool isLeft)
+        {
+            Vector3 aside = isLeft ? -Aside : Aside;
+            return new GunSpot
+            {
+                Part = isLeft ? view.LeftButt : view.Butt,
+                Point = enemy.FightPose.SkullPoint + aside * 0.1f - Ahead * 0.07f + Vector3.up * 0.06f,
+                Forward = (Ahead * 0.7f + Vector3.up * 0.45f - aside * 0.4f).normalized,
+                Up = (aside * 0.85f + Vector3.up * 0.45f - Ahead * 0.25f).normalized,
+            };
+        }
+
         // Boş silah: sol el yakada, kabza şakağa iner
         private IEnumerator PistolWhip(EnemyReactions enemy)
         {
             const float distance = 0.7f;
-            GunSpot Raised()
-            {
-                Vector3 skull = enemy.FightPose.SkullPoint;
-                return new GunSpot
-                {
-                    Part = view.Butt,
-                    Point = skull + Aside * 0.2f + Vector3.up * 0.12f - Ahead * 0.2f,
-                    Forward = (Ahead * 0.35f + Vector3.up * 0.9f - Aside * 0.1f).normalized,
-                    Up = (Aside * 0.35f + Vector3.up * 0.35f - Ahead * 0.85f).normalized,
-                };
-            }
-            GunSpot Struck()
-            {
-                Vector3 skull = enemy.FightPose.SkullPoint;
-                return new GunSpot
-                {
-                    Part = view.Butt,
-                    Point = skull + Aside * 0.075f - Ahead * 0.06f + Vector3.up * 0.045f,
-                    Forward = (Ahead * 0.7f + Vector3.up * 0.45f - Aside * 0.55f).normalized,
-                    Up = (Aside * 0.75f + Vector3.up * 0.4f - Ahead * 0.2f).normalized,
-                };
-            }
+            GunSpot Raised() => GripRaised(enemy, false);
+            GunSpot Struck() => GripStruck(enemy, false);
 
             guns.ActiveGun.DryFire();
             HandPose rightFrom = arms.Shown(true);
@@ -211,7 +223,7 @@ namespace DotGalacticos.Melee
                 dazed.Tilt = -6f - 4f * blow;
                 enemy.FightPose.MoveTo(dazed, 0.07f, 0.7f);
                 GunSpot through = hit;
-                through.Point -= Aside * 0.05f + Vector3.up * 0.03f;
+                through.Point += -Aside * 0.02f - Vector3.up * 0.05f;
                 float stay = isLast ? 0.09f : 0.06f;
                 for (float time = 0f; time < stay; time += Time.deltaTime)
                 {
@@ -283,32 +295,183 @@ namespace DotGalacticos.Melee
 
         #endregion
 
+        #region Çift tabanca
+
+        // İki namlu iki şakakta, arka arkaya patlar. İkisi de boşsa kabzalar iki yandan iner.
+        private IEnumerator DualBlank(EnemyReactions enemy)
+        {
+            bool isLoaded = HasAnyRound;
+            float distance = isLoaded ? 0.68f : 0.7f;
+            view.GunInHand = true;
+            arms.GripWeight = 0f;
+            HandPose leftFrom = arms.Shown(false);
+            HandPose rightFrom = arms.Shown(true);
+            GunSpot First(bool isLeft) => isLoaded ? OnForehead(enemy, -0.06f, isLeft) : GripRaised(enemy, isLeft);
+            void Both(GunSpot left, GunSpot right, float bodyYaw, float reach) =>
+                HoldGun(LeftGunHand(left), right, bodyYaw, new Vector3(0f, -0.02f, reach));
+
+            FinishSounds.Seize(enemy.HeadPoint);
+            enemy.FightPose.MoveTo(FightPose.Held, 0.22f);
+            const float come = 0.28f;
+            for (float time = 0f; time < come; time += Time.deltaTime)
+            {
+                float t = Glide(time / come);
+                KeepHeld(distance, 13f);
+                Approach(enemy, distance);
+                Look(enemy.HeadPoint - Vector3.up * 0.06f, 11f);
+                arms.Script(HandPose.Lerp(leftFrom, LeftGunHand(First(true)), t), HandPose.Lerp(rightFrom, GunHand(First(false)), t), 0f, new Vector3(0f, -0.02f, 0.06f * t));
+                yield return null;
+            }
+            body.Lunge = Vector3.zero;
+            if (!isLoaded)
+            {
+                yield return DualWhip(enemy, distance);
+                yield break;
+            }
+
+            // Namlular kafayı arasında sıkıştırır
+            FightPose pressed = FightPose.Held;
+            pressed.HeadPitch = -14f;
+            float hold = IsEnraged ? 0.22f : 0.44f;
+            const float clamp = 0.08f;
+            for (float time = 0f; time < hold; time += Time.deltaTime)
+            {
+                float press = Mathf.Lerp(-0.06f, 0.004f, Glide(time / clamp));
+                if (time < clamp && time + Time.deltaTime >= clamp)
+                {
+                    enemy.FightPose.MoveTo(pressed, 0.12f);
+                    Play(settings.Flesh, 0.5f, 1.2f);
+                    arms.PushCamera(new Vector3(0.9f, 0f, 0f) * settings.Camera);
+                }
+                KeepHeld(distance, 16f);
+                enemy.FightPose.Unsteady = 0.35f * (1f - time / hold);
+                Look(enemy.FightPose.SkullPoint - Vector3.up * 0.05f, 11f);
+                Both(OnForehead(enemy, press, true), OnForehead(enemy, press), 0f, 0.06f);
+                yield return null;
+            }
+            enemy.FightPose.Unsteady = 0f;
+
+            GunSpot left = OnForehead(enemy, 0f, true);
+            GunSpot right = OnForehead(enemy, 0f);
+            int shots = Mathf.Max(ShotsToHead(guns.ActiveGun), ShotsToHead(guns.LeftGun));
+            FightPose shot = FightPose.Pinned;
+            shot.HeadPitch = -34f;
+            for (int i = 0; i < shots * 2; i++)
+            {
+                bool isLeft = i % 2 == 1;
+                if (!ShootHead(enemy, isLeft ? left.Forward : right.Forward, i < 2 ? 1.2f : 0.6f, isLeft))
+                    continue;
+                shot.HeadYaw = isLeft ? -16f : 16f;
+                enemy.FightPose.MoveTo(shot, 0.05f);
+                for (float time = 0f; time < 0.06f; time += Time.deltaTime)
+                {
+                    KeepHeld(distance, 10f);
+                    Both(left, right, 0f, 0.06f);
+                    yield return null;
+                }
+            }
+            held = null;
+            enemy.Finish(Ahead + Vector3.down * 0.3f, 38f, IsEnraged);
+            Reward();
+            yield return Linger(LeftGunHand(left), right, 0.2f);
+        }
+
+        // Boş çift: sağ, sol, sonra ikisi birden
+        private IEnumerator DualWhip(EnemyReactions enemy, float distance)
+        {
+            guns.ActiveGun.DryFire();
+            guns.LeftGun.DryFire();
+            const int blows = 3;
+            for (int blow = 0; blow < blows; blow++)
+            {
+                bool isLast = blow == blows - 1;
+                bool hitsRight = blow == 0 || isLast;
+                bool hitsLeft = blow == 1 || isLast;
+                float turn = isLast ? 0f : hitsRight ? -14f : 14f;
+                float rightAt = 0f;
+                float leftAt = 0f;
+                void Hold(float t)
+                {
+                    rightAt = hitsRight ? t : 0f;
+                    leftAt = hitsLeft ? t : 0f;
+                    KeepHeld(distance, 16f);
+                    HoldGun(
+                        LeftGunHand(GunSpot.Lerp(GripRaised(enemy, true), GripStruck(enemy, true), leftAt)),
+                        GunSpot.Lerp(GripRaised(enemy, false), GripStruck(enemy, false), rightAt),
+                        turn * t, new Vector3(0f, -0.02f, 0.06f + 0.04f * t));
+                }
+
+                Play(settings.Whoosh, 0.7f, isLast ? 0.8f : 0.95f);
+                for (float time = 0f; time < 0.1f; time += Time.deltaTime)
+                {
+                    Hold(Mathf.Pow(time / 0.1f, 1.7f));
+                    yield return null;
+                }
+                float force = isLast ? 1.6f : 1f;
+                arms.CameraReturn = 14f;
+                arms.PushCamera(new Vector3(2f, isLast ? 0f : hitsRight ? -2.6f : 2.6f, isLast ? 0f : hitsRight ? 2f : -2f) * (force * settings.Camera));
+                Play(settings.Bone, 1f, isLast ? 0.65f : 0.95f);
+                Play(settings.Flesh, 0.9f, 0.85f);
+                if (hitsRight)
+                    CombatEffects.BloodHit(GripStruck(enemy, false).Point, -Aside + Vector3.up * 0.2f, 0.6f * force);
+                if (hitsLeft)
+                    CombatEffects.BloodHit(GripStruck(enemy, true).Point, Aside + Vector3.up * 0.2f, 0.6f * force);
+                handBlood = Mathf.Min(1f, handBlood + 0.1f);
+                FightPose dazed = FightPose.Held;
+                dazed.HeadYaw = isLast ? 0f : hitsRight ? 30f : -30f;
+                dazed.HeadPitch = 12f + 8f * blow;
+                enemy.FightPose.MoveTo(dazed, 0.07f, 0.7f);
+                for (float time = 0f; time < (isLast ? 0.1f : 0.06f); time += Time.deltaTime)
+                {
+                    Hold(1f);
+                    yield return null;
+                }
+                if (isLast)
+                    break;
+                float rise = IsEnraged ? 0.12f : 0.17f;
+                for (float time = 0f; time < rise; time += Time.deltaTime)
+                {
+                    Look(enemy.HeadPoint - Vector3.up * 0.08f, 9f);
+                    Hold(1f - Glide(time / rise));
+                    yield return null;
+                }
+            }
+            GunSpot right = GripStruck(enemy, false);
+            HandPose left = LeftGunHand(GripStruck(enemy, true));
+            held = null;
+            enemy.Finish(Vector3.down - Ahead * 0.2f, 18f, IsEnraged);
+            Reward();
+            yield return Linger(left, right, 0.12f);
+        }
+
+        #endregion
+
         #region Uzun silah
 
         // Namlu, omzun önünden "goal"a bakar; gap ucuyla hedefin arası (metre)
-        private GunSpot AimedAt(Vector3 goal, float gap)
+        private GunSpot AimedAt(Vector3 goal, float gap, bool isLeft = false)
         {
-            Vector3 stock = view.EyePosition + Quaternion.Euler(view.EyeAngles) * new Vector3(0.11f, -0.17f, 0.05f);
+            Vector3 stock = view.EyePosition + Quaternion.Euler(view.EyeAngles) * new Vector3(0.09f * (isLeft ? -1f : 1f), -0.17f, 0.05f);
             Vector3 way = (goal - stock).normalized;
             // Kol, silahı hedefe yetiştirecek kadar uzanmaz; o zaman namlu yolun yarısında kalır
             float most = 0.42f + view.BarrelLength;
             return new GunSpot
             {
-                Part = view.Muzzle,
+                Part = isLeft ? view.LeftMuzzle : view.Muzzle,
                 Point = stock + way * Mathf.Min(Vector3.Distance(goal, stock) - gap, most),
                 Forward = way,
                 Up = Vector3.ProjectOnPlane(Quaternion.Euler(view.EyeAngles) * Vector3.up, way).normalized,
             };
         }
 
-        // Dipçik aşağıda, namlu yukarıda; dipçiğin altı "point"te
+        // Dipçik önde ve aşağıda, "point"te; namlu sol omzun üstünden geriye gider, gözün önünü kapatmaz
         private GunSpot ButtOver(Vector3 point, float lean) =>
             new GunSpot
             {
                 Part = view.Butt,
                 Point = point,
-                Forward = (Vector3.up - Ahead * lean).normalized,
-                Up = (-Ahead - Vector3.up * lean).normalized,
+                Forward = (Vector3.up * (0.75f - lean) - Ahead * 0.45f - Aside * 0.62f).normalized,
+                Up = (Vector3.up * 0.7f + Ahead * 0.5f - Aside * 0.1f).normalized,
             };
 
         private IEnumerator JabAndBlast(EnemyReactions enemy)
@@ -493,7 +656,7 @@ namespace DotGalacticos.Melee
         // Üstüne varır, namluyu kafasına indirir. Boş uzun silahta dipçik iner.
         private IEnumerator ExecuteFallen(EnemyReactions enemy)
         {
-            bool isLoaded = guns.ActiveGun.HasRound;
+            bool isLoaded = HasAnyRound;
             view.GunInHand = true;
             view.LeftOnGun = 1f;
             HandPose left = arms.Shown(false);
@@ -509,13 +672,15 @@ namespace DotGalacticos.Melee
                 Look(enemy.HeadPoint + Vector3.up * 0.08f, 9f);
             }
 
+            HandPose LeftAt(float t) =>
+                guns.IsDual ? HandPose.Lerp(left, LeftGunHand(AimedAt(enemy.HeadPoint, 0.12f, true)), t) : left;
             GunSpot Aimed() => isLoaded ? AimedAt(enemy.HeadPoint, 0.12f) : ButtOver(enemy.HeadPoint + Vector3.up * 0.38f, 0.3f);
             const float come = 0.36f;
             for (float time = 0f; time < come; time += Time.deltaTime)
             {
                 float t = Glide(time / come);
                 Near();
-                arms.Script(left, HandPose.Lerp(right, GunHand(Aimed()), t), 0f, new Vector3(0f, -0.02f, 0.05f * t));
+                arms.Script(LeftAt(t), HandPose.Lerp(right, GunHand(Aimed()), t), 0f, new Vector3(0f, -0.02f, 0.05f * t));
                 yield return null;
             }
 
@@ -561,16 +726,19 @@ namespace DotGalacticos.Melee
             for (float time = 0f; time < hold; time += Time.deltaTime)
             {
                 Near();
-                HoldGun(left, Aimed(), 0f, new Vector3(0f, -0.02f, 0.05f));
+                HoldGun(LeftAt(1f), Aimed(), 0f, new Vector3(0f, -0.02f, 0.05f));
                 yield return null;
             }
             body.Lunge = Vector3.zero;
             GunSpot last = Aimed();
+            left = LeftAt(1f);
             bool bursts = Bursts;
-            int shots = ShotsToHead();
+            int shots = guns.IsDual ? Mathf.Max(ShotsToHead(), ShotsToHead(guns.LeftGun)) : ShotsToHead();
             for (int i = 0; i < shots; i++)
             {
                 ShootHead(enemy, last.Forward, bursts ? 1.8f : 1.2f);
+                if (guns.IsDual)
+                    ShootHead(enemy, last.Forward, 0.8f, true);
                 if (i == shots - 1)
                     break;
                 for (float time = 0f; time < ShotPause(); time += Time.deltaTime)
@@ -598,7 +766,7 @@ namespace DotGalacticos.Melee
             var beside = new GunSpot
             {
                 Part = view.Butt,
-                Point = view.EyePosition + right * 0.3f - up * (IsLongGun ? 0.52f : 0.36f) + level * 0.34f,
+                Point = view.EyePosition + right * (IsLongGun ? 0.4f : 0.3f) - up * (IsLongGun ? 0.56f : 0.36f) + level * 0.34f,
                 Forward = (up * 0.92f + right * 0.3f + level * 0.2f).normalized,
                 Up = (right * 0.25f - level * 0.95f).normalized,
             };

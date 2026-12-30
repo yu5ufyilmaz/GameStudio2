@@ -123,12 +123,12 @@ namespace DotGalacticos.Melee
             if (Time.time < nextGlowScan)
                 return;
             nextGlowScan = Time.time + PlaceScan;
-            armedTarget = null;
+            gunVictim = null;
             if (!IsReadyToFinish && held == null || fighter.State == FighterState.Finishing)
                 return;
             EnemyReactions ready = FinishTarget();
             if (IsArmed)
-                armedTarget = ready;
+                gunVictim = ready;
             EnemyReactions enemy = held != null ? held : ready;
             FinishSpot chosen = FindPlace(enemy);
             if (chosen != null)
@@ -172,12 +172,12 @@ namespace DotGalacticos.Melee
                 return false;
             if (spot.Kind == FinishKind.Hook || spot.Kind == FinishKind.Railing || spot.Kind == FinishKind.Mirror)
             {
-                isRight = !IsArmed || spot.Kind != FinishKind.Mirror;
+                isRight = !HasFreeHand || spot.Kind != FinishKind.Mirror;
                 return true;
             }
             // Silah sağ eldeyken kafayı sol el tutar; o yanda yer yoksa silah kaldırılır
-            Vector3 aside = Vector3.Cross(Vector3.up, spot.Inward) * (IsArmed ? -1f : 1f);
-            isRight = !IsArmed;
+            Vector3 aside = Vector3.Cross(Vector3.up, spot.Inward) * (HasFreeHand ? -1f : 1f);
+            isRight = !HasFreeHand;
             if (!Physics.Raycast(middle, -aside, 0.68f, mask, QueryTriggerInteraction.Ignore))
                 return true;
             isRight = !isRight;
@@ -221,7 +221,7 @@ namespace DotGalacticos.Melee
             spot.Uses++;
             nextPlaceScan = 0f;
             HasPlaceRoom(spot, out isMainRight);
-            // Kanca, korkuluk ve dar yer iki el ister
+            // Kanca, korkuluk ve dar yer iki el ister; çift tabancada boş el yoktur
             if (IsArmed && isMainRight)
                 StowGun();
             view.GunInHand = IsArmed;

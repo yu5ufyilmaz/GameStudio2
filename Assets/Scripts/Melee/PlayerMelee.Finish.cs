@@ -57,7 +57,7 @@ namespace DotGalacticos.Melee
             target = enemy;
 
             if (enemy.IsDown)
-                routine = StartCoroutine(IsArmed && (IsLongGun || guns.ActiveGun.HasRound) ? ExecuteFallen(enemy) : Crush(enemy));
+                routine = StartCoroutine(IsArmed && (IsLongGun || HasAnyRound) ? ExecuteFallen(enemy) : Crush(enemy));
             else
             {
                 if (!wasHeld)
@@ -68,7 +68,7 @@ namespace DotGalacticos.Melee
                 if (place != null)
                     routine = StartCoroutine(FinishAt(enemy, place));
                 else if (IsArmed)
-                    routine = StartCoroutine(IsLongGun ? JabAndBlast(enemy) : PointBlank(enemy));
+                    routine = StartCoroutine(IsLongGun ? JabAndBlast(enemy) : guns.IsDual ? DualBlank(enemy) : PointBlank(enemy));
                 else if (wasHeld)
                     routine = StartCoroutine(KneeAndSlam(enemy));
                 else if (FindWall(enemy, out Vector3 wall))
