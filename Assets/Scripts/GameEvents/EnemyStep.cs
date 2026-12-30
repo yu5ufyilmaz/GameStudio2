@@ -139,18 +139,9 @@ namespace DotGalacticos.Events
                     continue;
                 enemy.Style = style;
                 if (!hasGun)
-                    Disarm(enemy);
+                    enemy.Arm(null);
                 enemies.Add(enemy);
             }
-        }
-
-        private static void Disarm(EnemyController enemy)
-        {
-            if (enemy.Aim == null || enemy.Aim.Gun == null)
-                return;
-            GameObject gun = enemy.Aim.Gun.gameObject;
-            enemy.Aim.Drop();
-            Destroy(gun);
         }
 
         private List<Transform> Points()

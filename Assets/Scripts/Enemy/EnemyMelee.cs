@@ -147,6 +147,9 @@ public class EnemyMelee : MonoBehaviour
 
     private const float EngageRange = 2.8f;
     private const float LeaveRange = 4.8f;
+
+    // Uzun silahlı düşman dibine girilene kadar ateş eder
+    private const float LongGunRange = 1.6f;
     private const float FistLeaveRange = 9f;
     private const float AttackDistance = 1.2f;
     private const float WaitDistance = 2.3f;
@@ -294,9 +297,12 @@ public class EnemyMelee : MonoBehaviour
 
         if (!IsEngaged)
         {
-            if (distance > EngageRange || Time.time < engageAgain || !CanSee())
+            if (distance > (aim.IsLong ? LongGunRange : EngageRange) || Time.time < engageAgain || !CanSee())
                 return false;
             IsEngaged = true;
+            // Tüfekle yumruklaşılmaz: yere atar, ellerini kullanır
+            if (aim.IsLong)
+                aim.LoseGun(transform.right * 1.2f + Vector3.up * 0.5f);
             agent.updateRotation = false;
             phase = Phase.Stalk;
             pose.MoveTo(FightPose.Guard, 0.25f);

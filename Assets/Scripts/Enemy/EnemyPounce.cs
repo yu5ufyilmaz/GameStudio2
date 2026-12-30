@@ -97,9 +97,17 @@ public class EnemyPounce : MonoBehaviour
     private IEnumerator Run()
     {
         yield return Perform();
+        SetRushing(false);
         IsRunning = IsPinning = false;
         if (leaper == this)
             leaper = null;
+    }
+
+    // Siper almaz, ateş etmez; doğruca oyuncuya koşar
+    private void SetRushing(bool rushes)
+    {
+        if (controller != null && controller.Tactics != null)
+            controller.Tactics.IsRushing = rushes;
     }
 
     private IEnumerator Perform()
@@ -119,6 +127,7 @@ public class EnemyPounce : MonoBehaviour
         }
 
         controller.SetPassive(false);
+        SetRushing(true);
         float giveUp = Time.time + RunTime;
         float nextAlert = 0f;
         while (!CanLeap())
@@ -133,6 +142,7 @@ public class EnemyPounce : MonoBehaviour
             yield return null;
         }
         leaper = this;
+        SetRushing(false);
         if (!reactions.BeginLeap())
             yield break;
 

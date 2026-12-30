@@ -1,5 +1,7 @@
 using System.Collections;
 using DotGalacticos.Enemy;
+using DotGalacticos.Guns;
+using DotGalacticos.Guns.Demo;
 using DotGalacticos.Melee;
 using UnityEngine;
 using UnityEngine.AI;
@@ -139,6 +141,258 @@ public class EnemyController : MonoBehaviour
 
     public GameObject PistolModel => pistolModel;
 
+    #region Silah ve taktik
+
+    [Header("Silah ve taktik")]
+    [Tooltip("Elindeki silah (Assets/Guns). Boşsa aşağıdaki listeden rastgele seçilir.")]
+    [SerializeField]
+    private GunScriptableObject gun;
+
+    [Tooltip("Rastgele seçilebilecek silahlar; bir silahı iki kez yazmak onu daha sık çıkarır")]
+    [SerializeField]
+    private GunScriptableObject[] gunChoices = new GunScriptableObject[0];
+
+    [Tooltip("Hiç silahı yok, yumruklarıyla gelir")]
+    [SerializeField]
+    private bool isUnarmed;
+
+    [Tooltip("Nasıl çatışır. Rastgele: silahına yakışan davranışı seçer.")]
+    [SerializeField]
+    private EnemyTactic tactic = EnemyTactic.Random;
+
+    [Tooltip("Nöbetçi, yerinden en fazla bu kadar uzaklaşır (metre)")]
+    [SerializeField]
+    private float postRadius = 5f;
+
+    [Tooltip("Silah sesini duyduğu uzaklık: yürüme yoluyla ölçülür, ses duvardan geçmez (metre)")]
+    [SerializeField]
+    private float hearingRange = 16f;
+
+    public bool IsUnarmed => isUnarmed;
+
+    private EnemyWeaponUse weapon;
+    private bool hasChosen;
+    private bool hasPost;
+    private Quaternion postFacing;
+
+    // Silahlı düşmanın aklı; bosslarda yoktur
+    public EnemyTactics Tactics { get; set; }
+
+    // Elindeki silahın durumu; elinden düştüyse null
+    public EnemyWeaponUse Weapon => Aim != null && Aim.Gun != null ? weapon : null;
+
+    public EnemyTactic Tactic
+    {
+        get => tactic;
+        set
+        {
+            tactic = value;
+            if (Tactics != null)
+                Tactics.ChooseTactic();
+        }
+    }
+
+    public float PostRadius
+    {
+        get => postRadius;
+        set => postRadius = value;
+    }
+
+    public float HearingRange
+    {
+        get => hearingRange;
+        set => hearingRange = value;
+    }
+
+    public Vector3 Post => hasPost ? post : home;
+    public float DetectionRange => detectionRange;
+    public float ChaseSpeed => chaseSpeed;
+    public float PatrolSpeed => patrolSpeed;
+
+    private Vector3 post;
+
+    // Nişan alınan nokta; EnemyTactics her karede verir
+    public Vector3 AimPoint { get; set; }
+
+    // Ayakları EnemyStance adım adım yürütüyor; yürüme animasyonu oynamasın
+    public bool FeetAreStepped { get; set; }
+
+    public bool CanPullTrigger => Time.time >= holdFireUntil;
+
+    private CharacterController playerBody;
+
+    public float PlayerSpeed
+    {
+        get
+        {
+            if (playerBody == null && playerTransform != null)
+                playerTransform.TryGetComponent(out playerBody);
+            return playerBody != null ? playerBody.velocity.magnitude : 0f;
+        }
+    }
+
+    // Eline silah verir; null silahsız bırakır, yumruklarıyla dövüşür. Instantiate'ten hemen sonra çağrılabilir.
+    public void Arm(GunScriptableObject newGun)
+    {
+        gun = newGun;
+        isUnarmed = newGun == null;
+        hasChosen = true;
+        weapon = newGun != null ? new EnemyWeaponUse(newGun) : null;
+        if (Aim != null)
+            Aim.Give(newGun);
+        SyncAmmo();
+        if (Tactics != null)
+            Tactics.ChooseTactic();
+    }
+
+    // Gövde kurulunca EnemyReactions çağırır
+    public void ArmAtStart()
+    {
+        if (hasChosen)
+            return;
+        GunScriptableObject first = gun;
+        if (first == null && !isUnarmed && gunChoices.Length > 0)
+            first = gunChoices[Random.Range(0, gunChoices.Length)];
+        Arm(first);
+    }
+
+    // Oyuncuyu fark edene kadar burada, bu yöne bakarak bekler
+    public void HoldPost(Vector3 position, Quaternion facing)
+    {
+        hasPost = true;
+        post = position;
+        postFacing = Quaternion.Euler(0f, facing.eulerAngles.y, 0f);
+        if (navMeshAgent != null && navMeshAgent.isOnNavMesh && (Tactics == null || Tactics.IsCalm))
+            ChangeState(EnemyState.Patrol);
+    }
+
+    // Kalan mermi, silah elinden çıkarken yerdeki silaha yazılır
+    public void SyncAmmo()
+    {
+        if (Aim == null)
+            return;
+        Aim.ClipLeft = weapon != null ? weapon.Clip : 0;
+        Aim.SpareLeft = weapon != null ? weapon.Spare : 0;
+    }
+
+    public void DropWeapon(Vector3 velocity)
+    {
+        if (Aim != null)
+            Aim.LoseGun(velocity);
+    }
+
+    // Boş silahı oyuncuya fırlatır
+    public void ThrowWeapon(Vector3 target)
+    {
+        if (Aim == null || Aim.Gun == null)
+            return;
+        bool isLong = Aim.IsLong;
+        Vector3 from = Aim.Gun.position;
+        Vector3 way = target - from;
+        float time = Mathf.Max(0.12f, way.magnitude / 13f);
+        // Uçuş süresince düşeceği kadar yukarı atar
+        Vector3 velocity = way / time - Physics.gravity * (time * 0.5f);
+        GameObject thrown = Aim.LoseGun(velocity);
+        if (thrown != null)
+            thrown.AddComponent<EnemyThrownGun>().Launch(playerTransform, isLong ? 12 : 7);
+    }
+
+    // Yerdeki silahı alır
+    public void TakeLoose(GunPickup loose)
+    {
+        int clip = loose.CurrentClipAmmo;
+        int spare = loose.CurrentAmmo;
+        Arm(loose.Gun);
+        weapon.SetAmmo(clip, Mathf.Min(spare, weapon.ClipSize * 2));
+        SyncAmmo();
+        Destroy(loose.gameObject);
+    }
+
+    // error: silahın kendi sapmasının katı
+    public void Shoot(float error)
+    {
+        if (Weapon == null || bulletPrefab == null || weapon.Clip <= 0)
+            return;
+        weapon.Fired();
+        SyncAmmo();
+
+        // Namlu duvarın içinde kaldıysa mermi göğüsten çıkar, yoksa duvarın arkasını vururdu
+        Vector3 chest = transform.position + Vector3.up * (Tactics != null ? Tactics.ShoulderHeight : ShoulderHeight);
+        Vector3 muzzle = Aim.Muzzle;
+        if (Physics.Linecast(chest, muzzle, EnemyCover.SolidMask, QueryTriggerInteraction.Ignore))
+            muzzle = chest;
+        Vector3 forward = (AimPoint - muzzle).normalized;
+        float spread = (weapon.Error * error + PlayerSpeed * movingTargetError) * aimPenalty;
+        Vector3 center = Deviate(forward, spread);
+
+        Aim.Kick();
+        CombatEffects.MuzzleFlash(muzzle, center);
+        // Boss kartının düşman hasarını artırması eskisi gibi işler: 10, normal düşmanın hasarıdır
+        float damage = weapon.Damage * Damage / 10f;
+        for (int i = 0; i < weapon.Pellets; i++)
+        {
+            Vector3 direction = weapon.PelletSpread > 0f ? Deviate(center, weapon.PelletSpread) : center;
+            GameObject bullet = Instantiate(bulletPrefab, muzzle, Quaternion.LookRotation(direction));
+            bullet.GetComponent<EnemyProjectile>().Launch(muzzle, direction, bulletSpeed, damage);
+        }
+        PlayGunSound(weapon.Gun);
+        if (weapon.WorksBolt && weapon.Clip > 0)
+            StartCoroutine(WorkBolt());
+    }
+
+    private static Vector3 Deviate(Vector3 direction, float degrees)
+    {
+        Vector2 miss = Random.insideUnitCircle * Mathf.Tan(degrees * Mathf.Deg2Rad);
+        return Quaternion.LookRotation(direction) * new Vector3(miss.x, miss.y, 1f).normalized;
+    }
+
+    private void PlayGunSound(GunScriptableObject source)
+    {
+        AudioClip[] clips = source.AudioConfig != null ? source.AudioConfig.FireClips : null;
+        if (clips == null || clips.Length == 0)
+        {
+            PlayShootSound();
+            return;
+        }
+        AudioSource.PlayClipAtPoint(
+            clips[Random.Range(0, clips.Length)],
+            Aim.Muzzle,
+            PlayerPrefs.GetFloat("SFXVolume", 1f) * weapon.ShotVolume
+        );
+    }
+
+    private IEnumerator WorkBolt()
+    {
+        yield return new WaitForSeconds(0.45f);
+        if (isDie || Weapon == null)
+            yield break;
+        GunHandling.PlaySound("BoltBack", transform.position + Vector3.up * ShoulderHeight, 0.6f);
+        yield return new WaitForSeconds(0.35f);
+        if (!isDie && Weapon != null)
+            GunHandling.PlaySound("BoltForward", transform.position + Vector3.up * ShoulderHeight, 0.7f);
+    }
+
+    public void PlayReloadSound()
+    {
+        AudioClip clip = weapon != null && weapon.Gun.AudioConfig != null ? weapon.Gun.AudioConfig.ReloadClip : null;
+        if (clip != null)
+            AudioSource.PlayClipAtPoint(clip, transform.position + Vector3.up * ShoulderHeight, PlayerPrefs.GetFloat("SFXVolume", 1f) * 0.8f);
+    }
+
+    // Çatışma ya da arama bitti: devriyesine ya da nöbet yerine döner
+    public void ReturnToDuty()
+    {
+        if (navMeshAgent == null || !navMeshAgent.enabled || !navMeshAgent.isOnNavMesh)
+            return;
+        navMeshAgent.updateRotation = true;
+        ChangeState(EnemyState.Patrol);
+    }
+
+    // Topallıyorsa istediği hıza çıkamaz
+    public float Limited(float speed) => MoveSpeed(speed);
+
+    #endregion
+
     // Silahı oyuncuya doğrultan parça; fizik gövdesi kurulamayan düşmanda yoktur
     public EnemyAim Aim { get; set; }
 
@@ -225,15 +479,42 @@ public class EnemyController : MonoBehaviour
 
             distanceToPlayer = Vector3.Distance(transform.position, playerTransform.position);
 
-            if (Melee != null && Melee.Think(playerTransform, distanceToPlayer))
+            // Fark etmediği oyuncuyla dövüşmez: arkasından sessizce yaklaşılabilir
+            if (Melee != null && (Tactics == null || Tactics.IsAware || Melee.IsEngaged) && Melee.Think(playerTransform, distanceToPlayer))
             {
                 if (currentState != EnemyState.Fight)
+                {
+                    if (Tactics != null)
+                        Tactics.LetGo();
+                    navMeshAgent.updateRotation = false;
                     ChangeState(EnemyState.Fight);
+                }
                 UpdateAnimation();
                 return;
             }
             if (currentState == EnemyState.Fight)
+            {
+                navMeshAgent.updateRotation = true;
                 ChangeState(EnemyState.Chase);
+                if (Tactics != null)
+                    Tactics.Resume();
+            }
+
+            if (Tactics != null)
+            {
+                if (Tactics.Think(playerTransform, distanceToPlayer))
+                {
+                    // Taktik bitince ReturnToDuty devriyeyi yeniden başlatır
+                    currentState = Tactics.IsCalm ? currentState : EnemyState.Chase;
+                    UpdateAnimation();
+                    return;
+                }
+                if (currentState != EnemyState.Patrol && currentState != EnemyState.Idle)
+                    ChangeState(EnemyState.Patrol);
+                UpdateAnimation();
+                UpdatePatrolState();
+                return;
+            }
 
             // Oyuncuyu görüş kontrolü
             CheckPlayerVisibility();
@@ -267,6 +548,8 @@ public class EnemyController : MonoBehaviour
         CharacterController characterController = GetComponent<CharacterController>();
         characterController.enabled = false;
         navMeshAgent.enabled = false;
+        if (Tactics != null)
+            Tactics.enabled = false;
         animator.SetLayerWeight(1, 0f);
     }
 
@@ -281,6 +564,12 @@ public class EnemyController : MonoBehaviour
             ChangeState(EnemyState.Patrol);
             return;
         }
+        if (Tactics != null)
+        {
+            currentState = EnemyState.Chase;
+            Tactics.Resume();
+            return;
+        }
         lastKnownPlayerPosition = playerTransform.position;
         ChangeState(EnemyState.Chase);
     }
@@ -290,6 +579,11 @@ public class EnemyController : MonoBehaviour
     {
         if (isDie || playerTransform == null || navMeshAgent == null || !navMeshAgent.isOnNavMesh)
             return;
+        if (Tactics != null)
+        {
+            Tactics.Alert(playerTransform);
+            return;
+        }
         lastKnownPlayerPosition = playerTransform.position;
         if (currentState != EnemyState.Attack && currentState != EnemyState.Fight)
             ChangeState(EnemyState.Chase);
@@ -300,6 +594,8 @@ public class EnemyController : MonoBehaviour
         IsPassive = passive;
         if (passive && Melee != null)
             Melee.Disengage();
+        if (passive && Tactics != null)
+            Tactics.BeCalm();
         if (isDie || navMeshAgent == null || !navMeshAgent.isOnNavMesh)
             return;
         ChangeState(EnemyState.Patrol);
@@ -325,7 +621,7 @@ public class EnemyController : MonoBehaviour
     public void Limp(float factor)
     {
         speedFactor = factor;
-        if (navMeshAgent != null)
+        if (navMeshAgent != null && (Tactics == null || Tactics.IsCalm))
             navMeshAgent.speed = MoveSpeed(currentState == EnemyState.Chase ? chaseSpeed : patrolSpeed);
     }
 
@@ -388,7 +684,7 @@ public class EnemyController : MonoBehaviour
         ).magnitude;
 
         float animSpeed = currentHorizontalSpeed;
-        if (currentHorizontalSpeed < 0.1f)
+        if (currentHorizontalSpeed < 0.1f || FeetAreStepped)
             animSpeed = 0f;
         if (currentHorizontalSpeed > 6f)
             animSpeed = 6f;
@@ -520,6 +816,11 @@ public class EnemyController : MonoBehaviour
 
     protected virtual void UpdatePatrolState()
     {
+        if (hasPost)
+        {
+            StandAtPost();
+            return;
+        }
         if (patrolPoints.Length == 0)
             return;
 
@@ -530,6 +831,16 @@ public class EnemyController : MonoBehaviour
                 StartCoroutine(WaitAndTransition(waitTime, EnemyState.Patrol));
             }
         }
+    }
+
+    private void StandAtPost()
+    {
+        Vector3 away = post - transform.position;
+        away.y = 0f;
+        bool isThere = away.magnitude < 0.5f || !navMeshAgent.pathPending && navMeshAgent.remainingDistance < 0.3f;
+        navMeshAgent.updateRotation = !isThere;
+        if (isThere)
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, postFacing, 140f * Time.deltaTime);
     }
 
     protected virtual void UpdateChaseState()
@@ -619,6 +930,12 @@ public class EnemyController : MonoBehaviour
 
     protected virtual void SetNextPatrolPoint()
     {
+        if (hasPost)
+        {
+            navMeshAgent.SetDestination(post);
+            return;
+        }
+
         // Devriyesi olmayan düşman kovalamacadan sonra ilk durduğu yere döner
         if (patrolPoints.Length == 0)
         {
@@ -721,6 +1038,9 @@ public class EnemyController : MonoBehaviour
     public void CarryLoot()
     {
         CorpseLoot.Create(gameObject, ammoDrops, dropChanceOverall);
+        // Silahı elinden düşer; oyuncu yerden alır. Boss tabancası bossun elinde kalır
+        if (weapon != null)
+            DropWeapon(transform.forward * 0.7f + Vector3.up * 0.8f + Random.insideUnitSphere * 0.4f);
     }
 
     protected virtual void OnDrawGizmosSelected()
