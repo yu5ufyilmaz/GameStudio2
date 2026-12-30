@@ -342,6 +342,12 @@ namespace DotGalacticos
         // Gard ve vuruşların kol hareketi; zamanını PlayerMelee ilerletir
         public MeleeArms Melee { get; } = new MeleeArms();
 
+        // Yenen darbeyle savrulan baş; zamanını PlayerMelee ilerletir
+        public Flinch Flinch { get; } = new Flinch();
+
+        // Baş savrulurken eller onunla dönmez, bu kadarı eski yerinde kalır
+        private const float HandsStay = 0.6f;
+
         // Tekmenin bacak hareketi; elde silah varken de çalışır
         public MeleeLeg Kick { get; } = new MeleeLeg();
 
@@ -920,12 +926,12 @@ namespace DotGalacticos
                 bob.x * amount,
                 eyeHeight + bob.y * amount,
                 CameraForward
-            ) + StoopOffset * Mathf.SmoothStep(0f, 1f, Stoop);
+            ) + StoopOffset * Mathf.SmoothStep(0f, 1f, Stoop) + Flinch.Offset;
             viewRotation =
                 CameraRoot.rotation
                 * Quaternion.Euler(0f, 0f, (strafeRoll - bob.x * 25f) * amount)
                 * Quaternion.Euler(handling != null ? handling.CameraAngles : Vector3.zero)
-                * Quaternion.Euler(Melee.CameraAngles + Vector3.right * (Kick.Pose.LookDown * Kick.Weight));
+                * Quaternion.Euler(Melee.CameraAngles + Flinch.Angles + Vector3.right * (Kick.Pose.LookDown * Kick.Weight));
         }
 
         #endregion
@@ -1614,10 +1620,14 @@ namespace DotGalacticos
 
             // Eğim silahın kabzası etrafında olsun, kameranın etrafında değil.
             Vector3 pivot = basePosition + baseRotation * pose.HipPosition;
+            // Nişan alırken silah gözle birlikte gider ki arpacık kaymasın
+            float stay = HandsStay * Mathf.Lerp(1f, 0.25f, aim);
+            Quaternion hands = viewRotation * Quaternion.Slerp(Quaternion.identity, Quaternion.Inverse(Quaternion.Euler(Flinch.Angles)), stay);
             viewModel.SetPositionAndRotation(
                 CameraRoot.position
-                    + viewRotation * (pivot + offset + tilt * (basePosition - pivot)),
-                viewRotation * tilt * baseRotation
+                    - CameraRoot.rotation * Flinch.Offset * stay
+                    + hands * (pivot + offset + tilt * (basePosition - pivot)),
+                hands * tilt * baseRotation
             );
         }
 

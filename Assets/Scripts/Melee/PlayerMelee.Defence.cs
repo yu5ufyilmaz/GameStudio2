@@ -192,6 +192,10 @@ namespace DotGalacticos.Melee
                 float hold = blow.Move.Freeze * settings.Freeze;
                 arms.CameraReturn = 17f;
                 arms.PushCamera(new Vector3(-1.5f - 0.5f * weight, -2.4f * from, 2f * from) * (hard * settings.Camera));
+                // Yumuşak blokta baş da geri itilir
+                Jerk(
+                    new Vector3(-1.6f, -2f * from, 1.8f * from) * (isPicked ? 0.5f * hard : hard),
+                    new Vector3(-0.012f * from, -0.012f, -0.035f) * (isPicked ? 0.6f * hard : hard), hold);
                 arms.Brace(new Vector3(-0.05f * from, isPicked ? 0f : -0.012f, isPicked ? -0.05f : -0.085f) * hard, hold);
                 Play(settings.Thud, 1f, Mathf.Max(0.65f, 1.05f - 0.16f * weight));
                 Play(settings.Flesh, 0.6f, 0.68f);
@@ -215,20 +219,9 @@ namespace DotGalacticos.Melee
             AddRage(4f);
 
             float power = weight * Mathf.Lerp(0.6f, 1f, share);
-            arms.CameraReturn = Mathf.Lerp(20f, 12f, Mathf.InverseLerp(0.8f, 2f, weight));
-            Vector3 push =
-                blow.Kind == StrikeKind.Uppercut ? new Vector3(-6.5f, 0.8f, 1.5f)
-                : blow.Kind == StrikeKind.Kick ? new Vector3(4.5f, -1.8f * from, 3.4f * from)
-                : blow.Kind == StrikeKind.Hook ? new Vector3(-0.8f, -5f * from, 4.8f * from)
-                : new Vector3(-4.2f, 0.6f, 0.9f);
-            arms.PushCamera(push * (power * 0.75f * settings.Camera));
-            arms.Jolt(new Vector3(-0.05f * from, -0.05f, -0.04f) * power);
-            shove += Flat(blow.Direction) * (1.6f * power);
+            FeelBlow(blow, from, share);
+            shove += Flat(blow.Direction) * (1.9f * power);
 
-            Play(settings.Flesh, 1f, 0.82f);
-            Play(settings.Thud, 1f, Mathf.Max(0.5f, 0.75f - 0.1f * weight));
-            if (blow.IsGun || weight > 1.4f)
-                Play(settings.Bone, 0.5f, blow.IsGun ? 1.35f : 0.8f);
             if (!IsAlive)
                 return BlowResult.Head;
 
@@ -278,8 +271,11 @@ namespace DotGalacticos.Melee
         {
             Stagger(BreakTime);
             swayUntil = Time.time + BreakTime;
-            arms.CameraReturn = 9f;
-            arms.PushCamera(new Vector3(5f, 0f, 4f) * settings.Camera);
+            // Dizinin üstüne çöker, başı öne düşer, gözü kararır
+            Jerk(new Vector3(9f, 0f, 6f), new Vector3(0.03f, -0.05f, 0.04f), 0.09f);
+            flinch.Daze(0.6f);
+            hurtScreen.Blackout(0.6f);
+            Groan(1.6f);
             Play(settings.Thud, 1f, 0.5f);
             LoseHold(0f);
         }
@@ -333,7 +329,8 @@ namespace DotGalacticos.Melee
             body.Pace =
                 fighter.State == FighterState.Finishing || fighter.State == FighterState.Grabbed || IsLeaping ? 0f
                 : flung != Vector3.zero ? 0.2f
-                : isBroken ? 0.35f
+                : isBroken ? 0.25f
+                : Time.time - winceFrom < 0.4f ? 0.55f
                 : held != null ? 0.5f
                 : fighter.State == FighterState.Blocking ? 0.6f
                 : 1f;
@@ -366,7 +363,8 @@ namespace DotGalacticos.Melee
             bool isStooping = isUnarmed && target != null && target.IsDown && move != null && !move.IsKick
                 && (fighter.State == FighterState.Windup || fighter.State == FighterState.Strike || fighter.State == FighterState.Contact
                     || fighter.State == FighterState.Recovery || Time.time < chainUntil && fighter.State == FighterState.Ready);
-            float stoop = isStooping ? Mathf.InverseLerp(20f, 45f, Mathf.DeltaAngle(0f, view.EyeAngles.x)) : crouch;
+            float stoop = isStooping ? Mathf.InverseLerp(20f, 45f, Mathf.DeltaAngle(0f, view.EyeAngles.x))
+                : Mathf.Max(crouch, isBroken && Time.time < swayUntil - 0.3f ? KneeDrop : 0f);
             view.Stoop = Mathf.MoveTowards(view.Stoop, stoop, deltaTime / (isStooping ? 0.13f : 0.3f));
 
             TendRage(deltaTime);
@@ -423,6 +421,8 @@ namespace DotGalacticos.Melee
             // Sol el yakadayken sağ yumruk vurmaya hazır, yüzün önünü kapatmadan yanda bekler
             else if (held != null)
                 right.Wrist += new Vector3(0.055f, -0.015f, -0.05f);
+            if (fighter.State != FighterState.Blocking && fighter.State != FighterState.Grabbed && !isBroken)
+                PlaceWince(ref left, ref right, ref turn, ref lean);
             arms.Rest(left, right, turn, lean, speed);
         }
 
