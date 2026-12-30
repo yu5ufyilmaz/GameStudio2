@@ -79,6 +79,10 @@ namespace DotGalacticos.Guns
 
         ShowShell,
         HideShell,
+
+        // Tek elle doldururken: şarjör düştü, yenisi kemerde
+        HideMagazine,
+        ShowMagazine,
     }
 
     // Silahın, sol elin ve hareketli parçaların zaman içindeki yeri. Her izde anahtarlar arasında hız

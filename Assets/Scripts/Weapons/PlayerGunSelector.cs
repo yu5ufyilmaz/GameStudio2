@@ -10,6 +10,7 @@ namespace DotGalacticos.Guns.Demo
 {
     // Oyuncunun silahları. En çok iki silah taşınır: bir uzun silah (1) ve bir tabanca (2).
     // Yenileri yerden ya da düşmandan alınır (E); eldeki silah fırlatılabilir (G).
+    // İkinci bir tabanca sol ele geçer: ikisi birlikte tutulur (IsDual), 2 tuşu tek ile çift arasında geçirir.
     [DisallowMultipleComponent]
     public class PlayerGunSelector : MonoBehaviour
     {
@@ -40,6 +41,9 @@ namespace DotGalacticos.Guns.Demo
 
         public const int PrimarySlot = 0;
         public const int SidearmSlot = 1;
+
+        // Sol eldeki ikinci tabanca; sadece tabancanın yanında çıkar, tek başına çekilmez
+        public const int LeftSlot = 2;
 
         // Başlangıçtaki yedek mermi, şarjör sayısı olarak
         private const int StartingClips = 4;
@@ -77,8 +81,14 @@ namespace DotGalacticos.Guns.Demo
         [SerializeField]
         private GameObject[] gunUIs;
 
-        private readonly Slot[] slots = { new Slot(), new Slot() };
+        private readonly Slot[] slots = { new Slot(), new Slot(), new Slot() };
+
+        // PrimarySlot ya da SidearmSlot
         private int activeSlot;
+
+        // İki tabanca varken ikisi de çekilsin mi
+        private bool isPaired = true;
+        private Transform leftGunParent;
 
         private Animator animator;
         private ShootController shootController;
@@ -109,6 +119,25 @@ namespace DotGalacticos.Guns.Demo
 
         public GunScriptableObject PrimaryGun => slots[PrimarySlot].Gun;
         public GunScriptableObject SidearmGun => slots[SidearmSlot].Gun;
+
+        // İkinci tabanca; belde de olabilir, elde olup olmadığını IsDual söyler
+        public GunScriptableObject LeftGun => slots[LeftSlot].Gun;
+
+        // İki elde birer tabanca: sağdaki ActiveGun, soldaki LeftGun. Nişan alınmaz; sol tık solu, sağ tık sağı ateşler.
+        public bool IsDual => !IsUnarmed && activeSlot == SidearmSlot && LeftGun != null && LeftGun.Model != null;
+
+        // Taşınan silahlarla atılan toplam el; arttıysa oyuncu ateş etmiştir
+        public int ShotsFired
+        {
+            get
+            {
+                int shots = 0;
+                foreach (Slot slot in slots)
+                    if (slot.Gun != null)
+                        shots += slot.Gun.ShotCount;
+                return shots;
+            }
+        }
         public bool IsPrimaryActive => !IsUnarmed && activeSlot == PrimarySlot && PrimaryGun != null;
 
         public IEnumerable<GunScriptableObject> Carried
@@ -121,7 +150,7 @@ namespace DotGalacticos.Guns.Demo
             }
         }
 
-        // 0 uzun silah, 1 tabanca. Yuva boşsa Gun null'dır.
+        // 0 uzun silah, 1 tabanca, 2 ikinci tabanca. Yuva boşsa Gun null'dır.
         public GunSlot GetSlot(int index)
         {
             GunScriptableObject gun = slots[index].Gun;
@@ -132,13 +161,19 @@ namespace DotGalacticos.Guns.Demo
                     Gun = gun,
                     Clip = gun.AmmoConfig.CurrentClipAmmo,
                     Reserve = gun.AmmoConfig.CurrentAmmo,
-                    IsActive = !IsUnarmed && index == activeSlot,
+                    IsActive = index == LeftSlot ? IsDual : !IsUnarmed && index == activeSlot,
                 };
         }
 
         public void SetGunParent(Transform parent)
         {
             GunParent = parent;
+        }
+
+        // Sol elin silah tutucusu; yoksa çift tabanca çekilmez
+        public void SetLeftGunParent(Transform parent)
+        {
+            leftGunParent = parent;
         }
 
         private void Awake()
@@ -248,6 +283,8 @@ namespace DotGalacticos.Guns.Demo
             activeSlot = index;
             ActiveGun = gun;
             gun.Spawn(GunParent, this);
+            if (index == SidearmSlot && isPaired && LeftGun != null && leftGunParent != null)
+                LeftGun.Spawn(leftGunParent, this);
             shootController.isReloading = false;
             animator.SetBool(IsSecondHanded, gun.Place == GunPlace.FirstHand);
             animator.SetBool(IsOneHanded, gun.Place == GunPlace.SecondHand);
@@ -263,14 +300,20 @@ namespace DotGalacticos.Guns.Demo
 
         private IEnumerator Draw(GunScriptableObject gun)
         {
+            GunScriptableObject left = IsDual ? LeftGun : null;
             gun.canShoot = false;
+            if (left != null)
+                left.canShoot = false;
             animator.SetTrigger("Switch");
             yield return new WaitForSeconds(DrawTime);
             animator.ResetTrigger("Switch");
             drawing = null;
             // Bu arada başlayan doldurma kendi sonunda açar
-            if (ActiveGun == gun && !shootController.isReloading && !IsThrowing)
-                gun.canShoot = true;
+            if (ActiveGun != gun || shootController.isReloading || IsThrowing)
+                yield break;
+            gun.canShoot = true;
+            if (left != null)
+                left.canShoot = true;
         }
 
         // Eldeki silahın modeli kalkar; silah ve mermisi yuvasında durur
@@ -278,6 +321,8 @@ namespace DotGalacticos.Guns.Demo
         {
             if (ActiveGun != null && ActiveGun.Model != null)
                 ActiveGun.Despawn();
+            if (LeftGun != null && LeftGun.Model != null)
+                LeftGun.Despawn();
         }
 
         private void Holster()
@@ -388,8 +433,16 @@ namespace DotGalacticos.Guns.Demo
 
         private void Select(int index)
         {
-            if (slots[index].Gun != null && (IsUnarmed || activeSlot != index))
+            if (slots[index].Gun == null)
+                return;
+            if (IsUnarmed || activeSlot != index)
                 Equip(index);
+            else if (index == SidearmSlot && LeftGun != null)
+            {
+                // Tek tabancayla nişan alınır, çiftle iki kat ateş edilir
+                isPaired = !isPaired;
+                Equip(index);
+            }
         }
 
         #region Alma
@@ -402,41 +455,67 @@ namespace DotGalacticos.Guns.Demo
         {
             if (!CanUseHands)
                 return null;
-            Slot slot = slots[SlotOf(pickup.Gun)];
+            int index = SlotOf(pickup.Gun);
             string gunName = pickup.Gun.Name;
-            if (slot.Gun == null)
+            if (slots[index].Gun == null)
                 return $"[E] Take {gunName}";
-            if (slot.Source != pickup.Gun)
-                return $"[E] Swap {slot.Gun.Name} for {gunName}";
+            Slot same = SameGun(index, pickup.Gun);
+            if (same == null)
+            {
+                index = PlaceFor(index);
+                return slots[index].Gun == null
+                    ? $"[E] Dual wield {gunName}"
+                    : $"[E] Swap {(index == LeftSlot ? "left " : "")}{slots[index].Gun.Name} for {gunName}";
+            }
             if (pickup.IsEmpty)
                 return null;
-            return slot.Gun.AmmoConfig.CurrentAmmo < slot.Gun.AmmoConfig.MaxAmmo
+            return same.Gun.AmmoConfig.CurrentAmmo < same.Gun.AmmoConfig.MaxAmmo
                 ? $"[E] Take {gunName} ammo"
                 : $"{gunName} ammo is full";
         }
 
-        // Silahı alır; o yuvadaki eski silah yere düşer. Aynı silahsa sadece mermisi alınır.
+        // Yerdekinin aynısı taşınıyorsa o yuva: sadece mermisi alınır. Tek tabancanın eşi ise sol ele geçer, null döner.
+        private Slot SameGun(int index, GunScriptableObject source)
+        {
+            Slot slot = slots[index];
+            if (index != SidearmSlot)
+                return slot.Source == source ? slot : null;
+            Slot left = slots[LeftSlot];
+            if (left.Gun == null)
+                return null;
+            if (slot.Source != source)
+                return left.Source == source ? left : null;
+            // İkisi de aynıysa mermisi az olan
+            return left.Source == source && left.Gun.AmmoConfig.CurrentAmmo < slot.Gun.AmmoConfig.CurrentAmmo ? left : slot;
+        }
+
+        // Yeni silahın gideceği yuva: tabanca varken gelen tabanca hep sol ele
+        private int PlaceFor(int index) => index == SidearmSlot && slots[SidearmSlot].Gun != null ? LeftSlot : index;
+
+        // Silahı alır; o yuvadaki eski silah yere düşer. İkinci tabanca sol ele geçer.
         public void Take(GunPickup pickup)
         {
             if (!CanUseHands || pickup == null || pickup.Gun == null)
                 return;
             int index = SlotOf(pickup.Gun);
-            Slot slot = slots[index];
-
-            if (slot.Source == pickup.Gun && slot.Gun != null)
+            Slot same = slots[index].Gun != null ? SameGun(index, pickup.Gun) : null;
+            if (same != null)
             {
-                TakeAmmo(slot.Gun.AmmoConfig, pickup);
+                TakeAmmo(same.Gun.AmmoConfig, pickup);
                 return;
             }
 
+            int place = PlaceFor(index);
             GunScriptableObject source = pickup.Gun;
             int clip = pickup.CurrentClipAmmo;
             int reserve = pickup.CurrentAmmo;
-            if (slot.Gun != null)
-                DropFrom(index);
+            if (slots[place].Gun != null)
+                DropFrom(place);
             Destroy(pickup.gameObject);
 
-            Fill(index, source, clip, reserve);
+            Fill(place, source, clip, reserve);
+            if (place == LeftSlot)
+                isPaired = true;
             Equip(index);
             GunHandling.PlaySound("MagTouch", transform.position + Vector3.up, 0.8f, null, true);
         }
@@ -459,7 +538,7 @@ namespace DotGalacticos.Guns.Demo
         {
             Slot slot = slots[index];
             Transform eye = Camera.main.transform;
-            bool isHeld = ActiveGun == slot.Gun && !IsUnarmed && slot.Gun.Model != null;
+            bool isHeld = !IsUnarmed && slot.Gun.Model != null;
             Vector3 position = isHeld
                 ? slot.Gun.Model.transform.position
                 : transform.position + Vector3.up * 0.9f + transform.forward * 0.35f;
@@ -505,11 +584,17 @@ namespace DotGalacticos.Guns.Demo
 
         #region Fırlatma
 
+        // Fırlatılan silahın yuvası; çift tabancada önce soldaki gider
+        private int throwSlot;
+
         // Silah omza çekilir, kol öne savrulurken elden çıkar (hareketi FirstPersonView oynatır).
         private void BeginThrow()
         {
             IsThrowing = true;
+            throwSlot = IsDual ? LeftSlot : activeSlot;
             ActiveGun.canShoot = false;
+            if (IsDual)
+                LeftGun.canShoot = false;
             shootController.isReloading = false;
             if (view != null)
             {
@@ -522,7 +607,7 @@ namespace DotGalacticos.Guns.Demo
 
         private void ReleaseGun()
         {
-            Slot slot = slots[activeSlot];
+            Slot slot = slots[throwSlot];
             GunScriptableObject gun = slot.Gun;
             Transform model = gun.Model.transform;
             Transform eye = Camera.main.transform;
@@ -556,16 +641,37 @@ namespace DotGalacticos.Guns.Demo
 
         private void EndThrow()
         {
-            int thrown = activeSlot;
-            Clear(thrown);
+            Clear(throwSlot);
             IsThrowing = false;
 
+            if (throwSlot == LeftSlot)
+            {
+                Equip(SidearmSlot);
+                return;
+            }
+            if (throwSlot == SidearmSlot && LeftGun != null)
+            {
+                // Beldeki ikinci tabanca asıl tabanca olur
+                (slots[SidearmSlot], slots[LeftSlot]) = (slots[LeftSlot], slots[SidearmSlot]);
+                if (HasAmmo(SidearmSlot))
+                {
+                    Equip(SidearmSlot);
+                    return;
+                }
+            }
+
             // Öteki silahta mermi varsa o çekilir, yoksa yumruklar kalır
-            GunScriptableObject other = slots[1 - thrown].Gun;
-            if (other != null && other.AmmoConfig.CurrentClipAmmo + other.AmmoConfig.CurrentAmmo > 0)
-                Equip(1 - thrown);
+            int other = 1 - throwSlot;
+            if (HasAmmo(other))
+                Equip(other);
             else
                 EmptyHands();
+        }
+
+        private bool HasAmmo(int index)
+        {
+            GunScriptableObject gun = slots[index].Gun;
+            return gun != null && gun.AmmoConfig.CurrentClipAmmo + gun.AmmoConfig.CurrentAmmo > 0;
         }
 
         #endregion
@@ -575,10 +681,10 @@ namespace DotGalacticos.Guns.Demo
         {
             int given = 0;
             bool hasGun = false;
-            for (int i = 0; i < slots.Length; i++)
+            // Önce eldeki silah dolar
+            foreach (int index in new[] { activeSlot, 1 - activeSlot, LeftSlot })
             {
-                // Önce eldeki silah dolar
-                GunScriptableObject gun = slots[i == 0 ? activeSlot : 1 - activeSlot].Gun;
+                GunScriptableObject gun = slots[index].Gun;
                 if (gun == null || !AmmoPickups.IsAmmoFor(type, gun.Type))
                     continue;
                 hasGun = true;
@@ -588,6 +694,26 @@ namespace DotGalacticos.Guns.Demo
                 given += added;
             }
             return hasGun ? given : -1;
+        }
+
+        // İki tabancanın yedek mermisi ortaktır (hepsi tabanca mermisi atar): doldurmadan önce, ihtiyaca göre
+        // bölünür ki biri boş kalmasın. Kalan yarı yarıya gider.
+        public void ShareAmmo()
+        {
+            if (SidearmGun == null || LeftGun == null)
+                return;
+            AmmoScriptableObject right = SidearmGun.AmmoConfig;
+            AmmoScriptableObject left = LeftGun.AmmoConfig;
+            int total = right.CurrentAmmo + left.CurrentAmmo;
+            int rightNeed = right.ClipSize - right.CurrentClipAmmo;
+            int leftNeed = left.ClipSize - left.CurrentClipAmmo;
+            int spare = total - rightNeed - leftNeed;
+            int share = spare >= 0
+                ? rightNeed + (spare + 1) / 2
+                : Mathf.RoundToInt(total * (float)rightNeed / (rightNeed + leftNeed));
+            share = Mathf.Clamp(share, Mathf.Max(0, total - left.MaxAmmo), Mathf.Min(total, right.MaxAmmo));
+            right.CurrentAmmo = share;
+            left.CurrentAmmo = total - share;
         }
     }
 }

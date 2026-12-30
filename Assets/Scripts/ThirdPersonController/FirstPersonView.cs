@@ -16,7 +16,7 @@ namespace DotGalacticos
     // şarjör değiştirirken silahı ve sol eli GunHandling oynatır. Nişan, geri tepme ve sallanma kopyanın
     // tamamına uygulanır.
     [DefaultExecutionOrder(-100)]
-    public class FirstPersonView : MonoBehaviour
+    public partial class FirstPersonView : MonoBehaviour
     {
         // Bütün konumlar kamera uzayında ve metre cinsindendir (x sağ, y yukarı, z ileri).
         [Serializable]
@@ -522,6 +522,7 @@ namespace DotGalacticos
             gunSelector.GunEquipped += OnGunEquipped;
             gunSelector.GunHolstered += OnGunHolstered;
             gunSelector.SetGunParent(gunHolder);
+            BuildLeftHolder();
             health.OnDeath += OnDeath;
 
             if (!TryGetComponent(out PlayerMelee _))
@@ -1130,6 +1131,7 @@ namespace DotGalacticos
                 CameraRoot.rotation
                 * Quaternion.Euler(0f, 0f, (strafeRoll - bob.x * 25f) * amount + Moves.ViewRoll)
                 * Quaternion.Euler(handling != null ? handling.CameraAngles : Vector3.zero)
+                * Quaternion.Euler(leftHandling != null ? leftHandling.CameraAngles : Vector3.zero)
                 * Quaternion.Euler(Melee.CameraAngles + Melee.FurySway * (1f - 0.8f * aimBlend) + Flinch.Angles + Vector3.right * (Kick.Pose.LookDown * Kick.Weight + LookDown));
         }
 
@@ -1155,6 +1157,7 @@ namespace DotGalacticos
             gun.Model.transform.localPosition = Vector3.zero;
             gun.Model.transform.localRotation = Quaternion.identity;
             handling = new GunHandling(gun, characterController);
+            EquipLeft(gunSelector.IsDual ? gunSelector.LeftGun : null);
             restingIndex = BendFinger(handFingers[1], 3, handling.RightGrip.RestingIndex, 0);
 
             ResetHands();
@@ -1175,10 +1178,10 @@ namespace DotGalacticos
             FindSights();
         }
 
-        public bool IsReloadingGun => handling != null && handling.IsReloading;
+        public bool IsReloadingGun => IsHandReloading(true) || IsHandReloading(false);
 
         // Şarjör değiştirmeyi başlatır, yaklaşık süresini döndürür
-        public float BeginReload() => handling.BeginReload();
+        public float BeginReload() => leftHandling != null ? BeginDualReload() : handling.BeginReload();
 
         // Fişek fişek dolan silahta ateş tuşu dolumu keser
         public void StopReloading() => handling?.StopEarly();
@@ -1206,6 +1209,7 @@ namespace DotGalacticos
             throwTime = 0f;
             isThrown = false;
             handling.Abort();
+            leftHandling?.Abort();
             handling.Nudge(new Vector3(-1.2f, 0.8f, 0.6f));
         }
 
@@ -1254,6 +1258,7 @@ namespace DotGalacticos
             gun = null;
             bolt = null;
             handling = null;
+            EquipLeft(null);
             frontSight = null;
             equipTime = 0f;
             kick = 0f;
@@ -1291,6 +1296,15 @@ namespace DotGalacticos
         // PlaceGun'dan hemen sonra çağrılmalı: kopya sıfır noktasındayken dünya uzayı = kamera uzayı.
         private void FindSights()
         {
+            // İki tabancayla göz gezden bakmaz
+            if (leftGun != null)
+            {
+                frontSight = null;
+                aimPosition = Vector3.zero;
+                aimRotation = Quaternion.identity;
+                return;
+            }
+
             Transform rearSight = gun.Model.transform.Find(RearSightName);
             frontSight = gun.Model.transform.Find(FrontSightName);
             aimPosition = Vector3.zero;
@@ -1445,6 +1459,11 @@ namespace DotGalacticos
         private void PlaceGun()
         {
             viewModel.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            if (leftGun != null)
+            {
+                PlaceDual();
+                return;
+            }
             handling.Pose(handling.RightGrip.Position);
 
             Placement place = new Placement(pose.HipPosition, Quaternion.identity) * handling.Gun;
@@ -1790,6 +1809,7 @@ namespace DotGalacticos
             // Şarjör değişirken silah aşağı inmez; nişan ve koşu duruşu bekler, eller görünür.
             bool isWorking = bolt != null && bolt.HandWeight > 0f;
             handling?.Update(deltaTime);
+            UpdateDual(deltaTime);
             if (throwTime >= 0f)
                 UpdateThrow(deltaTime);
             bool isBusy = IsReloadingGun;
@@ -1879,6 +1899,8 @@ namespace DotGalacticos
             float steady = Mathf.Lerp(1f, 0.15f, aim);
             // Koşarken silah yana yatar; boş eller ise sadece salınır.
             float sprint = gun != null ? sprintBlend : 0f;
+            // İki tabanca ise yana dönmez, namlular iner
+            float sprintTurn = leftGun != null ? 0f : sprint;
 
             Vector3 basePosition = Vector3.Lerp(Vector3.zero, aimPosition, aim);
             Quaternion baseRotation = Quaternion.Slerp(Quaternion.identity, aimRotation, aim);
@@ -1901,7 +1923,7 @@ namespace DotGalacticos
             // Silah çekme ve koşu: silah aşağı iner.
             float lower = 1f - Mathf.SmoothStep(0f, 1f, equipTime / EquipDuration);
             offset += new Vector3(0f, -0.22f, -0.03f) * lower;
-            offset += new Vector3(0.02f, -0.05f, -0.03f) * sprint;
+            offset += new Vector3(leftGun != null ? 0f : 0.02f, -0.05f, -0.03f) * sprint;
             offset += new Vector3(-0.01f, 0.01f, 0.04f) * workBlend;
 
             offset += new Vector3(0f, -0.25f * wall, -0.7f * wall);
@@ -1914,7 +1936,7 @@ namespace DotGalacticos
                     - kick * pose.Kick * 60f * Mathf.Lerp(1f, 0.6f, aim)
                     - sway.y * steady
                     + Mathf.Sin(Time.time * 1.3f) * BreathAngle * aim,
-                -20f * sprint
+                -20f * sprintTurn
                     - sway.x * steady
                     + Mathf.Sin(Time.time * 0.8f) * BreathAngle * aim,
                 5f * workBlend + leapLag.x * 220f * (1f - aim)
