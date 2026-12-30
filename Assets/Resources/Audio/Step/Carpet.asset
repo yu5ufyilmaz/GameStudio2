@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: Carpet
+  m_EditorClassIdentifier: 
+  Bus: 4
+  Volume: 0.8
+  MinDistance: 1.8
+  Range: 24
+  Occlusion: 1
+  Reverb: 1
+  Priority: 140
+  Cooldown: 0
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Topuk"
+    Clips:
+    - {fileID: 8300000, guid: 97cb1b82496c60ad9163ef4c51d05e42, type: 3}
+    - {fileID: 8300000, guid: d1478b0a66b91462f4449c714fc0ada7, type: 3}
+    - {fileID: 8300000, guid: 90d9532d459a66c7f37e763571809f27, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.06
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Taban"
+    Clips:
+    - {fileID: 8300000, guid: 45657ef40f34edadd881e6b62df53d06, type: 3}
+    - {fileID: 8300000, guid: aeeb6c747cbfad6ea119a552a3e71931, type: 3}
+    - {fileID: 8300000, guid: 4f0689d6636857d92a2994a895fbdf2a, type: 3}
+    - {fileID: 8300000, guid: 55aff7f8b46519752304d1553602cb0b, type: 3}
+    Volume: 0.4
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.08
+    Delay: 0.04
+    DelaySpread: 0.03
+    Chance: 0.7
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Kuma\u015f"
+    Clips:
+    - {fileID: 8300000, guid: d1e16ac798b579bef012733dffa8e558, type: 3}
+    - {fileID: 8300000, guid: 60f32beacbc78554bbb80caedf4674f5, type: 3}
+    - {fileID: 8300000, guid: 20db0b972dce9d1c7b3851af2c727955, type: 3}
+    - {fileID: 8300000, guid: d29448ee4481f9fa5a5a063f15dbf49b, type: 3}
+    Volume: 0.4
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.08
+    Delay: 0
+    DelaySpread: 0.05
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0.35
+    Limit: 0

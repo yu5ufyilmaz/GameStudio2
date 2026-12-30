@@ -1,0 +1,180 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: M1911
+  m_EditorClassIdentifier: 
+  Bus: 0
+  Volume: 1
+  MinDistance: 6
+  Range: 220
+  Occlusion: 0.8
+  Reverb: 1
+  Priority: 20
+  Cooldown: 0
+  Duck: 0.8
+  IsLoop: 0
+  Travels: 1
+  IgnoresTime: 0
+  Layers:
+  - Name: "\u00c7atlama"
+    Clips:
+    - {fileID: 8300000, guid: df999aa7dc6b31b3a5da5787cc273066, type: 3}
+    - {fileID: 8300000, guid: e32da22a30db2a5de1c2d0b49f8dfa11, type: 3}
+    - {fileID: 8300000, guid: 803669489a117543073430002a0cbe37, type: 3}
+    - {fileID: 8300000, guid: 3a9c3bb1dda39ae8b3a225accfbfd34f, type: 3}
+    Volume: 0.75
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 45
+    Fade: 30
+    MinStrength: 0
+    Limit: 4
+  - Name: "G\u00f6vde"
+    Clips:
+    - {fileID: 8300000, guid: 1ef9f0a9c9ac1a71c48919670998a209, type: 3}
+    - {fileID: 8300000, guid: 802db75141b2d5c61b98973f0a1295b8, type: 3}
+    - {fileID: 8300000, guid: b3862cd059ca8bf6fabf09ba16f60c28, type: 3}
+    - {fileID: 8300000, guid: cd1b691999c24529ae901db37d8f8035, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 95
+    Fade: 50
+    MinStrength: 0
+    Limit: 4
+  - Name: "Bas"
+    Clips:
+    - {fileID: 8300000, guid: 8cef70d1583e9f626d9a27d6560e5302, type: 3}
+    - {fileID: 8300000, guid: 9f3a4b2acf54a25a1211cf692593be33, type: 3}
+    Volume: 0.6
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.03
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 16
+    Fade: 12
+    MinStrength: 0
+    Limit: 2
+  - Name: "Kuyruk (d\u0131\u015far\u0131)"
+    Clips:
+    - {fileID: 8300000, guid: 2067b8610a7dabd8b132d04778a754d8, type: 3}
+    - {fileID: 8300000, guid: 54ea568b865ed3625fff632f4ab08e5e, type: 3}
+    - {fileID: 8300000, guid: 1d8185e0b52e298602bea0342c66ef81, type: 3}
+    Volume: 0.5
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 2
+    Ear: 0
+    From: 0
+    To: 130
+    Fade: 60
+    MinStrength: 0
+    Limit: 2
+  - Name: "Kuyruk (i\u00e7eri)"
+    Clips:
+    - {fileID: 8300000, guid: b54e2e6ce456ad6de6cf4299f9477b8a, type: 3}
+    - {fileID: 8300000, guid: 32dedce5f41980bc8bf997b92db95e16, type: 3}
+    - {fileID: 8300000, guid: 678f9dab22fffd5f06c0bddec7221755, type: 3}
+    Volume: 0.6
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 1
+    Ear: 0
+    From: 0
+    To: 40
+    Fade: 20
+    MinStrength: 0
+    Limit: 2
+  - Name: "Uzak"
+    Clips:
+    - {fileID: 8300000, guid: 0666ea0c520a2babe4c852dfa1a0f54b, type: 3}
+    - {fileID: 8300000, guid: fa9736de86ae1ff53e9ec74e99e6081c, type: 3}
+    - {fileID: 8300000, guid: f960cfac53376c3431b7aa8454153196, type: 3}
+    Volume: 1.5
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 38
+    To: 0
+    Fade: 26
+    MinStrength: 0
+    Limit: 3
+  - Name: "Mekanik"
+    Clips:
+    - {fileID: 8300000, guid: bda752ea98602ee03709f76063a3b646, type: 3}
+    - {fileID: 8300000, guid: 8d4bed7b186e04d968f5a386848f29d0, type: 3}
+    Volume: 0.3
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 7
+    Fade: 4
+    MinStrength: 0
+    Limit: 3
+  - Name: "Kovan"
+    Clips:
+    - {fileID: 8300000, guid: eb44cb81ed90d9f4cb809cacd3a58841, type: 3}
+    - {fileID: 8300000, guid: 288cdd98f18a42e325a422c64597c64b, type: 3}
+    - {fileID: 8300000, guid: 7c389e06850514f804121c7ea993cf4c, type: 3}
+    - {fileID: 8300000, guid: 2fd2cef33e5ed6dd6037defa736a92d5, type: 3}
+    Volume: 0.22
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.08
+    Delay: 0.42
+    DelaySpread: 0.25
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 9
+    Fade: 4
+    MinStrength: 0
+    Limit: 3

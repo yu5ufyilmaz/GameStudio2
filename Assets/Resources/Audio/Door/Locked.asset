@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: Locked
+  m_EditorClassIdentifier: 
+  Bus: 5
+  Volume: 0.8
+  MinDistance: 2
+  Range: 16
+  Occlusion: 1
+  Reverb: 1
+  Priority: 90
+  Cooldown: 0.3
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Kilit"
+    Clips:
+    - {fileID: 8300000, guid: 42186287e5940d9dcbaae95692b574be, type: 3}
+    - {fileID: 8300000, guid: bf4338bfe648208f24d9b70aed6ee7ff, type: 3}
+    - {fileID: 8300000, guid: bb45e99d376c38929cc95f0a04e2d2f0, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Kol"
+    Clips:
+    - {fileID: 8300000, guid: 429380f6b1305216d1b422461b139f86, type: 3}
+    - {fileID: 8300000, guid: 08ad5cfa4a20bd280e52412183e05e8e, type: 3}
+    - {fileID: 8300000, guid: a7bfe5020ce61f1521015289c952bc9e, type: 3}
+    Volume: 0.5
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0.04
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0

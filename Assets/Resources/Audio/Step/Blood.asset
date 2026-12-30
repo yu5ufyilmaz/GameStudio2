@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: Blood
+  m_EditorClassIdentifier: 
+  Bus: 4
+  Volume: 0.8
+  MinDistance: 1.2
+  Range: 10
+  Occlusion: 1
+  Reverb: 1
+  Priority: 140
+  Cooldown: 0
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Blood"
+    Clips:
+    - {fileID: 8300000, guid: d1227e24a29e56a724b82a355a63caf5, type: 3}
+    - {fileID: 8300000, guid: b2cb86ed2b73270c79a3cc08a0eaefbe, type: 3}
+    - {fileID: 8300000, guid: e576579d67b9a52979b16813b9ce8ea1, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.08
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0

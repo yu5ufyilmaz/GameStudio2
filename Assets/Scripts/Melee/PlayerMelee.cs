@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using DotGalacticos.Guns.Demo;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -75,8 +76,6 @@ namespace DotGalacticos.Melee
         private Fighter fighter;
         private InputAction leftAction;
         private InputAction rightAction;
-        private AudioSource[] voices;
-        private int nextVoice;
 
         private readonly Collider[] found = new Collider[64];
 
@@ -141,14 +140,6 @@ namespace DotGalacticos.Melee
             PlayerInput input = GetComponent<PlayerInput>();
             leftAction = input.actions["Shoot"];
             rightAction = input.actions["Aim"];
-
-            voices = new AudioSource[9];
-            for (int i = 0; i < voices.Length; i++)
-            {
-                voices[i] = gameObject.AddComponent<AudioSource>();
-                voices[i].playOnAwake = false;
-                voices[i].spatialBlend = 0f;
-            }
 
             view.LimbsPlaced += OnLimbsPlaced;
             health.OnDeath += OnDeath;
@@ -235,7 +226,7 @@ namespace DotGalacticos.Melee
             TendPain(Time.deltaTime);
             arms.Tick(
                 Time.deltaTime,
-                isUnarmed && !isBound && (isEnemyNear || held != null || IsBlocking || fighter.State == FighterState.Staggered || fighter.State == FighterState.Grabbed
+                isUnarmed && !isBound && (isEnemyNear || IsEnraged || held != null || IsBlocking || fighter.State == FighterState.Staggered || fighter.State == FighterState.Grabbed
                     || Time.time < guardUntil)
             );
             TendHud(isUnarmed);
@@ -358,7 +349,7 @@ namespace DotGalacticos.Melee
             bool isLeap = order.IsLeap && held == null
                 && (seen == null || Vector3.Distance(seen.transform.position, transform.position) > 1.15f);
             if (seen == null && !isLeap || seen != null && !isLeap && held == null)
-                seen = FindTarget(SearchRadius, SearchAngle)
+                seen = FindTarget(SearchRadius * RageReach, SearchAngle)
                     ?? FindFallen(FallenRange, order.Kind == StrikeKind.Kick ? FallenAngle : PunchDownAngle);
             bool isFallen = seen != null && seen.IsDown;
             MeleeMove next =
@@ -389,7 +380,7 @@ namespace DotGalacticos.Melee
             hasLastFist = false;
             hasWhooshed = false;
             guardUntil = Time.time + settings.GuardTime;
-            contactIn = move.ContactTime * slowdown / settings.Speed;
+            contactIn = move.ContactTime * slowdown / RageTempo;
             fighter.State = order.Held < 0f ? FighterState.Windup : FighterState.Strike;
             target = seen;
 
@@ -439,7 +430,7 @@ namespace DotGalacticos.Melee
             if (!isCoiled && pressed < settings.HookHold)
             {
                 contactIn -= Time.deltaTime;
-                clock = Mathf.Min(move.WindupShare, clock + Time.deltaTime * settings.Speed / (move.ContactTime * slowdown));
+                clock = Mathf.Min(move.WindupShare, clock + Time.deltaTime * RageTempo / (move.ContactTime * slowdown));
                 arms.Drive(clock);
                 if (!isReleased)
                     return;
@@ -467,8 +458,8 @@ namespace DotGalacticos.Melee
                 return;
 
             clock = move.WindupShare;
-            contactIn = move.ContactTime * (1f - move.WindupShare) * slowdown / settings.Speed;
-            target = held != null ? held : FindTarget(SearchRadius, SearchAngle) ?? FindFallen(FallenRange, PunchDownAngle);
+            contactIn = move.ContactTime * (1f - move.WindupShare) * slowdown / RageTempo;
+            target = held != null ? held : FindTarget(SearchRadius * RageReach, SearchAngle) ?? FindFallen(FallenRange, PunchDownAngle);
             arms.CameraLean = Vector3.zero;
             fighter.State = FighterState.Strike;
             current.Kind = StrikeKind.Hook;
@@ -553,9 +544,9 @@ namespace DotGalacticos.Melee
 
             Vector3 toSurface = surface - eye;
             toSurface.y = 0f;
-            float gap = Mathf.Min(toSurface.magnitude - move.Reach, IsLeaping ? LeapReach : settings.Lunge);
+            float gap = Mathf.Min(toSurface.magnitude - move.Reach, IsLeaping ? LeapReach : settings.Lunge * RageReach);
             body.Lunge = gap > 0f
-                ? toSurface.normalized * Mathf.Min(gap / Mathf.Max(timeLeft, 0.03f), IsLeaping ? LeapSpeed : MaxLungeSpeed)
+                ? toSurface.normalized * Mathf.Min(gap / Mathf.Max(timeLeft, 0.03f), IsLeaping ? LeapSpeed : MaxLungeSpeed * RageReach)
                 : Vector3.zero;
 
             // Bakış yalnız yana döner. Aşağı yukarı bakış hep oyuncunundur: her vuruşta göğse doğru çekilirse
@@ -838,8 +829,9 @@ namespace DotGalacticos.Melee
                 {
                     Kind = current.Kind,
                     IsRight = isRight,
-                    BreaksGuard = charge > 0.9f || move.Leap > 0f,
-                    Drops = charge > 0.9f || move.IsKick && !move.IsKnee || move.Leap > 0f,
+                    // Öfkeliyken kroşe ve tekme bloğu ezer
+                    BreaksGuard = charge > 0.9f || move.Leap > 0f || IsEnraged && current.Kind != StrikeKind.Straight,
+                    Drops = charge > 0.9f || IsEnraged && current.Kind == StrikeKind.Hook || move.IsKick && !move.IsKnee || move.Leap > 0f,
                     Topples = move.Leap > 0f,
                     Damage = Mathf.RoundToInt(move.Damage * power),
                     Balance = move.Balance * power,
@@ -990,7 +982,7 @@ namespace DotGalacticos.Melee
 
         private void Recover()
         {
-            clock = Mathf.Min(1f, clock + Time.deltaTime * settings.Speed / (move.RecoveryTime * slowdown));
+            clock = Mathf.Min(1f, clock + Time.deltaTime * RageTempo / (move.RecoveryTime * slowdown));
             if (usesArms)
                 arms.Recover(clock);
             if (move.IsKick)
@@ -1007,15 +999,7 @@ namespace DotGalacticos.Melee
 
         private void Play(AudioClip[] clips, float volume, float pitch)
         {
-            if (clips == null || clips.Length == 0)
-                return;
-            AudioSource voice = voices[nextVoice];
-            nextVoice = (nextVoice + 1) % voices.Length;
-            voice.pitch = pitch * Random.Range(0.94f, 1.06f);
-            voice.PlayOneShot(
-                clips[Random.Range(0, clips.Length)],
-                volume * settings.Volume * PlayerPrefs.GetFloat("SFXVolume", 1f)
-            );
+            CombatSounds.Melee(clips, transform.position, volume, pitch, true);
         }
     }
 }

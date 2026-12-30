@@ -28,9 +28,6 @@ namespace DotGalacticos.Melee
 
         public event Action<MeleeDeed> Did;
 
-        // Kapalıyken öfke hiç birikmez
-        public bool IsRageUnlocked { get; set; } = true;
-
         // Ekranda bir ders varken kendi tuş ipuçları susar
         public bool HidesHints { get; set; }
 

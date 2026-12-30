@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: Bone
+  m_EditorClassIdentifier: 
+  Bus: 2
+  Volume: 0.85
+  MinDistance: 2
+  Range: 30
+  Occlusion: 1
+  Reverb: 1
+  Priority: 45
+  Cooldown: 0.02
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "\u00c7at\u0131rt\u0131"
+    Clips:
+    - {fileID: 8300000, guid: 73b121e72222c58f7de2bf91f95aa9aa, type: 3}
+    - {fileID: 8300000, guid: d4047a7456d1f981e7062e9e8f0a4c1a, type: 3}
+    - {fileID: 8300000, guid: 2eb2946acaa1dd939c9d6f715ac1c5aa, type: 3}
+    - {fileID: 8300000, guid: e056b87f98aba6b02339c4e2ff44f97f, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.07
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Et"
+    Clips:
+    - {fileID: 8300000, guid: de121a3d4c13e93cf78d587cb0139d6a, type: 3}
+    - {fileID: 8300000, guid: 49202428ed0dda4935d75c60f28f40e2, type: 3}
+    - {fileID: 8300000, guid: 96d9e7e1e34b3a56b1d288050f665dda, type: 3}
+    - {fileID: 8300000, guid: 572ab35a508addc1440fd1883694fa5c, type: 3}
+    Volume: 0.35
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0.6
+    Limit: 0

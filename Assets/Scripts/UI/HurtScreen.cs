@@ -76,8 +76,24 @@ public class HurtScreen : MonoBehaviour
         darkness = Mathf.Max(darkness, amount);
     }
 
-    public void Tick(float dizzy, float deltaTime)
+    public void Pulse()
     {
+        shock = 1f;
+        leftGlow = rightGlow = 1f;
+    }
+
+    // fury: öfkenin oranı; kenarlar kızarır, renkler sertleşir ve kalp gibi atar
+    public void Tick(float dizzy, float fury, float deltaTime)
+    {
+        // İki vuruşlu kalp: güm-güm, ara
+        float beatTime = Mathf.Repeat(Time.time * 1.9f, 1f);
+        float beat = Mathf.Exp(-9f * beatTime) + 0.7f * Mathf.Exp(-9f * Mathf.Repeat(beatTime - 0.28f, 1f));
+        if (fury > 0f)
+        {
+            float glow = fury * (0.3f + 0.22f * beat);
+            leftGlow = Mathf.Max(leftGlow, glow);
+            rightGlow = Mathf.Max(rightGlow, glow);
+        }
         leftGlow = Fade(leftEdge, leftGlow, 2.6f * deltaTime, 0.8f);
         rightGlow = Fade(rightEdge, rightGlow, 2.6f * deltaTime, 0.8f);
         darkness = Fade(dark, darkness, 4.5f * deltaTime, 1f);
@@ -96,14 +112,16 @@ public class HurtScreen : MonoBehaviour
         }
 
         float daze = Mathf.SmoothStep(0f, 1f, dizzy);
-        volume.enabled = daze > 0.001f || shock > 0f;
+        volume.enabled = daze > 0.001f || shock > 0f || fury > 0f;
         if (volume.enabled)
         {
-            fringe.intensity.value = Mathf.Clamp01(shock * 0.8f + daze * 0.7f);
+            fringe.intensity.value = Mathf.Clamp01(shock * 0.8f + daze * 0.7f + fury * (0.12f + 0.12f * beat));
             bend.intensity.value = -0.22f * shock - 0.06f * daze * Mathf.Sin(Time.time * 1.6f);
             bend.scale.value = 1f + 0.05f * shock + 0.02f * daze;
-            colors.saturation.value = -55f * daze;
-            tunnel.intensity.value = 0.42f * daze + 0.18f * shock;
+            colors.saturation.value = -55f * daze - 22f * fury;
+            colors.contrast.value = 16f * fury;
+            colors.colorFilter.value = Color.Lerp(Color.white, new Color(1f, 0.8f, 0.74f), fury);
+            tunnel.intensity.value = Mathf.Min(0.55f, 0.42f * daze + 0.18f * shock + fury * (0.24f + 0.06f * beat));
         }
         Listen(daze);
     }
@@ -243,6 +261,8 @@ public class HurtScreen : MonoBehaviour
         bend.scale.overrideState = true;
         colors = profile.Add<ColorAdjustments>();
         colors.saturation.overrideState = true;
+        colors.contrast.overrideState = true;
+        colors.colorFilter.overrideState = true;
         tunnel = profile.Add<Vignette>();
         tunnel.intensity.overrideState = true;
         volume = gameObject.AddComponent<Volume>();

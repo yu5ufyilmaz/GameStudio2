@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using System.Collections;
 using DotGalacticos.Melee;
 using UnityEngine;
@@ -218,7 +219,7 @@ public class EnemyPounce : MonoBehaviour
         pose.IsFrozen = false;
         pose.MoveTo(FightPose.LeapCrouch, Mathf.Min(0.22f, settings.Warning), 0.7f);
         if (settings.Scream != null)
-            AudioSource.PlayClipAtPoint(settings.Scream, reactions.HeadPoint, PlayerPrefs.GetFloat("SFXVolume", 1f));
+            GameAudio.PlayClip(settings.Scream, reactions.HeadPoint, 1f, SoundBus.Voice);
         else
             controller.OnHurtSound();
         for (float time = 0f; time < settings.Warning && reactions.IsLeaping; time += Time.deltaTime)

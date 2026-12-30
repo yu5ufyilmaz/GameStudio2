@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: Land
+  m_EditorClassIdentifier: 
+  Bus: 4
+  Volume: 1.1
+  MinDistance: 1.8
+  Range: 24
+  Occlusion: 1
+  Reverb: 1
+  Priority: 120
+  Cooldown: 0.1
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Yere basma"
+    Clips:
+    - {fileID: 8300000, guid: 8164e3c626becba17097c806026ebf7c, type: 3}
+    - {fileID: 8300000, guid: 051bdeb8583883da5ff3822fd8bc59f1, type: 3}
+    - {fileID: 8300000, guid: 58bad1864040ed5405b571d5786e4e90, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Kuma\u015f"
+    Clips:
+    - {fileID: 8300000, guid: d1e16ac798b579bef012733dffa8e558, type: 3}
+    - {fileID: 8300000, guid: 60f32beacbc78554bbb80caedf4674f5, type: 3}
+    - {fileID: 8300000, guid: 20db0b972dce9d1c7b3851af2c727955, type: 3}
+    - {fileID: 8300000, guid: d29448ee4481f9fa5a5a063f15dbf49b, type: 3}
+    Volume: 0.6
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0.02
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Bas"
+    Clips:
+    - {fileID: 8300000, guid: 2159d7b5ed7b1f4562dd6176f95065ab, type: 3}
+    - {fileID: 8300000, guid: 24594fd55c382373a6003afab64bdc46, type: 3}
+    - {fileID: 8300000, guid: f4fe18d6e24776abd1b50f343a1a80f1, type: 3}
+    - {fileID: 8300000, guid: 334c78c2f1df77234280d3d04715dd0c, type: 3}
+    Volume: 0.35
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0.6
+    Limit: 1

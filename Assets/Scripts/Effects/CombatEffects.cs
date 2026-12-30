@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -76,6 +77,7 @@ public class CombatEffects : MonoBehaviour
     public static void BloodHit(Vector3 point, Vector3 direction, float amount)
     {
         CombatEffects fx = Get();
+        GameAudio.Play("Impact.Flesh", point, Mathf.Lerp(0.5f, 1f, amount));
         amount *= fx.settings.BloodAmount;
         if (amount <= 0f)
             return;
@@ -170,6 +172,23 @@ public class CombatEffects : MonoBehaviour
             fx.FloorStain(point, Random.Range(0.06f, 0.16f), Random.onUnitSphere);
     }
 
+    // Ayağın bastığı yerde kan var mı; adım sesi ıslanır
+    public static bool HasBlood(Vector3 feet)
+    {
+        if (instance == null)
+            return false;
+        foreach (GameObject stain in instance.bloodStains)
+        {
+            if (stain == null)
+                continue;
+            Vector3 way = stain.transform.position - feet;
+            float reach = stain.transform.localScale.x * 0.4f;
+            if (reach > 0.08f && Mathf.Abs(way.y) < 0.25f && way.x * way.x + way.z * way.z < reach * reach)
+                return true;
+        }
+        return false;
+    }
+
     // Cesedin altında yavaşça büyüyen göl
     public static void BloodPool(Vector3 point, float size)
     {
@@ -220,6 +239,7 @@ public class CombatEffects : MonoBehaviour
     public static void SurfaceHit(RaycastHit hit, Vector3 direction)
     {
         CombatEffects fx = Get();
+        CombatSounds.BulletImpact(hit);
         Vector3 bounce = Vector3.Reflect(direction.normalized, hit.normal);
         Vector3 away = (hit.normal + bounce * 0.5f).normalized;
 

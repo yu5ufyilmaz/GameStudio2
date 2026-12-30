@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using System.Collections.Generic;
 using DotGalacticos;
 using DotGalacticos.Melee;
@@ -148,6 +149,7 @@ public class EnemyReactions : MonoBehaviour
         rig.RootCollider = GetComponent<CharacterController>();
         reactions = gameObject.AddComponent<PhysicalReactionController>();
         reactions.Profile = Reaction;
+        gameObject.AddComponent<BodyFallSound>().Follow(this, reactions);
         locomotion = gameObject.AddComponent<ActorLocomotion>();
         locomotion.Profile = Mobility;
         locomotion.BodyScale = ActorRigBuilder.LegLength(animator) / Mobility.ReferenceLegLength;
@@ -1005,12 +1007,8 @@ public class EnemyReactions : MonoBehaviour
         blowPose.Strike(HeadPoint, shoveWay, 1f, 1.2f * settings.Reaction);
         blowPose.Release();
         staggerUntil = Time.time + 0.6f;
-        if (settings.Thud.Length > 0)
-            AudioSource.PlayClipAtPoint(
-                settings.Thud[Random.Range(0, settings.Thud.Length)],
-                wall.point,
-                settings.Volume * PlayerPrefs.GetFloat("SFXVolume", 1f)
-            );
+        MeleeSettings.PlayAt(settings.Thud, wall.point, 1f, 0.6f);
+        GameAudio.Play(Surfaces.Of(wall) == SurfaceKind.Metal ? "Finish.HeadOnSteel" : "Finish.HeadOnWood", wall.point, 0.5f);
 
         bool isFinal = SlamDamage >= health.CurrentHealth;
         if (isFinal)

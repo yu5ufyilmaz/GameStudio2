@@ -173,6 +173,7 @@ namespace DotGalacticos.Guns
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             body.linearVelocity = velocity + (owner != null ? owner.velocity : Vector3.zero);
             body.angularVelocity = spin;
+            dropped.AddComponent<Sound.DropSound>().Sound = mass < 0.06f ? "Prop.Casing" : "Prop.MagazineDrop";
             UnityEngine.Object.Destroy(dropped, DroppedLifetime);
         }
     }

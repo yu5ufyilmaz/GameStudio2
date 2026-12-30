@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: Casing
+  m_EditorClassIdentifier: 
+  Bus: 5
+  Volume: 0.5
+  MinDistance: 1
+  Range: 14
+  Occlusion: 1
+  Reverb: 1
+  Priority: 170
+  Cooldown: 0
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Casing"
+    Clips:
+    - {fileID: 8300000, guid: eb44cb81ed90d9f4cb809cacd3a58841, type: 3}
+    - {fileID: 8300000, guid: 288cdd98f18a42e325a422c64597c64b, type: 3}
+    - {fileID: 8300000, guid: 7c389e06850514f804121c7ea993cf4c, type: 3}
+    - {fileID: 8300000, guid: 2fd2cef33e5ed6dd6037defa736a92d5, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.08
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 4

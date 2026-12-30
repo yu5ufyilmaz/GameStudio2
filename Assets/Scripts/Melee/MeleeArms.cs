@@ -123,11 +123,55 @@ namespace DotGalacticos.Melee
         public Vector3 CameraLean { get; set; }
         public bool IsStriking { get; private set; }
 
-        private static HandPose Guard(int hand)
+        // Öfkenin gövdeye yerleşme oranı (0-1): duruş öne ve yana açılır, eller titrer
+        public float Fury { get; set; }
+
+        // Titremenin o anki isteği: vuruşta 0, yumruk sıkılı beklerken 1
+        public float TremorGoal { get; set; }
+        private float tremor;
+
+        // Öfkeli gard: öndeki el ileri uzanır, arkadaki kurulu bekler, dirsekler açılır
+        private static readonly Vector3 FuryLeft = new Vector3(0.03f, -0.035f, 0.045f);
+        private static readonly Vector3 FuryRight = new Vector3(0.045f, 0.01f, -0.045f);
+        private static readonly Vector3 FuryElbow = new Vector3(1f, -0.6f, -0.15f);
+
+        public HandPose Guard(int hand)
         {
             MeleeSettings settings = MeleeSettings.Current;
-            return hand == 1 ? settings.RightGuard : settings.LeftGuard;
+            HandPose guard = hand == 1 ? settings.RightGuard : settings.LeftGuard;
+            if (Fury <= 0f)
+                return guard;
+            guard.Wrist += (hand == 1 ? FuryRight : FuryLeft) * Fury;
+            guard.Elbow = Vector3.Slerp(guard.Elbow.normalized, FuryElbow.normalized, 0.7f * Fury);
+            return guard;
         }
+
+        // Öfkenin titremesi (yaklaşık -1..1). Hızlı ama akıcıdır; dalga dalga gelir, hiç durmayan bir vızıltı değildir.
+        private Vector3 Tremble(float phase)
+        {
+            float time = Time.time;
+            float wave = 0.45f + 0.55f * Mathf.Pow(0.5f + 0.5f * Mathf.Sin(time * 2.3f + phase), 2f);
+            return new Vector3(
+                Mathf.Sin(time * 53f + phase * 3f) + 0.6f * Mathf.Sin(time * 71f + phase),
+                Mathf.Sin(time * 61f + phase * 2f) + 0.6f * Mathf.Sin(time * 47f + phase * 5f),
+                Mathf.Sin(time * 43f + phase * 4f)) * (0.62f * wave * tremor * Fury);
+        }
+
+        // Derin nefesle inip kalkan, dişini sıkmış baş (derece)
+        public Vector3 FurySway
+        {
+            get
+            {
+                if (Fury <= 0f)
+                    return Vector3.zero;
+                float time = Time.time;
+                return Tremble(0.7f) * 0.13f
+                    + new Vector3(Mathf.Sin(time * 5.2f) * 0.55f, Mathf.Sin(time * 1.9f) * 0.5f, Mathf.Sin(time * 2.6f) * 0.8f) * Fury;
+            }
+        }
+
+        // Eldeki silahın titremesi (metre)
+        public Vector3 GunTremor => Fury > 0f ? Tremble(2.1f) * 0.0016f : Vector3.zero;
 
         private static float Side(int hand) => hand == 1 ? 1f : -1f;
 
@@ -181,6 +225,13 @@ namespace DotGalacticos.Melee
             shown = HandPose.Add(shown, hands[i].Gap, i == striker ? strikerGap : 1f);
             hands[i].Shown = shown;
             shown.Wrist += new Vector3(jolt.x * Side(i), jolt.y, jolt.z);
+            if (Fury > 0f)
+            {
+                Vector3 shiver = Tremble(i * 1.9f) * Mathf.SmoothStep(0f, 1f, Weight);
+                shown.Wrist += shiver * 0.0032f;
+                // Yumruk bilekten de oynar
+                shown.Fingers = shown.Fingers.normalized + new Vector3(shiver.z, shiver.x, shiver.y) * 0.022f;
+            }
             return shown;
         }
 
@@ -404,6 +455,7 @@ namespace DotGalacticos.Melee
 
         public void Tick(float deltaTime, bool isGuardUp)
         {
+            tremor = Mathf.MoveTowards(tremor, TremorGoal, 9f * deltaTime);
             Weight = Mathf.MoveTowards(Weight, isGuardUp || IsStriking ? 1f : 0f, deltaTime / (isGuardUp ? 0.22f : 0.45f));
             Fist = Mathf.MoveTowards(Fist, Weight > 0.3f ? Curl : 0f, deltaTime / (IsStriking ? 0.05f : 0.18f));
             bool isPushing = IsStriking && move != null && move.IsTwoHanded;
@@ -437,6 +489,8 @@ namespace DotGalacticos.Melee
                     HandPose guard = hasRest ? rest[i] : Guard(i);
                     float breath = Time.time * 1.9f + i * 0.5f;
                     guard.Wrist += new Vector3(Mathf.Sin(breath * 0.5f) * 0.003f, Mathf.Sin(breath) * 0.006f, 0f);
+                    // Öfkeli nefes omuzları ve elleri birlikte kaldırıp indirir
+                    guard.Wrist += new Vector3(0f, Mathf.Sin(Time.time * 5.2f - i * 0.25f) * 0.009f, 0f) * Fury;
                     // Boksör gibi yaylanır: eller sırayla küçük birer daire çizer
                     float sway = Time.time * 4.1f + i * 1.5f;
                     guard.Wrist += new Vector3(Mathf.Sin(sway * 0.5f) * 0.005f, Mathf.Cos(sway) * 0.006f, Mathf.Sin(sway * 0.5f) * 0.006f) * Loose;
@@ -455,7 +509,9 @@ namespace DotGalacticos.Melee
                 // Ağırlık bir ayaktan ötekine geçer, omuzlar ellerle birlikte inip kalkar
                 float weight = Time.time * 4.1f;
                 Vector3 bounce = new Vector3(Mathf.Sin(weight * 0.5f) * 0.007f, Mathf.Cos(weight) * 0.0045f, 0f) * Loose;
-                push = Vector3.Lerp(push, restPush + bounce, follow);
+                bounce *= 1f - 0.6f * Fury;
+                Vector3 heave = new Vector3(0f, -0.015f + Mathf.Sin(Time.time * 5.2f) * 0.011f, 0.045f) * Fury;
+                push = Vector3.Lerp(push, restPush + bounce + heave, follow);
             }
 
             // Kritik sönümlü yay: iter ve salınmadan geri gelir

@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: Dry
+  m_EditorClassIdentifier: 
+  Bus: 4
+  Volume: 1.25
+  MinDistance: 1.5
+  Range: 22
+  Occlusion: 1
+  Reverb: 1
+  Priority: 70
+  Cooldown: 0
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Metal"
+    Clips:
+    - {fileID: 8300000, guid: 44345a6f295d712c106aa4840c31ef04, type: 3}
+    - {fileID: 8300000, guid: 87ea244f425d18cbb9ac84820e140da4, type: 3}
+    - {fileID: 8300000, guid: cc415fcaff34245ea5873d1948f340a6, type: 3}
+    - {fileID: 8300000, guid: 1ac00f616d663e5e67d6e037cb058527, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.03
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0

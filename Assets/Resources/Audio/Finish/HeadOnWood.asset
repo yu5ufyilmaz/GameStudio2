@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d80a8332bfe5aba8c921d1878d9f4b, type: 3}
+  m_Name: HeadOnWood
+  m_EditorClassIdentifier: 
+  Bus: 2
+  Volume: 0.75
+  MinDistance: 2.5
+  Range: 40
+  Occlusion: 1
+  Reverb: 1
+  Priority: 30
+  Cooldown: 0
+  Duck: 0
+  IsLoop: 0
+  Travels: 0
+  IgnoresTime: 0
+  Layers:
+  - Name: "Tahta"
+    Clips:
+    - {fileID: 8300000, guid: 396174fbeb760d21c22d0e090f54bf7d, type: 3}
+    - {fileID: 8300000, guid: 5541d8f39bc55c297a091d403127fdbd, type: 3}
+    - {fileID: 8300000, guid: ae51d2fb6ac2102c9a8267194e459d68, type: 3}
+    Volume: 1
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0
+  - Name: "Kemik"
+    Clips:
+    - {fileID: 8300000, guid: 73b121e72222c58f7de2bf91f95aa9aa, type: 3}
+    - {fileID: 8300000, guid: d4047a7456d1f981e7062e9e8f0a4c1a, type: 3}
+    - {fileID: 8300000, guid: 2eb2946acaa1dd939c9d6f715ac1c5aa, type: 3}
+    - {fileID: 8300000, guid: e056b87f98aba6b02339c4e2ff44f97f, type: 3}
+    Volume: 0.5
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0.01
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0.6
+    Limit: 0
+  - Name: "Bas"
+    Clips:
+    - {fileID: 8300000, guid: 2159d7b5ed7b1f4562dd6176f95065ab, type: 3}
+    - {fileID: 8300000, guid: 24594fd55c382373a6003afab64bdc46, type: 3}
+    - {fileID: 8300000, guid: f4fe18d6e24776abd1b50f343a1a80f1, type: 3}
+    - {fileID: 8300000, guid: 334c78c2f1df77234280d3d04715dd0c, type: 3}
+    Volume: 0.6
+    VolumeSpread: 0.08
+    Pitch: 1
+    PitchSpread: 0.04
+    Delay: 0
+    DelaySpread: 0
+    Chance: 1
+    Place: 0
+    Ear: 0
+    From: 0
+    To: 0
+    Fade: 6
+    MinStrength: 0
+    Limit: 0

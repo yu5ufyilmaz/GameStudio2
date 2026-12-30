@@ -220,18 +220,7 @@ namespace DotGalacticos.Melee
         // Dünyada bir noktada ses çalar
         public static void PlayAt(AudioClip[] clips, Vector3 point, float volume, float pitch)
         {
-            if (clips == null || clips.Length == 0)
-                return;
-            AudioClip clip = clips[Random.Range(0, clips.Length)];
-            AudioSource voice = new GameObject("Melee Sound").AddComponent<AudioSource>();
-            voice.transform.position = point;
-            voice.clip = clip;
-            voice.volume = volume * Current.Volume * PlayerPrefs.GetFloat("SFXVolume", 1f);
-            voice.pitch = pitch * Random.Range(0.94f, 1.06f);
-            voice.spatialBlend = 1f;
-            voice.minDistance = 2f;
-            voice.Play();
-            Destroy(voice.gameObject, clip.length / voice.pitch + 0.1f);
+            Sound.CombatSounds.Melee(clips, point, volume, pitch, false);
         }
 
         public static MeleeSettings Current

@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using System.Collections.Generic;
 using DotGalacticos.Melee;
 using UnityEngine;
@@ -383,8 +384,8 @@ namespace DotGalacticos.Guns.Demo
             if (strength <= 0.05f || Time.time < quietUntil)
                 return;
             quietUntil = Time.time + 0.12f;
-            string sound = Gun.Place == GunPlace.FirstHand ? "BoltForward" : "SlideForward";
-            GunHandling.PlaySound(sound, transform.position, Mathf.Lerp(0.25f, 1f, strength));
+            // Uzun silah daha kalın ses çıkarır
+            GameAudio.Play("Prop.GunDrop", transform.position, Mathf.Lerp(0.25f, 1f, strength), Gun.Place == GunPlace.FirstHand ? 0.86f : 1.08f);
         }
 
         #endregion

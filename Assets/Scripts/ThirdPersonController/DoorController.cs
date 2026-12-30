@@ -1,3 +1,4 @@
+using DotGalacticos.Sound;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -27,9 +28,6 @@ public class DoorController : MonoBehaviour
     [SerializeField]
     private float enemyRange = 1.4f;
 
-    [SerializeField]
-    private AudioClip openSound;
-
     public bool IsOpen { get; private set; }
 
     // Kilitli kapıyı oyuncu da düşman da açamaz; olaylar (GameEvents) açabilir
@@ -58,7 +56,6 @@ public class DoorController : MonoBehaviour
 
     private BoxCollider box;
     private CharacterController player;
-    private AudioSource audioSource;
 
     private Vector3 closedPosition;
     private Quaternion closedRotation;
@@ -71,6 +68,7 @@ public class DoorController : MonoBehaviour
     private float moveTime = 0.55f;
     private float swing = 1f; // 0 hareketin başı, 1 sonu
     private bool ignoringPlayer;
+    private string shutSound;
     private NavMeshObstacle barrier;
     private float nextEnemyCheck;
 
@@ -83,13 +81,6 @@ public class DoorController : MonoBehaviour
         closedCenter = transform.TransformPoint(box.center);
         nextEnemyCheck = Time.time + Random.value * EnemyCheckInterval;
 
-        if (openSound != null)
-        {
-            audioSource = gameObject.AddComponent<AudioSource>();
-            audioSource.clip = openSound;
-            audioSource.playOnAwake = false;
-            audioSource.spatialBlend = 1f;
-        }
         BlockPath();
     }
 
@@ -136,7 +127,10 @@ public class DoorController : MonoBehaviour
     public void ToggleDoor(Vector3 userPosition)
     {
         if (isLocked)
+        {
+            GameAudio.Play("Door.Locked", closedCenter);
             return;
+        }
         SetOpen(!IsOpen, userPosition);
     }
 
@@ -147,6 +141,8 @@ public class DoorController : MonoBehaviour
         Vector3 normal = Vector3.Cross(Vector3.up, leaf).normalized;
         Vector3 away = Vector3.Dot(userPosition - closedCenter, normal) > 0f ? -normal : normal;
 
+        if (open != IsOpen)
+            PlayMove(open, seconds);
         Move(open, away, seconds);
         if (partner != null)
             partner.Move(open, away, seconds);
@@ -172,12 +168,19 @@ public class DoorController : MonoBehaviour
 
         // Dönen kanat oyuncuyu duvara sıkıştırmasın; oyuncu çekilince tekrar katı olur.
         IgnorePlayer(true);
+    }
 
-        if (open && audioSource != null)
-        {
-            audioSource.volume = PlayerPrefs.GetFloat("SFXVolume");
-            audioSource.Play();
-        }
+    // Kapanan kapı yerine oturunca vurur, açılan kapı başlarken. Olay atlanırken (çok kısa süre) sessizdir.
+    private void PlayMove(bool open, float seconds)
+    {
+        shutSound = null;
+        if (seconds > 0f && seconds < 0.05f)
+            return;
+        bool isFast = seconds > 0f && seconds < 0.3f;
+        if (open)
+            GameAudio.Play(isFast ? "Door.Burst" : "Door.Open", closedCenter);
+        else
+            shutSound = isFast ? "Door.Slam" : "Door.Close";
     }
 
     private void Swing()
@@ -190,6 +193,11 @@ public class DoorController : MonoBehaviour
             hingePoint + turn * (closedPosition - hingePoint),
             turn * closedRotation
         );
+        if (swing >= 1f && shutSound != null)
+        {
+            GameAudio.Play(shutSound, closedCenter);
+            shutSound = null;
+        }
     }
 
     private void OpenForEnemies()
