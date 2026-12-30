@@ -13,7 +13,7 @@ namespace DotGalacticos.Melee
         private const float WallReach = 1.35f;
 
         // Önünde bitirilebilecek biri var mı? Varsa F yerdeki silahı almaz
-        public bool CanFinish => IsUnarmedReady && FinishTarget() != null;
+        public bool CanFinish => IsUnarmedReady && FinishTarget() != null || SilentTarget() != null;
 
         private bool IsUnarmedReady =>
             fighter != null && guns.IsUnarmed
@@ -56,7 +56,11 @@ namespace DotGalacticos.Melee
                 if (!wasHeld)
                     enemy.BeginHold();
                 held = enemy;
-                if (wasHeld)
+                // Yakında lavabo, tezgâh, ocak, ayna, kanca ya da korkuluk varsa infaz onunla yapılır
+                FinishSpot place = FindPlace(enemy);
+                if (place != null)
+                    routine = StartCoroutine(FinishAt(enemy, place));
+                else if (wasHeld)
                     routine = StartCoroutine(KneeAndSlam(enemy));
                 else if (FindWall(enemy, out Vector3 wall))
                     routine = StartCoroutine(SmashIntoWall(enemy, wall));
@@ -82,6 +86,10 @@ namespace DotGalacticos.Melee
             held = null;
             health.DamageFactor = 1f;
             body.Lunge = Vector3.zero;
+            crouch = 0f;
+            grasp = 1f;
+            arms.LeftOpen = arms.RightOpen = 0f;
+            arms.CameraLean = Vector3.zero;
             arms.IsOpen = false;
             arms.GripWeight = 0f;
             arms.EndStrike();
@@ -89,6 +97,7 @@ namespace DotGalacticos.Melee
             guardUntil = Time.time + settings.GuardTime;
             fighter.State = FighterState.Ready;
             routine = null;
+            TakeUpGun();
         }
 
         private void Reward()

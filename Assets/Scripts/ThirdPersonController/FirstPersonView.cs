@@ -1322,7 +1322,7 @@ namespace DotGalacticos
             float fist = Mathf.Max(Melee.Fist, 0.6f * sprintBlend * (1f - Melee.Weight));
             for (int i = 0; i < fingerJoints.Length; i++)
                 fingerJoints[i].localRotation = Quaternion.Slerp(
-                    Quaternion.Slerp(looseHand[i], fistHand[i], fist), openHand[i], Melee.Palm);
+                    Quaternion.Slerp(looseHand[i], fistHand[i], fist * (1f - (i < fingerJoints.Length / 2 ? Melee.RightOpen : Melee.LeftOpen))), openHand[i], Melee.Palm);
         }
 
         // Omuzdan sarkan kol: üst kol ve dirsek açılarından bileğin yeri çıkar. Sağ ele göre, kamera uzayı.

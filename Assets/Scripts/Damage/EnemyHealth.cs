@@ -106,6 +106,9 @@ public class EnemyHealth : MonoBehaviour, IDamageable
         if (reactions != null && reactions.IsReady)
         {
             reactions.Freeze();
+            // Kancada asılı ceset yerinde kalır; havada aşağı kayması gülünç olurdu
+            if (reactions.IsHung)
+                yield break;
         }
         else if (ragdollEnabler != null)
         {

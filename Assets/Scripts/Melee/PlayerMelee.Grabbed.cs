@@ -190,7 +190,8 @@ namespace DotGalacticos.Melee
             float threat = isThreatened && settings.ShowThreat ? Mathf.InverseLerp(0.55f, 0.12f, timeLeft) : 0f;
             BlockSide from = Fighter.Needed(kind, isOnRight);
             hud.ShowThreat(from != BlockSide.Right ? threat : 0f, from != BlockSide.Left ? threat : 0f);
-            hud.ShowHint(pinner != null ? "[Q] [Q] [Q] Throw him off" : !isUnarmed || isBound || HidesHints ? null : Hint(isThreatened, kind));
+            hud.ShowHint(pinner != null ? "[Q] [Q] [Q] Throw him off" : isBound || HidesHints ? null
+                : SilentTarget() != null ? "[F] Silent kill" : isUnarmed ? Hint(isThreatened, kind) : null);
         }
 
         private string Hint(bool isThreatened, StrikeKind kind)
@@ -200,14 +201,14 @@ namespace DotGalacticos.Melee
             if (fighter.State == FighterState.Finishing)
                 return null;
             if (held != null)
-                return FinishTarget() != null ? "[F] Execute    [Q] Throw"
+                return FinishTarget() != null ? $"[F] {FinishName(held)}    [Q] Throw"
                     : holdsDone <= 3 ? "[LMB] Punch    [V] Knee    [Q] Throw" : null;
             if (isThreatened && kind == StrikeKind.Grab && holdsDone + parriesDone < 6)
                 return "[Q] Grab first    [Wheel Up] Shove";
             if (isThreatened && parriesDone < 2)
                 return blocksDone < 3 ? "Hold [Space] to block" : "Tap [Space] just before the hit to parry";
             if (target != null && target.IsDazed && Vector3.Distance(target.transform.position, transform.position) < 2.6f)
-                return "[Q] Grab    [F] Execute";
+                return $"[Q] Grab    [F] {FinishName(target)}";
             return null;
         }
 

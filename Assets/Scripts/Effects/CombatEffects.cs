@@ -212,6 +212,29 @@ public class CombatEffects : MonoBehaviour
         fx.pools.Add(new Pool { Stain = stain.transform, Size = size });
     }
 
+    // Kafa bir kenara çarptı: yüzeyden toz ve kırıntı kalkar, mermi deliği ve kıvılcım olmaz
+    public static void SurfaceDust(RaycastHit hit, Vector3 direction)
+    {
+        CombatEffects fx = Get();
+        Vector3 away = (hit.normal - direction.normalized * 0.4f).normalized;
+        Emit(fx.dust, hit.point, (away + Random.insideUnitSphere * 0.4f) * Random.Range(0.3f, 1f), Random.Range(0.08f, 0.16f), Random.Range(0.4f, 0.7f));
+        for (int i = 0; i < 6; i++)
+            Emit(
+                fx.debris,
+                hit.point,
+                (away + Random.insideUnitSphere * 0.8f + Vector3.up * 0.4f) * Random.Range(1f, 3.6f),
+                Random.Range(0.006f, 0.02f),
+                Random.Range(0.4f, 0.9f)
+            );
+    }
+
+    // Yanan etten çıkan duman
+    public static void Smoke(Vector3 point)
+    {
+        CombatEffects fx = Get();
+        Emit(fx.dust, point + Random.insideUnitSphere * 0.05f, Vector3.up * Random.Range(0.5f, 1f) + Random.insideUnitSphere * 0.2f, Random.Range(0.1f, 0.2f), Random.Range(0.8f, 1.3f));
+    }
+
     // Mermi duvara, yere ya da eşyaya çarptı
     public static void SurfaceHit(RaycastHit hit, Vector3 direction)
     {

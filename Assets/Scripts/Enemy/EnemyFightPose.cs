@@ -70,6 +70,9 @@ public class EnemyFightPose : MonoBehaviour
     public Vector3 StrikePoint { get; set; }
     public bool StrikesRight { get; set; } = true;
 
+    // Clinch duruşunda iki elin StrikePoint'ten yana açıklığı (metre)
+    public float HandSpread { get; set; } = 0.075f;
+
     // Kafanın baktığı yer
     public Vector3 LookPoint { get; set; }
 
@@ -119,6 +122,36 @@ public class EnemyFightPose : MonoBehaviour
         tumble = Quaternion.identity;
     }
 
+    // İnfazda kafayı oyuncunun elleri taşır: gövde kalçadan ve belden bükülerek peşinden gelir
+    private float pull;
+    private Vector3 pullPoint;
+    private Quaternion pullTurn = Quaternion.identity;
+    private Quaternion headRest = Quaternion.identity;
+
+    // Kafatasının ortası, kafa kemiğinin dönme noktasına göre (metre; yüzün baktığı yön z)
+    private static readonly Vector3 SkullCenter = new Vector3(0f, 0.09f, 0.02f);
+
+    // Kalça, kafaya yetişmek için en çok bu kadar kayar (metre)
+    private const float HipsRoom = 0.5f;
+
+    // center: kafatasının ortasının gideceği yer, face: yüzün baktığı yön, crown: tepesinin baktığı yön
+    public void PullHead(Vector3 center, Vector3 face, Vector3 crown, float weight = 1f)
+    {
+        pull = Mathf.Clamp01(weight);
+        pullPoint = center;
+        pullTurn = Quaternion.LookRotation(face, crown);
+    }
+
+    public void StopPull()
+    {
+        pull = 0f;
+        HandSpread = 0.075f;
+    }
+
+    // Kafatasının ortası ve yüzün yönü, ekranda en son görünen duruşta
+    public Vector3 SkullPoint { get; private set; }
+    public Vector3 FaceWay { get; private set; } = Vector3.forward;
+
     // Yere düşerken fizik gövdesi bu duruştan başlasın: Update sırasında kemikler animasyondaki yerine dönmüş olur
     public void ApplyNow()
     {
@@ -150,6 +183,9 @@ public class EnemyFightPose : MonoBehaviour
         neck = animator.GetBoneTransform(HumanBodyBones.Neck);
         head = animator.GetBoneTransform(HumanBodyBones.Head);
         seed = Random.Range(0f, 100f);
+        headRest = Quaternion.Inverse(head.rotation) * transform.rotation;
+        SkullPoint = head.position + transform.rotation * SkullCenter;
+        FaceWay = transform.forward;
 
         for (int i = 0; i < 2; i++)
         {
@@ -227,6 +263,7 @@ public class EnemyFightPose : MonoBehaviour
         HipsPoint = hips.position;
         if (Weight <= 0f)
         {
+            See();
             areFeetPlaced = false;
             lastPosition = transform.position;
             velocity = Vector3.zero;
@@ -246,17 +283,27 @@ public class EnemyFightPose : MonoBehaviour
 
         float blend = Mathf.SmoothStep(0f, 1f, Weight);
         PlaceTrunk(blend);
+        PlaceHead(blend * (1f - pull));
+        if (pull > 0f)
+            FollowPull(Mathf.SmoothStep(0f, 1f, pull) * blend);
         PlaceLeg(true, blend);
         PlaceLeg(false, blend);
         PlaceArm(true, blend);
         PlaceArm(false, blend);
-        PlaceHead(blend);
         if (isTumbling)
         {
             hips.position = tumblePoint;
             hips.rotation = tumble * hips.rotation;
         }
         HipsPoint = hips.position;
+        See();
+    }
+
+    private void See()
+    {
+        Quaternion turn = head.rotation * headRest;
+        SkullPoint = head.position + turn * SkullCenter;
+        FaceWay = turn * Vector3.forward;
     }
 
     private void Advance(float deltaTime)
@@ -330,6 +377,57 @@ public class EnemyFightPose : MonoBehaviour
         head.rotation = Quaternion.Slerp(Quaternion.identity, turn, neck != null ? 0.55f : 1f) * head.rotation;
     }
 
+    // Kafa, ellerin götürdüğü yere gelsin diye önce kalça kayar, sonra kalça ve bel birlikte bükülür
+    private void FollowPull(float weight)
+    {
+        Quaternion headTurn = pullTurn * Quaternion.Inverse(headRest);
+        Quaternion shown = Quaternion.Slerp(head.rotation, headTurn, weight);
+        Vector3 goal = Vector3.Lerp(head.position, pullPoint - pullTurn * SkullCenter, weight);
+
+        float length = 0f;
+        Vector3 last = hips.position;
+        foreach (Transform bone in spine)
+        {
+            length += Vector3.Distance(last, bone.position);
+            last = bone.position;
+        }
+        if (neck != null)
+        {
+            length += Vector3.Distance(last, neck.position);
+            last = neck.position;
+        }
+        length += Vector3.Distance(last, head.position);
+
+        // Uzak kalırsa kalça yaklaşır, çok yaklaşırsa geri kaçar; aşağıya da çöker
+        Vector3 way = goal - hips.position;
+        float reach = Mathf.Clamp(way.magnitude, length * 0.92f, length * 0.97f);
+        hips.position += Vector3.ClampMagnitude(way - way.normalized * reach, HipsRoom);
+
+        for (int pass = 0; pass < 8; pass++)
+        {
+            // Boyun, gövdeyle kafanın dönüşünün arasında kalır
+            if (neck != null)
+                neck.rotation = Quaternion.Slerp(Quaternion.identity, shown * Quaternion.Inverse(head.rotation), 0.3f) * neck.rotation;
+            Swing(hips, goal, 0.75f);
+            foreach (Transform bone in spine)
+                Swing(bone, goal, 0.45f);
+        }
+        foreach (Transform bone in spine)
+            Swing(bone, goal, 1f);
+        if (neck != null)
+            Swing(neck, goal, 1f);
+        // Bükülmenin kapatamadığı birkaç santimi kalça kapatır; eller kafadan ayrılmaz
+        hips.position += Vector3.ClampMagnitude(goal - head.position, 0.15f);
+        head.rotation = shown;
+    }
+
+    // Kemiği, kafa hedefe yaklaşacak yöne çevirir
+    private void Swing(Transform bone, Vector3 goal, float share)
+    {
+        Quaternion turn = Quaternion.FromToRotation(head.position - bone.position, goal - bone.position);
+        bone.rotation = Quaternion.Slerp(Quaternion.identity, turn, share) * bone.rotation;
+    }
+
     private void PlaceArm(bool left, float blend)
     {
         FightArm arm = left ? Current.Left : Current.Right;
@@ -351,7 +449,7 @@ public class EnemyFightPose : MonoBehaviour
         }
         if (Current.Clinch > 0f)
         {
-            Vector3 grip = Upright(StrikePoint) + facing * new Vector3(left ? -0.075f : 0.075f, 0f, 0f);
+            Vector3 grip = Upright(StrikePoint) + facing * new Vector3(left ? -HandSpread : HandSpread, 0f, 0f);
             point += Vector3.ClampMagnitude(grip - point, 0.4f) * Current.Clinch;
         }
         arms.Reach(left, point, facing * arm.Elbow, (facing * arm.Palm).normalized, blend, true);
