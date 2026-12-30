@@ -49,9 +49,9 @@ namespace DotGalacticos.Melee
 
         private void ReadGrabKeys(bool isUnarmed)
         {
-            if (!isUnarmed)
+            if (Input.GetKeyDown(KeyCode.F) && (isUnarmed && TryFinish() || TrySilentKill()))
                 return;
-            if (Input.GetKeyDown(KeyCode.F) && TryFinish())
+            if (!isUnarmed)
                 return;
             if (!Input.GetKeyDown(KeyCode.Q))
                 return;

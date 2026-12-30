@@ -284,6 +284,21 @@ namespace DotGalacticos.Guns.Demo
             EmptyHands();
         }
 
+        // Sessiz infaz iki el ister: silah kaldırılır, iş bitince geri çekilir. Elde silah yoksa false döner.
+        public bool PutDown()
+        {
+            if (IsUnarmed || IsThrowing || ActiveGun == null)
+                return false;
+            Holster();
+            return true;
+        }
+
+        public void TakeUp()
+        {
+            if (IsUnarmed && slots[activeSlot].Gun != null)
+                Equip(activeSlot);
+        }
+
         private void EmptyHands()
         {
             if (drawing != null)
