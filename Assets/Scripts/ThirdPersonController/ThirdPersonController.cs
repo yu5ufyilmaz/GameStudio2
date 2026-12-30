@@ -397,8 +397,11 @@ namespace DotGalacticos
         }
 
         // Hızlanma ve durma süreleri (saniye)
-        private const float StartSmoothTime = 0.12f;
-        private const float StopSmoothTime = 0.09f;
+        private const float StartSmoothTime = 0.17f;
+        private const float StopSmoothTime = 0.13f;
+
+        // Nişan alırken yürüyüş bu kadar yavaşlar
+        private const float AimPace = 0.7f;
 
         // Vuruşta düşmana atılma (dünya uzayı, m/sn); yürüme hızına eklenir
         public Vector3 Lunge { get; set; }
@@ -432,7 +435,7 @@ namespace DotGalacticos
 
         private void Move()
         {
-            float targetSpeed = isRunning && Pace >= 1f ? SprintSpeed : MoveSpeed * Pace;
+            float targetSpeed = isRunning && Pace >= 1f ? SprintSpeed : MoveSpeed * Pace * (IsAiming ? AimPace : 1f);
             if (_input.move == Vector2.zero)
                 targetSpeed = 0.0f;
 
