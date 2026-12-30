@@ -176,13 +176,16 @@ namespace DotGalacticos.Guns
             position = grip.position + rotation * WristOffset;
         }
 
+        // Elin dünyaya göre hızı; ağır çekimde 1'den büyük
+        public float Rate { get; set; } = 1f;
+
         private void Update()
         {
             if (phase == Phase.Ready)
                 return;
 
             float before = Progress;
-            time += Time.deltaTime;
+            time += Time.deltaTime * Rate;
             foreach ((Phase cuePhase, float cueTime, string sound, float volume) in Sounds)
                 if (cuePhase == phase && before < cueTime && Progress >= cueTime)
                     GunHandling.PlaySound(sound, transform.position, volume);

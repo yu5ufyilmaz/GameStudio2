@@ -156,6 +156,13 @@ namespace DotGalacticos.Guns
 
         private bool hasPlayedOutOfAmmoClip = false;
 
+        // Ağır çekimde oyuncunun eli dünyadan hızlıdır: silahın saati o kadar ileri gider
+        private float clockLead;
+        private float Clock => Time.time + clockLead;
+
+        // Atılan merminin hasar katı; atlayışta 1'den büyük
+        private float power = 1f;
+
         // Atılan toplam el sayısı; geri tepme görüntüsü bunu izler
         public int ShotCount { get; private set; }
 
@@ -166,7 +173,7 @@ namespace DotGalacticos.Guns
             if (Bolt != null && Bolt.IsBusy)
                 return;
 
-            if (Time.time - LastShootTime - ShootConfig.FireRate > Time.deltaTime)
+            if (Clock - LastShootTime - ShootConfig.FireRate > Time.deltaTime)
             {
                 float lastDuration = Mathf.Clamp(
                     0,
@@ -174,16 +181,16 @@ namespace DotGalacticos.Guns
                     ShootConfig.MaxSpreadTime
                 );
                 float lerpTime =
-                    (ShootConfig.RecoilRecoverySpeed - (Time.time - StopShootingTime))
+                    (ShootConfig.RecoilRecoverySpeed - (Clock - StopShootingTime))
                     / ShootConfig.RecoilRecoverySpeed;
-                InitialClickTime = Time.time - Mathf.Lerp(0, lastDuration, Mathf.Clamp01(lerpTime));
+                InitialClickTime = Clock - Mathf.Lerp(0, lastDuration, Mathf.Clamp01(lerpTime));
             }
 
-            if (Time.time > ShootConfig.FireRate + LastShootTime)
+            if (Clock > ShootConfig.FireRate + LastShootTime)
             {
                 if (AmmoConfig.CurrentClipAmmo > 0 && canShoot == true)
                 {
-                    LastShootTime = Time.time;
+                    LastShootTime = Clock;
                     ShotCount++;
                     VignetteController.SpecialEffects.ShakeCamera(0.5f, 0.5f);
                     ShootSystem.Play();
@@ -242,12 +249,15 @@ namespace DotGalacticos.Guns
             }
         }
 
-        public void Tick(bool WantsToShoot, Ray aim)
+        // rate: elin dünyaya göre hızı, shotPower: merminin hasar katı
+        public void Tick(bool WantsToShoot, Ray aim, float rate = 1f, float shotPower = 1f)
         {
+            clockLead += Time.deltaTime * (rate - 1f);
+            power = shotPower;
             Model.transform.localRotation = Quaternion.Lerp(
                 Model.transform.localRotation,
                 Quaternion.Euler(SpawnRotation),
-                Time.deltaTime * ShootConfig.RecoilRecoverySpeed
+                Time.deltaTime * rate * ShootConfig.RecoilRecoverySpeed
             );
             if (WantsToShoot)
             {
@@ -256,7 +266,7 @@ namespace DotGalacticos.Guns
             }
             if (LastFrameWantedToShoot)
             {
-                StopShootingTime = Time.time;
+                StopShootingTime = Clock;
                 LastFrameWantedToShoot = false;
             }
         }
@@ -275,6 +285,7 @@ namespace DotGalacticos.Guns
         private IEnumerator PlayTrail(Vector3 StartPoint, Vector3 EndPoint, RaycastHit Hit)
         {
             float distance = Vector3.Distance(StartPoint, EndPoint);
+            float shotPower = power;
             Vector3 direction = (EndPoint - StartPoint).normalized;
 
             // İz, namludan hedefe uçan kısa ve ince bir ışık çizgisidir; arkasında iz bırakmaz.
@@ -301,7 +312,7 @@ namespace DotGalacticos.Guns
                 if (enemy != null && enemy.IsReady)
                 {
                     enemy.TakeHit(
-                        DamageConfig.GetDamage(distance),
+                        Mathf.RoundToInt(DamageConfig.GetDamage(distance) * shotPower),
                         ShootConfig.Impulse,
                         Hit,
                         direction
@@ -309,7 +320,7 @@ namespace DotGalacticos.Guns
                 }
                 else if (Hit.collider.TryGetComponent<IDamageable>(out IDamageable damageable))
                 {
-                    damageable.TakeDamage(DamageConfig.GetDamage(distance), Hit.point); // Vurulduğu nokta
+                    damageable.TakeDamage(Mathf.RoundToInt(DamageConfig.GetDamage(distance) * shotPower), Hit.point); // Vurulduğu nokta
                 }
                 else
                 {
